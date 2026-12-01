@@ -32,3 +32,5 @@ ai-worker/models/*.pt
 .idea/
 .vscode/
 .DS_Store
+
+rapport
