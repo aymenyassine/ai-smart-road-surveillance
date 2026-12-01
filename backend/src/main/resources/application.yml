@@ -4,10 +4,12 @@ server:
 spring:
   application:
     name: smartroad-backend
+  config:
+    import: optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:smartroad}
     username: ${POSTGRES_USER:smartroad}
-    password: ${POSTGRES_PASSWORD:smartroad_dev_pwd}
+    password: ${POSTGRES_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -18,12 +20,12 @@ spring:
 
 smartroad:
   jwt:
-    secret: ${JWT_SECRET:SmartRoadSurveillancePFA2026SuperSecretKeyForHS256Signature!}
+    secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   minio:
     endpoint: http://${MINIO_HOST:localhost}:${MINIO_API_PORT:9000}
-    access-key: ${MINIO_ROOT_USER:minioadmin}
-    secret-key: ${MINIO_ROOT_PASSWORD:minioadmin_dev_pwd}
+    access-key: ${MINIO_ROOT_USER}
+    secret-key: ${MINIO_ROOT_PASSWORD}
     bucket-captures: ${MINIO_BUCKET_CAPTURES:smartroad-captures}
     bucket-references: ${MINIO_BUCKET_REFERENCES:smartroad-references}
   mqtt:

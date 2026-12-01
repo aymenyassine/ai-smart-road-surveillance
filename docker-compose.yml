@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-smartroad}
       POSTGRES_USER: ${POSTGRES_USER:-smartroad}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartroad_dev_pwd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -23,8 +23,8 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_dev_pwd}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Définir MINIO_ROOT_USER dans .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Définir MINIO_ROOT_PASSWORD dans .env}
     ports:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
@@ -44,7 +44,7 @@ services:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin_dev_pwd};
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:?} ${MINIO_ROOT_PASSWORD:?};
       mc mb --ignore-existing local/${MINIO_BUCKET_CAPTURES:-smartroad-captures};
       mc mb --ignore-existing local/${MINIO_BUCKET_REFERENCES:-smartroad-references};
       exit 0;
@@ -94,8 +94,8 @@ services:
       REDIS_STREAM_KEY: ${REDIS_STREAM_KEY:-smartroad:passages}
       REDIS_CONSUMER_GROUP: ${REDIS_CONSUMER_GROUP:-ai-workers}
       MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin_dev_pwd}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?}
       MINIO_BUCKET_CAPTURES: ${MINIO_BUCKET_CAPTURES:-smartroad-captures}
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883

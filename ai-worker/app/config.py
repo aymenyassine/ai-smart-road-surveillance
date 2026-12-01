@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     redis_consumer_group: str = "ai-workers"
 
     minio_endpoint: str = "localhost:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin_dev_pwd"
+    minio_access_key: str = ""
+    minio_secret_key: str = ""
     minio_bucket_captures: str = "smartroad-captures"
 
     mqtt_host: str = "localhost"

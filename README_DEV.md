@@ -2,6 +2,13 @@
 
 Ce guide permet de lancer toute l'architecture en **3 étapes** (les 3 modules `backend/`, `ai-worker/` et `frontend/` sont séparés).
 
+## 0. Préparer les secrets locaux (`.env`, ignoré par Git)
+
+```bash
+cp .env.example .env
+# Puis éditer .env avec vos propres mots de passe et clé JWT (>= 32 caractères)
+```
+
 ## 1. Démarrer l'infrastructure Docker (PostgreSQL 18, MinIO, Mosquitto, Redis, Worker IA)
 
 Depuis la racine `PFA/` :
@@ -12,7 +19,7 @@ docker compose up -d --build
 
 Services disponibles :
 - **PostgreSQL 18** : `localhost:5432` (base `smartroad`)
-- **MinIO Console S3** : `http://localhost:9001` (`minioadmin` / `minioadmin_dev_pwd`) — buckets créés automatiquement : `smartroad-captures` et `smartroad-references`
+- **MinIO Console S3** : `http://localhost:9001` (identifiants définis dans votre `.env`) — buckets créés automatiquement : `smartroad-captures` et `smartroad-references`
 - **Eclipse Mosquitto (MQTT)** : `localhost:1883`
 - **Redis Streams** : `localhost:6379`
 - **Worker IA (FastAPI + ONNX Runtime)** : `http://localhost:8001/health` (flux live MJPEG : `GET /api/v1/stream/{camera_id}`)
