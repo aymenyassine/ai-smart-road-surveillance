@@ -279,6 +279,15 @@ def _unwrap_onnx_output(raw_output: object) -> Sequence[Sequence[float]]:
     return raw_output  # type: ignore[return-value]
 
 
+def _resolve_confined_path(base_dir: Path, filename: str, label: str) -> Path:
+    if not isinstance(filename, str) or not filename.strip():
+        raise ValueError(f"{label} must be a non-empty relative path.")
+    target = (base_dir / filename).resolve()
+    if not target.is_relative_to(base_dir):
+        raise ValueError(f"{label} escapes models_dir: {filename!r}")
+    return target
+
+
 class YoloOnnxDetector:
     """Lazy-loading ONNX vehicle and plate detector with OpenCV plate fallback."""
 
@@ -291,9 +300,14 @@ class YoloOnnxDetector:
         plate_conf_threshold: float = 0.35,
         session_factory: Callable[[Path], object] | None = None,
     ) -> None:
-        self._models_dir = Path(models_dir)
-        self._vehicle_model_path = self._models_dir / vehicle_model_filename
-        self._plate_model_path = self._models_dir / plate_model_filename
+        base_dir = Path(models_dir).resolve()
+        self._models_dir = base_dir
+        self._vehicle_model_path = _resolve_confined_path(
+            base_dir, vehicle_model_filename, "vehicle_model_filename"
+        )
+        self._plate_model_path = _resolve_confined_path(
+            base_dir, plate_model_filename, "plate_model_filename"
+        )
         self._vehicle_conf_threshold = vehicle_conf_threshold
         self._plate_conf_threshold = plate_conf_threshold
         self._session_factory = session_factory

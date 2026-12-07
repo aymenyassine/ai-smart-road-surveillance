@@ -347,21 +347,36 @@ def create_app(
     async def push_live_frame(camera_id: str, request: Request) -> LiveFrameResponse:
         """Reçoit une frame JPEG depuis une caméra Godot 4 pour la rediffusion live."""
         validated_camera_id = _validate_camera_id_or_400(camera_id)
+        _validate_content_type_or_400(request.headers.get("content-type"))
         active_settings: Settings = request.app.state.settings
-        body = await request.body()
-        if not body:
-            raise HTTPException(status_code=400, detail="Empty frame")
-        if len(body) > active_settings.max_upload_bytes:
-            raise HTTPException(status_code=413, detail="Frame trop volumineuse.")
 
-        request.app.state.latest_frames[validated_camera_id] = body
+        buffer = bytearray()
+        async for chunk in request.stream():
+            if len(buffer) + len(chunk) > active_settings.max_upload_bytes:
+                raise HTTPException(status_code=413, detail="Frame trop volumineuse.")
+            buffer.extend(chunk)
+
+        if not buffer:
+            raise HTTPException(status_code=400, detail="Empty frame")
+
+        frame_bytes = bytes(buffer)
+        try:
+            validate_jpeg_bytes(
+                frame_bytes,
+                max_bytes=active_settings.max_upload_bytes,
+                max_pixels=active_settings.max_image_pixels,
+            )
+        except InvalidJpegError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        request.app.state.latest_frames[validated_camera_id] = frame_bytes
         event: asyncio.Event = request.app.state.frame_events.setdefault(
             validated_camera_id,
             asyncio.Event(),
         )
         event.set()
         event.clear()
-        return LiveFrameResponse(camera_id=validated_camera_id, bytes=len(body))
+        return LiveFrameResponse(camera_id=validated_camera_id, bytes=len(frame_bytes))
 
     @application.get("/api/v1/stream/{camera_id}")
     async def mjpeg_stream(camera_id: str, request: Request) -> StreamingResponse:

@@ -176,6 +176,33 @@ def ocr_confidence_to_unit_interval(confidence_percent: float) -> float:
     return round(max(0.0, min(1.0, confidence_percent / 100.0)), 4)
 
 
+SAFE_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+SAFE_S3_KEY_PATTERN = re.compile(r"^[A-Za-z0-9._/-]{1,255}$")
+
+
+def _validate_identifier(value: str, field_name: str) -> str:
+    if not isinstance(value, str) or not SAFE_IDENTIFIER_PATTERN.fullmatch(value):
+        raise ValueError(
+            f"{field_name} invalide : 1 à 64 caractères dans [A-Za-z0-9_-] attendus."
+        )
+    return value
+
+
+def _validate_s3_key(value: str) -> str:
+    if (
+        not isinstance(value, str)
+        or not value
+        or value.startswith("/")
+        or ".." in value
+        or "\\" in value
+        or not SAFE_S3_KEY_PATTERN.fullmatch(value)
+    ):
+        raise ValueError(
+            "image_s3_key invalide : clé relative sûre de 1 à 255 caractères attendue."
+        )
+    return value
+
+
 def build_detection_payload(
     reading: Reading,
     image_path: Path,
@@ -185,12 +212,18 @@ def build_detection_payload(
     image_s3_key: str | None = None,
     captured_at: str | None = None,
 ) -> DetectionIngestionPayload:
+    validated_camera_id = _validate_identifier(camera_id, "camera_id")
     resolved_event_id = (
-        event_id if event_id else f"maarif-{hashlib.sha256(image_bytes).hexdigest()[:24]}"
+        _validate_identifier(event_id, "event_id")
+        if event_id is not None
+        else f"maarif-{hashlib.sha256(image_bytes).hexdigest()[:24]}"
     )
-    resolved_s3_key = (
-        image_s3_key if image_s3_key else f"detections/maarif/{image_path.name}"
-    )[:255]
+    raw_s3_key = (
+        image_s3_key
+        if image_s3_key is not None
+        else f"detections/maarif/{image_path.name}"
+    )
+    resolved_s3_key = _validate_s3_key(raw_s3_key)
     resolved_captured_at = (
         captured_at
         if captured_at
@@ -200,7 +233,7 @@ def build_detection_payload(
     confiance_ocr = ocr_confidence_to_unit_interval(reading.confidence)
     return DetectionIngestionPayload(
         event_id=resolved_event_id,
-        camera_id=camera_id,
+        camera_id=validated_camera_id,
         captured_at=resolved_captured_at,
         matricule_lu=matricule_lu,
         confiance_ocr=confiance_ocr,

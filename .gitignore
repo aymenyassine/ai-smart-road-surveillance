@@ -41,6 +41,7 @@ docs
 !README_DEV.md
 !ENVIRONNEMENT.md
 
+ai-worker/*.md
 
 
 env/godot/

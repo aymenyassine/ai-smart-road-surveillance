@@ -198,6 +198,15 @@ def _extract_scores(outputs: object) -> Sequence[float] | None:
     return raw
 
 
+def _resolve_confined_path(base_dir: Path, filename: str, label: str) -> Path:
+    if not isinstance(filename, str) or not filename.strip():
+        raise ValueError(f"{label} must be a non-empty relative path.")
+    target = (base_dir / filename).resolve()
+    if not target.is_relative_to(base_dir):
+        raise ValueError(f"{label} escapes models_dir: {filename!r}")
+    return target
+
+
 class VehicleClassifier:
     """Lazy-loaded ONNX classifier predicting vehicle make and model on CPU."""
 
@@ -210,9 +219,14 @@ class VehicleClassifier:
         input_size: int = DEFAULT_INPUT_SIZE,
         session_factory: Callable[[Path], object] | None = None,
     ) -> None:
-        self._models_dir = Path(models_dir)
-        self._model_path = self._models_dir / model_filename
-        self._labels_path = self._models_dir / labels_filename
+        base_dir = Path(models_dir).resolve()
+        self._models_dir = base_dir
+        self._model_path = _resolve_confined_path(
+            base_dir, model_filename, "model_filename"
+        )
+        self._labels_path = _resolve_confined_path(
+            base_dir, labels_filename, "labels_filename"
+        )
         self._conf_threshold = conf_threshold
         self._input_size = input_size
         self._session_factory = session_factory

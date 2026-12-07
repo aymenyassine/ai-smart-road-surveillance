@@ -10,7 +10,7 @@ from datetime import datetime
 from threading import Event, Thread
 from typing import Annotated
 
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Path as FastApiPath, Request, Response
 from PIL import Image, UnidentifiedImageError
 from paho.mqtt import MQTTException
 from paho.mqtt import client as mqtt
@@ -19,6 +19,8 @@ from paho.mqtt.publish import single
 DB = os.getenv("SMARTROAD_DB", "passages.sqlite")
 TOPIC = "smartroad/passages"
 MAX_BYTES = 4 * 1024 * 1024
+JPEG_MAGIC_PREFIX = b"\xff\xd8\xff"
+MAX_IMAGE_PIXELS = 16_777_216
 Device = Annotated[str, Header(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 
 
@@ -81,13 +83,16 @@ async def accept(request: Request, x_event_id: Annotated[str, Header(pattern=r"^
         if len(data) + len(chunk) > MAX_BYTES:
             raise HTTPException(413, "Capture too large")
         data.extend(chunk)
+    if not data or not data.startswith(JPEG_MAGIC_PREFIX):
+        raise HTTPException(status_code=422, detail="invalid jpeg")
     try:
-        with Image.open(io.BytesIO(data), formats=["JPEG"]) as image:
-            if max(image.size) > 4096:
-                raise HTTPException(413, "Capture dimensions too large")
-            image.load()
+        with Image.open(io.BytesIO(data), formats=("JPEG",)) as image:
+            width, height = image.size
+            if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="image dimensions too large")
+            image.verify()
     except (OSError, UnidentifiedImageError, Image.DecompressionBombError):
-        raise HTTPException(422, "Invalid JPEG") from None
+        raise HTTPException(status_code=422, detail="invalid jpeg") from None
     event = dict(event_id=x_event_id, camera_id=x_camera_id, sensor_id=x_sensor_id,
                  captured_at=x_captured_at.isoformat(), image_path=f"/api/v1/passages/{x_event_id}/image")
     if not await asyncio.to_thread(persist, event, bytes(data)):
@@ -103,7 +108,7 @@ def latest():
 
 
 @app.get("/api/v1/passages/{event_id}/image")
-def get_image(event_id: str):
+def get_image(event_id: Annotated[str, FastApiPath(pattern=r"^[A-Za-z0-9_-]{1,64}$")]):
     with closing(sqlite3.connect(DB)) as db:
         row = db.execute("SELECT jpeg FROM passages WHERE id=?", (event_id,)).fetchone()
     if row is None:

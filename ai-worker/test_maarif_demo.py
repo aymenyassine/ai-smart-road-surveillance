@@ -1,11 +1,19 @@
 import os
 from io import BytesIO
+from pathlib import Path
 from shutil import which
 import unittest
 
 from PIL import Image, ImageDraw, ImageFont
 
-from maarif_demo import Reading, decide, normalize_plate, read_plate, read_region
+from maarif_demo import (
+    Reading,
+    build_detection_payload,
+    decide,
+    normalize_plate,
+    read_plate,
+    read_region,
+)
 
 
 TESSERACT = os.environ.get("MAARIF_TEST_TESSERACT", "tesseract")
@@ -33,6 +41,54 @@ class AlertRulesTests(unittest.TestCase):
     def test_crop_must_fit(self):
         with self.assertRaises(ValueError):
             read_region(Image.new("L", (200, 200)), "190,190,50,50")
+
+    def test_build_detection_payload_rejects_unsafe_camera_event_and_s3_key(self):
+        reading = Reading("48021|ب|6", 85.0)
+        valid_path = Path("/tmp/capture_01.jpg")
+
+        for bad_camera in ("../cam", "cam/1", "cam 1", "", "a" * 65):
+            with self.subTest(camera_id=bad_camera):
+                with self.assertRaises(ValueError):
+                    build_detection_payload(
+                        reading=reading,
+                        image_path=valid_path,
+                        image_bytes=b"img",
+                        camera_id=bad_camera,
+                    )
+
+        for bad_event in ("../evt", "evt/1", "evt 1", "", "e" * 65):
+            with self.subTest(event_id=bad_event):
+                with self.assertRaises(ValueError):
+                    build_detection_payload(
+                        reading=reading,
+                        image_path=valid_path,
+                        image_bytes=b"img",
+                        event_id=bad_event,
+                    )
+
+        for bad_key in (
+            "",
+            "/absolute/path.jpg",
+            "detections/../secret.jpg",
+            "detections\\maarif\\frame.jpg",
+            "detections/maarif/bad space.jpg",
+            "a" * 256,
+        ):
+            with self.subTest(image_s3_key=bad_key):
+                with self.assertRaises(ValueError):
+                    build_detection_payload(
+                        reading=reading,
+                        image_path=valid_path,
+                        image_bytes=b"img",
+                        image_s3_key=bad_key,
+                    )
+
+        with self.assertRaises(ValueError):
+            build_detection_payload(
+                reading=reading,
+                image_path=Path("/tmp/bad..name.jpg"),
+                image_bytes=b"img",
+            )
 
 
 @unittest.skipUnless(which(TESSERACT), "Moteur Tesseract installé séparément")

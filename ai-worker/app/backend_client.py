@@ -93,9 +93,10 @@ class BackendClientConfig:
     token_expiry_margin_seconds: float = DEFAULT_TOKEN_EXPIRY_MARGIN_SECONDS
 
     def __post_init__(self) -> None:
-        if not self.client_secret or not self.client_secret.strip():
+        normalized_secret = self.client_secret.strip() if self.client_secret else ""
+        if not normalized_secret or normalized_secret.upper().startswith("CHANGE_ME"):
             raise MissingClientSecretError(
-                "KEYCLOAK_AI_WORKER_CLIENT_SECRET est obligatoire et ne peut pas être vide."
+                "KEYCLOAK_AI_WORKER_CLIENT_SECRET est obligatoire et ne peut pas être vide ni un placeholder CHANGE_ME."
             )
         if self.timeout_seconds <= 0:
             raise ValueError("timeout_seconds doit être strictement positif.")
@@ -116,9 +117,9 @@ class BackendClientConfig:
         """Construit la configuration depuis l'environnement sans aucun secret par défaut."""
         source = os.environ if env is None else env
         client_secret = source.get("KEYCLOAK_AI_WORKER_CLIENT_SECRET", "").strip()
-        if not client_secret:
+        if not client_secret or client_secret.upper().startswith("CHANGE_ME"):
             raise MissingClientSecretError(
-                "Variable d'environnement KEYCLOAK_AI_WORKER_CLIENT_SECRET absente ou vide."
+                "Variable d'environnement KEYCLOAK_AI_WORKER_CLIENT_SECRET absente, vide ou placeholder CHANGE_ME."
             )
 
         keycloak_token_url = (

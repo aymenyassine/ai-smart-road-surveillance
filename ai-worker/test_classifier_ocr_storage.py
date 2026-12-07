@@ -145,6 +145,17 @@ class VehicleClassifierTests(unittest.TestCase):
             img = Image.new("RGB", (64, 64), color=(200, 200, 200))
             self.assertIsNone(classifier.classify(img))
 
+    def test_vehicle_classifier_rejects_path_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            for bad_name in ("../escape.onnx", "../../etc/passwd", "/etc/passwd", ""):
+                with self.subTest(model_filename=bad_name):
+                    with self.assertRaises(ValueError):
+                        VehicleClassifier(models_dir=base, model_filename=bad_name)
+                with self.subTest(labels_filename=bad_name):
+                    with self.assertRaises(ValueError):
+                        VehicleClassifier(models_dir=base, labels_filename=bad_name)
+
 
 class OcrEngineTests(unittest.TestCase):
     def test_normalize_plate_moroccan_arabic_synthetic_empty_and_truncation(self) -> None:
@@ -285,6 +296,25 @@ class MinioStorageTests(unittest.TestCase):
         )
         with self.assertRaises(CaptureStorageNotConfiguredError):
             unconfigured_storage.upload_capture("maarif-cam-01", "evt-125", payload)
+
+    def test_timeout_seconds_validation(self) -> None:
+        for bad_timeout in (0, 0.0, -1.5, float("nan"), float("inf"), True):
+            with self.subTest(timeout_seconds=bad_timeout):
+                with self.assertRaises(ValueError):
+                    MinioCaptureStorage(
+                        endpoint="minio:9000",
+                        access_key="test-access",
+                        secret_key="test-secret",
+                        timeout_seconds=bad_timeout,  # type: ignore[arg-type]
+                    )
+
+        storage = MinioCaptureStorage(
+            endpoint="minio:9000",
+            access_key="test-access",
+            secret_key="test-secret",
+            timeout_seconds=3.5,
+        )
+        self.assertTrue(storage.is_configured)
 
 
 if __name__ == "__main__":

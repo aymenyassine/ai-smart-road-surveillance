@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import io
+import math
 import re
 from typing import Protocol
 
 SAFE_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 DEFAULT_CAPTURES_BUCKET = "smartroad-captures"
 PLACEHOLDER_PREFIX = "CHANGE_ME"
+DEFAULT_TIMEOUT_SECONDS = 10.0
 
 
 class CaptureStorageError(RuntimeError):
@@ -51,13 +53,21 @@ class MinioCaptureStorage:
         bucket: str = DEFAULT_CAPTURES_BUCKET,
         secure: bool = False,
         client: object | None = None,
+        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> None:
+        if (
+            isinstance(timeout_seconds, bool)
+            or not math.isfinite(timeout_seconds)
+            or timeout_seconds <= 0
+        ):
+            raise ValueError("timeout_seconds must be a finite number strictly greater than 0.")
         self._endpoint = endpoint.strip()
         self._access_key = access_key.strip()
         self._secret_key = secret_key.strip()
         self._bucket = bucket.strip()
         self._secure = bool(secure)
         self._client = client
+        self._timeout_seconds = float(timeout_seconds)
 
     def __repr__(self) -> str:
         return (
@@ -83,14 +93,22 @@ class MinioCaptureStorage:
 
         try:
             from minio import Minio
+            import urllib3
         except ImportError as exc:
             raise CaptureStorageError("MinIO SDK is not installed.") from exc
 
+        http_client = urllib3.PoolManager(
+            timeout=urllib3.Timeout(
+                connect=min(5.0, self._timeout_seconds),
+                read=self._timeout_seconds,
+            )
+        )
         self._client = Minio(
             self._endpoint,
             access_key=self._access_key,
             secret_key=self._secret_key,
             secure=self._secure,
+            http_client=http_client,
         )
         return self._client
 

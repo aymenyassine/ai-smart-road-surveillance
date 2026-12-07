@@ -63,6 +63,16 @@ class BackendClientConfigTests(unittest.TestCase):
         with self.assertRaises(MissingClientSecretError):
             BackendClientConfig.from_env({"KEYCLOAK_AI_WORKER_CLIENT_SECRET": "   "})
 
+    def test_rejects_change_me_placeholder_client_secret(self):
+        for placeholder in ("CHANGE_ME", "CHANGE_ME_SECRET", "  change_me_dev  "):
+            with self.subTest(placeholder=placeholder):
+                with self.assertRaises(MissingClientSecretError):
+                    _sample_config(client_secret=placeholder)
+                with self.assertRaises(MissingClientSecretError):
+                    BackendClientConfig.from_env(
+                        {"KEYCLOAK_AI_WORKER_CLIENT_SECRET": placeholder}
+                    )
+
     def test_from_env_reads_configuration_and_hides_secret_from_repr(self):
         secret_value = "ephemeral-worker-secret-value"
         config = BackendClientConfig.from_env(

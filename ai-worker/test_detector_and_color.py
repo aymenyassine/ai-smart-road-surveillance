@@ -354,6 +354,17 @@ class DetectorTests(unittest.TestCase):
             result = detector.detect(image)
             self.assertEqual(result, DetectorResult(vehicle=None, plate=None))
 
+    def test_yolo_detector_rejects_model_path_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            for bad_name in ("../escape.onnx", "../../etc/passwd", "/etc/passwd", ""):
+                with self.subTest(vehicle_model_filename=bad_name):
+                    with self.assertRaises(ValueError):
+                        YoloOnnxDetector(models_dir=base, vehicle_model_filename=bad_name)
+                with self.subTest(plate_model_filename=bad_name):
+                    with self.assertRaises(ValueError):
+                        YoloOnnxDetector(models_dir=base, plate_model_filename=bad_name)
+
 
 if __name__ == "__main__":
     unittest.main()

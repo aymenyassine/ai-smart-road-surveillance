@@ -356,6 +356,47 @@ class FastApiEndpointTests(unittest.TestCase):
         )
         self.assertEqual(storage_err_resp.status_code, 503)
 
+    def test_stream_frame_endpoint_validates_content_type_size_and_jpeg(self) -> None:
+        jpeg_bytes = _make_jpeg_bytes()
+        client = self._build_client()
+
+        ok_resp = client.post(
+            "/api/v1/stream/maarif-cam-01/frame",
+            content=jpeg_bytes,
+            headers={"Content-Type": "image/jpeg"},
+        )
+        self.assertEqual(ok_resp.status_code, 202)
+        self.assertEqual(ok_resp.json(), {"camera_id": "maarif-cam-01", "bytes": len(jpeg_bytes)})
+
+        bad_ct_resp = client.post(
+            "/api/v1/stream/maarif-cam-01/frame",
+            content=jpeg_bytes,
+            headers={"Content-Type": "text/plain"},
+        )
+        self.assertEqual(bad_ct_resp.status_code, 400)
+
+        bad_jpeg_resp = client.post(
+            "/api/v1/stream/maarif-cam-01/frame",
+            content=_make_png_bytes(),
+            headers={"Content-Type": "image/jpeg"},
+        )
+        self.assertEqual(bad_jpeg_resp.status_code, 400)
+
+        empty_resp = client.post(
+            "/api/v1/stream/maarif-cam-01/frame",
+            content=b"",
+            headers={"Content-Type": "image/jpeg"},
+        )
+        self.assertEqual(empty_resp.status_code, 400)
+
+        small_limit_client = self._build_client(max_upload_bytes=len(jpeg_bytes) - 10)
+        too_large_resp = small_limit_client.post(
+            "/api/v1/stream/maarif-cam-01/frame",
+            content=jpeg_bytes,
+            headers={"Content-Type": "image/jpeg"},
+        )
+        self.assertEqual(too_large_resp.status_code, 413)
+
 
 if __name__ == "__main__":
     unittest.main()
