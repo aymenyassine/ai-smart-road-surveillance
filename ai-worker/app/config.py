@@ -10,6 +10,17 @@ _TRUTHY_VALUES: frozenset[str] = frozenset({"1", "true", "yes", "on"})
 _FALSY_VALUES: frozenset[str] = frozenset({"0", "false", "no", "off"})
 
 DEFAULT_REDIS_URL = "redis://redis:6379/0"
+DEFAULT_REDIS_STREAM_KEY = "smartroad:passages"
+DEFAULT_REDIS_CONSUMER_GROUP = "ai-workers"
+DEFAULT_REDIS_CONSUMER_NAME = "ai-worker-1"
+DEFAULT_REDIS_CLAIM_MIN_IDLE_MS = 30_000
+DEFAULT_REDIS_STREAM_MAXLEN = 10_000
+DEFAULT_REDIS_MAX_DELIVERY_ATTEMPTS = 5
+DEFAULT_MQTT_BROKER_HOST = "mosquitto"
+DEFAULT_MQTT_BROKER_PORT = 1883
+DEFAULT_MQTT_TOPIC_PASSAGES = "smartroad/passages"
+DEFAULT_ENABLE_MQTT_BRIDGE = False
+DEFAULT_ENABLE_INGESTION_WORKER = False
 DEFAULT_MINIO_ENDPOINT = "minio:9000"
 DEFAULT_MINIO_BUCKET_CAPTURES = "smartroad-captures"
 DEFAULT_MODELS_DIR = "/app/models"
@@ -42,6 +53,14 @@ def _env_str(name: str, default: str) -> str:
     return default if value is None else value
 
 
+def _env_str_any(names: tuple[str, ...], default: str) -> str:
+    for name in names:
+        value = _get_env(name)
+        if value is not None:
+            return value
+    return default
+
+
 def _env_bool(name: str, default: bool) -> bool:
     raw = _get_env(name)
     if raw is None:
@@ -62,6 +81,18 @@ def _env_int(name: str, default: int) -> int:
         return int(raw.strip())
     except ValueError:
         return default
+
+
+def _env_int_any(names: tuple[str, ...], default: int) -> int:
+    for name in names:
+        raw = _get_env(name)
+        if raw is None:
+            continue
+        try:
+            return int(raw.strip())
+        except ValueError:
+            return default
+    return default
 
 
 def _env_float(name: str, default: float) -> float:
@@ -85,7 +116,7 @@ def _parse_cors_origins(raw_origins: str) -> list[str]:
 
 
 try:
-    from pydantic import Field
+    from pydantic import AliasChoices, Field
     from pydantic_settings import BaseSettings, SettingsConfigDict
 
     class Settings(BaseSettings):
@@ -95,9 +126,29 @@ try:
             env_file=".env",
             extra="ignore",
             case_sensitive=False,
+            populate_by_name=True,
         )
 
-        redis_url: str = DEFAULT_REDIS_URL
+        redis_url: str = Field(default=DEFAULT_REDIS_URL, repr=False)
+        redis_stream_key: str = DEFAULT_REDIS_STREAM_KEY
+        redis_consumer_group: str = DEFAULT_REDIS_CONSUMER_GROUP
+        redis_consumer_name: str = DEFAULT_REDIS_CONSUMER_NAME
+        redis_claim_min_idle_ms: int = DEFAULT_REDIS_CLAIM_MIN_IDLE_MS
+        redis_stream_maxlen: int = DEFAULT_REDIS_STREAM_MAXLEN
+        redis_max_delivery_attempts: int = DEFAULT_REDIS_MAX_DELIVERY_ATTEMPTS
+
+        mqtt_broker_host: str = Field(
+            default=DEFAULT_MQTT_BROKER_HOST,
+            validation_alias=AliasChoices("MQTT_BROKER_HOST", "MQTT_HOST"),
+        )
+        mqtt_broker_port: int = Field(
+            default=DEFAULT_MQTT_BROKER_PORT,
+            validation_alias=AliasChoices("MQTT_BROKER_PORT", "MQTT_PORT"),
+        )
+        mqtt_topic_passages: str = DEFAULT_MQTT_TOPIC_PASSAGES
+        enable_mqtt_bridge: bool = DEFAULT_ENABLE_MQTT_BRIDGE
+        enable_ingestion_worker: bool = DEFAULT_ENABLE_INGESTION_WORKER
+
         minio_endpoint: str = DEFAULT_MINIO_ENDPOINT
         minio_access_key: str = ""
         minio_secret_key: str = Field(default="", repr=False)
@@ -137,8 +188,66 @@ except ImportError:
         """AI worker settings using stdlib dataclass and os.environ fallback."""
 
         redis_url: str = field(
-            default_factory=lambda: _env_str("REDIS_URL", DEFAULT_REDIS_URL)
+            default_factory=lambda: _env_str("REDIS_URL", DEFAULT_REDIS_URL),
+            repr=False,
         )
+        redis_stream_key: str = field(
+            default_factory=lambda: _env_str(
+                "REDIS_STREAM_KEY", DEFAULT_REDIS_STREAM_KEY
+            )
+        )
+        redis_consumer_group: str = field(
+            default_factory=lambda: _env_str(
+                "REDIS_CONSUMER_GROUP", DEFAULT_REDIS_CONSUMER_GROUP
+            )
+        )
+        redis_consumer_name: str = field(
+            default_factory=lambda: _env_str(
+                "REDIS_CONSUMER_NAME", DEFAULT_REDIS_CONSUMER_NAME
+            )
+        )
+        redis_claim_min_idle_ms: int = field(
+            default_factory=lambda: _env_int(
+                "REDIS_CLAIM_MIN_IDLE_MS", DEFAULT_REDIS_CLAIM_MIN_IDLE_MS
+            )
+        )
+        redis_stream_maxlen: int = field(
+            default_factory=lambda: _env_int(
+                "REDIS_STREAM_MAXLEN", DEFAULT_REDIS_STREAM_MAXLEN
+            )
+        )
+        redis_max_delivery_attempts: int = field(
+            default_factory=lambda: _env_int(
+                "REDIS_MAX_DELIVERY_ATTEMPTS", DEFAULT_REDIS_MAX_DELIVERY_ATTEMPTS
+            )
+        )
+
+        mqtt_broker_host: str = field(
+            default_factory=lambda: _env_str_any(
+                ("MQTT_BROKER_HOST", "MQTT_HOST"), DEFAULT_MQTT_BROKER_HOST
+            )
+        )
+        mqtt_broker_port: int = field(
+            default_factory=lambda: _env_int_any(
+                ("MQTT_BROKER_PORT", "MQTT_PORT"), DEFAULT_MQTT_BROKER_PORT
+            )
+        )
+        mqtt_topic_passages: str = field(
+            default_factory=lambda: _env_str(
+                "MQTT_TOPIC_PASSAGES", DEFAULT_MQTT_TOPIC_PASSAGES
+            )
+        )
+        enable_mqtt_bridge: bool = field(
+            default_factory=lambda: _env_bool(
+                "ENABLE_MQTT_BRIDGE", DEFAULT_ENABLE_MQTT_BRIDGE
+            )
+        )
+        enable_ingestion_worker: bool = field(
+            default_factory=lambda: _env_bool(
+                "ENABLE_INGESTION_WORKER", DEFAULT_ENABLE_INGESTION_WORKER
+            )
+        )
+
         minio_endpoint: str = field(
             default_factory=lambda: _env_str("MINIO_ENDPOINT", DEFAULT_MINIO_ENDPOINT)
         )
