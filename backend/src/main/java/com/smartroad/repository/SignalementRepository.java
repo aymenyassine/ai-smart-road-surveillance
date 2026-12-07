@@ -27,4 +27,6 @@ public interface SignalementRepository extends JpaRepository<Signalement, Long> 
             @Param("matricule") String matricule,
             Pageable pageable
     );
+
+    long countByStatut(SignalementStatus statut);
 }

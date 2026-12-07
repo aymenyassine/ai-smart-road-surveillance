@@ -27,4 +27,8 @@ public interface AlerteRepository extends JpaRepository<Alerte, Long> {
     @EntityGraph(attributePaths = {"detection", "detection.camera", "signalement"})
     @Query("SELECT a FROM Alerte a WHERE a.id = :id")
     Optional<Alerte> findDetailedById(@Param("id") Long id);
+
+    long countByStatut(AlertStatus statut);
+
+    long countByTypeAlerte(AlertType typeAlerte);
 }

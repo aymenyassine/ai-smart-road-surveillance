@@ -1,28 +1,86 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
-import { LogIn, LogOut, ShieldCheck, ShieldAlert } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  FileWarning,
+  LogIn,
+  LogOut,
+  Radio,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  fetchAiWorkerHealth,
+  fetchBackendHealth,
+  fetchCurrentUser,
+  type HealthResponse,
+  type MeResponse,
+} from "./api/system";
 import { useAuth } from "./auth/AuthContext";
 import { SmartRoadRole } from "./auth/roles";
 import { AlertsLivePanel } from "./components/AlertsLivePanel";
 import { CameraMap } from "./components/CameraMap";
-import { apiClient } from "./lib/api";
+import { HistoryStatsPanel } from "./components/HistoryStatsPanel";
+import { SignalementsPanel } from "./components/SignalementsPanel";
+import { SimulationPanel } from "./components/SimulationPanel";
 
-type HealthResponse = {
-  status: string;
-  service: string;
-  timestamp?: string;
-  onnxruntime_version?: string;
-};
+enum AppTab {
+  SUPERVISION = "SUPERVISION",
+  SIGNALEMENTS = "SIGNALEMENTS",
+  HISTORY_STATS = "HISTORY_STATS",
+  SIMULATION = "SIMULATION",
+}
 
-type MeResponse = {
-  username: string;
-  sub?: string;
-  email?: string;
-  roles: SmartRoadRole[];
-  issuer?: string;
-  audience?: string[];
-  clientId?: string;
-};
+interface TabConfig {
+  id: AppTab;
+  label: string;
+  allowedRoles: readonly SmartRoadRole[];
+}
+
+const APP_TABS: readonly TabConfig[] = [
+  {
+    id: AppTab.SUPERVISION,
+    label: "Supervision",
+    allowedRoles: [SmartRoadRole.OPERATOR, SmartRoadRole.ADMIN],
+  },
+  {
+    id: AppTab.SIGNALEMENTS,
+    label: "Signalements",
+    allowedRoles: [
+      SmartRoadRole.REPORT_MANAGER,
+      SmartRoadRole.ADMIN,
+      SmartRoadRole.OPERATOR,
+    ],
+  },
+  {
+    id: AppTab.HISTORY_STATS,
+    label: "Historique & Stats",
+    allowedRoles: [
+      SmartRoadRole.OPERATOR,
+      SmartRoadRole.REPORT_MANAGER,
+      SmartRoadRole.ADMIN,
+    ],
+  },
+  {
+    id: AppTab.SIMULATION,
+    label: "Simulation",
+    allowedRoles: [SmartRoadRole.ADMIN],
+  },
+];
+
+function renderTabIcon(tab: AppTab) {
+  switch (tab) {
+    case AppTab.SUPERVISION:
+      return <Radio className="h-4 w-4" />;
+    case AppTab.SIGNALEMENTS:
+      return <FileWarning className="h-4 w-4" />;
+    case AppTab.HISTORY_STATS:
+      return <BarChart3 className="h-4 w-4" />;
+    case AppTab.SIMULATION:
+      return <Activity className="h-4 w-4" />;
+  }
+}
 
 export default function App() {
   const {
@@ -38,38 +96,52 @@ export default function App() {
     clientId,
   } = useAuth();
 
-  const canViewCameras =
-    authenticated &&
-    (hasRole(SmartRoadRole.OPERATOR) ||
-      hasRole(SmartRoadRole.REPORT_MANAGER) ||
-      hasRole(SmartRoadRole.ADMIN));
+  const [selectedTab, setSelectedTab] = useState<AppTab | null>(null);
 
-  const canViewAlerts =
-    authenticated &&
-    (hasRole(SmartRoadRole.OPERATOR) || hasRole(SmartRoadRole.ADMIN));
+  const authorizedTabs = useMemo<TabConfig[]>(() => {
+    if (!authenticated) {
+      return [];
+    }
+    return APP_TABS.filter((tab) =>
+      tab.allowedRoles.some((role) => hasRole(role))
+    );
+  }, [authenticated, hasRole]);
+
+  const activeTab: AppTab | null = useMemo(() => {
+    if (authorizedTabs.length === 0) {
+      return null;
+    }
+    if (
+      selectedTab !== null &&
+      authorizedTabs.some((tab) => tab.id === selectedTab)
+    ) {
+      return selectedTab;
+    }
+    return authorizedTabs[0].id;
+  }, [authorizedTabs, selectedTab]);
 
   const backend = useQuery<HealthResponse>({
     queryKey: ["backend-health"],
-    queryFn: async () => (await axios.get<HealthResponse>("/api/v1/health")).data,
+    queryFn: fetchBackendHealth,
     retry: false,
   });
 
   const aiWorker = useQuery<HealthResponse>({
     queryKey: ["ai-worker-health"],
-    queryFn: async () => (await axios.get<HealthResponse>("/ai/health")).data,
+    queryFn: fetchAiWorkerHealth,
     retry: false,
   });
 
   const me = useQuery<MeResponse>({
     queryKey: ["backend-me", user?.sub],
-    queryFn: async () => (await apiClient.get<MeResponse>("/me")).data,
+    queryFn: fetchCurrentUser,
     enabled: authenticated,
     retry: false,
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <div className="min-h-screen bg-slate-50 p-6 md:p-8">
+      <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-rose-800">
@@ -79,13 +151,16 @@ export default function App() {
               AI Smart Road Surveillance
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Environnement React 19 + TypeScript + Tailwind CSS 4 + Keycloak PKCE.
+              Supervision temps réel, signalements véhicules, historique IA et
+              pilotage simulation.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             {!initialized ? (
-              <span className="text-xs text-slate-500">Initialisation SSO...</span>
+              <span className="text-xs text-slate-500">
+                Initialisation SSO...
+              </span>
             ) : authenticated ? (
               <button
                 type="button"
@@ -125,8 +200,8 @@ export default function App() {
 
           {initialized && !authenticated && !authError && (
             <p className="mt-2 text-sm text-slate-600">
-              Non connecté. Cliquez sur <strong>Connexion Keycloak</strong> pour ouvrir
-              le flux OIDC + PKCE (<code>S256</code>).
+              Non connecté. Cliquez sur <strong>Connexion Keycloak</strong> pour
+              ouvrir le flux OIDC + PKCE (<code>S256</code>).
             </p>
           )}
 
@@ -134,8 +209,12 @@ export default function App() {
             <div className="mt-3 space-y-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span className="font-semibold text-slate-900">{user.username}</span>
-                {user.email && <span className="text-slate-500">({user.email})</span>}
+                <span className="font-semibold text-slate-900">
+                  {user.username}
+                </span>
+                {user.email && (
+                  <span className="text-slate-500">({user.email})</span>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -159,16 +238,22 @@ export default function App() {
                 <p className="font-semibold text-slate-700">
                   Vérification JWT par le backend (<code>GET /api/v1/me</code>)
                 </p>
-                {me.isLoading && <p className="mt-1 text-slate-500">Vérification du jeton...</p>}
+                {me.isLoading && (
+                  <p className="mt-1 text-slate-500">
+                    Vérification du jeton...
+                  </p>
+                )}
                 {me.isError && (
                   <p className="mt-1 font-medium text-rose-700">
-                    Échec de validation côté backend (vérifier que Spring Boot est démarré et que le jeton contient l&apos;audience <code>smartroad-api</code>).
+                    Échec de validation côté backend (vérifier que Spring Boot
+                    est démarré et que le jeton contient l&apos;audience{" "}
+                    <code>smartroad-api</code>).
                   </p>
                 )}
                 {me.data && (
                   <p className="mt-1 text-emerald-700">
-                    Jeton validé — émetteur <code>{me.data.issuer}</code>, audience{" "}
-                    <code>{me.data.audience?.join(", ")}</code>, rôles{" "}
+                    Jeton validé — émetteur <code>{me.data.issuer}</code>,
+                    audience <code>{me.data.audience?.join(", ")}</code>, rôles{" "}
                     <code>{me.data.roles.join(", ") || "aucun"}</code>.
                   </p>
                 )}
@@ -186,7 +271,8 @@ export default function App() {
               {backend.isLoading && "Vérification..."}
               {backend.isError && (
                 <span className="font-medium text-amber-600">
-                  Hors ligne — lancer <code>mvn spring-boot:run</code> dans <code>backend/</code>
+                  Hors ligne — lancer <code>mvn spring-boot:run</code> dans{" "}
+                  <code>backend/</code>
                 </span>
               )}
               {backend.data && (
@@ -217,9 +303,46 @@ export default function App() {
           </div>
         </section>
 
-        {canViewCameras && <CameraMap />}
+        {authorizedTabs.length > 0 && activeTab !== null && (
+          <div className="space-y-6">
+            <nav
+              aria-label="Navigation principale"
+              className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm"
+            >
+              {authorizedTabs.map((tab) => {
+                const isActive = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSelectedTab(tab.id)}
+                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+                  >
+                    {renderTabIcon(tab.id)}
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
 
-        {canViewAlerts && <AlertsLivePanel enabled={canViewAlerts} />}
+            {activeTab === AppTab.SUPERVISION && (
+              <div className="space-y-6">
+                <CameraMap />
+                <AlertsLivePanel enabled />
+              </div>
+            )}
+
+            {activeTab === AppTab.SIGNALEMENTS && <SignalementsPanel />}
+
+            {activeTab === AppTab.HISTORY_STATS && <HistoryStatsPanel />}
+
+            {activeTab === AppTab.SIMULATION && <SimulationPanel />}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,63 +1,64 @@
 import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, Image as ImageIcon, Radio, WifiOff } from "lucide-react";
-import { fetchAlerts } from "../api/alerts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bell,
+  ClipboardCheck,
+  Gavel,
+  Image as ImageIcon,
+  Radio,
+  WifiOff,
+} from "lucide-react";
+import { fetchAlerts, startAlertReview } from "../api/alerts";
 import { useAlertStream } from "../hooks/useAlertStream";
 import {
+  extractApiErrorMessage,
+  formatDateTime,
+  formatPercent,
+} from "../lib/formatters";
+import {
+  ALERT_STATUS_LABELS,
+  ALERT_STATUS_STYLES,
+  ALERT_TYPE_LABELS,
+} from "../lib/labels";
+import {
   AlertStatus,
-  AlertType,
+  type AlertDetailResponse,
   type AlertListItemResponse,
   type PageResponse,
 } from "../types/domain";
+import { AlertDecisionModal } from "./AlertDecisionModal";
 import { CaptureModal } from "./CaptureModal";
 
 export interface AlertsLivePanelProps {
   enabled: boolean;
 }
 
-const ALERT_TYPE_LABELS: Record<AlertType, string> = {
-  [AlertType.VEHICLE_MATCH]: "Correspondance véhicule",
-  [AlertType.ATTRIBUTE_MISMATCH]: "Incohérence attributs",
-  [AlertType.LOW_CONFIDENCE]: "Confiance OCR faible",
-};
-
-const ALERT_STATUS_LABELS: Record<AlertStatus, string> = {
-  [AlertStatus.NEW]: "Nouvelle",
-  [AlertStatus.UNDER_REVIEW]: "En cours",
-  [AlertStatus.CONFIRMED]: "Confirmée",
-  [AlertStatus.DISMISSED]: "Écartée",
-};
-
-const ALERT_STATUS_STYLES: Record<AlertStatus, string> = {
-  [AlertStatus.NEW]: "bg-rose-100 text-rose-800",
-  [AlertStatus.UNDER_REVIEW]: "bg-amber-100 text-amber-800",
-  [AlertStatus.CONFIRMED]: "bg-emerald-100 text-emerald-800",
-  [AlertStatus.DISMISSED]: "bg-slate-100 text-slate-600",
-};
-
-function formatDateTime(isoTimestamp: string): string {
-  const date = new Date(isoTimestamp);
-  if (Number.isNaN(date.getTime())) {
-    return isoTimestamp;
-  }
-  return date.toLocaleString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
-function formatOcrConfidence(confidence: number | null): string {
-  if (confidence === null) {
-    return "—";
-  }
-  return `${Math.round(confidence * 100)} %`;
+function toAlertListItem(
+  detail: AlertDetailResponse,
+  existing?: AlertListItemResponse
+): AlertListItemResponse {
+  return {
+    id: detail.id,
+    typeAlerte: detail.typeAlerte,
+    statut: detail.statut,
+    createdAt: detail.createdAt,
+    detectionId: detail.detection?.id ?? existing?.detectionId ?? null,
+    matriculeLu: detail.detection?.matriculeLu ?? existing?.matriculeLu ?? null,
+    cameraId: detail.detection?.cameraId ?? existing?.cameraId ?? null,
+    cameraNom: detail.detection?.cameraNom ?? existing?.cameraNom ?? null,
+    confianceOcr:
+      detail.detection?.confianceOcr ?? existing?.confianceOcr ?? null,
+    signalementId: detail.signalement?.id ?? existing?.signalementId ?? null,
+    decidedBy: detail.decidedBy,
+    decidedAt: detail.decidedAt,
+  };
 }
 
 export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
+  const queryClient = useQueryClient();
   const [liveAlerts, setLiveAlerts] = useState<AlertListItemResponse[]>([]);
+  const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
+  const [quickActionError, setQuickActionError] = useState<string | null>(null);
   const [selectedCapture, setSelectedCapture] = useState<{
     detectionId: number;
     plateLabel: string;
@@ -77,6 +78,32 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
       ...previous.filter((item) => item.id !== incoming.id),
     ]);
   }, []);
+
+  const handleAlertUpdated = useCallback(
+    (updated: AlertDetailResponse) => {
+      setLiveAlerts((previous) =>
+        previous.map((item) =>
+          item.id === updated.id ? toAlertListItem(updated, item) : item
+        )
+      );
+      void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    },
+    [queryClient]
+  );
+
+  const quickReviewMutation = useMutation({
+    mutationFn: (alertId: number) => startAlertReview(alertId),
+    onSuccess: (updated) => {
+      setQuickActionError(null);
+      handleAlertUpdated(updated);
+    },
+    onError: (err: unknown) => {
+      setQuickActionError(
+        extractApiErrorMessage(err, "Impossible de prendre en charge l'alerte.")
+      );
+    },
+  });
 
   const { status, lastError } = useAlertStream({
     enabled,
@@ -138,6 +165,12 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
         </p>
       )}
 
+      {quickActionError && (
+        <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+          {quickActionError}
+        </p>
+      )}
+
       {isError && (
         <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
           Impossible de charger les alertes initiales (<code>GET /api/v1/alerts</code>).
@@ -163,7 +196,7 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
                 <th className="py-2 pr-3 font-medium">Caméra</th>
                 <th className="py-2 pr-3 font-medium">OCR</th>
                 <th className="py-2 pr-3 font-medium">Horodatage</th>
-                <th className="py-2 text-right font-medium">Capture</th>
+                <th className="py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -186,39 +219,65 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
                     {alert.cameraNom ?? alert.cameraId ?? "—"}
                   </td>
                   <td className="py-2.5 pr-3">
-                    {formatOcrConfidence(alert.confianceOcr)}
+                    {formatPercent(alert.confianceOcr)}
                   </td>
                   <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
                     {formatDateTime(alert.createdAt)}
                   </td>
                   <td className="py-2.5 text-right">
-                    {(() => {
-                      const detectionId = alert.detectionId;
-                      if (detectionId === null) {
-                        return <span className="text-slate-400">—</span>;
-                      }
-                      return (
+                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      {alert.statut === AlertStatus.NEW && (
                         <button
                           type="button"
-                          onClick={() =>
-                            setSelectedCapture({
-                              detectionId,
-                              plateLabel: alert.matriculeLu ?? "Inconnue",
-                            })
-                          }
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          disabled={quickReviewMutation.isPending}
+                          onClick={() => quickReviewMutation.mutate(alert.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5" />
+                          Prendre en charge
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAlertId(alert.id)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Gavel className="h-3.5 w-3.5" />
+                        Examiner / Décider
+                      </button>
+                      {alert.detectionId !== null && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const detectionId = alert.detectionId;
+                            if (detectionId !== null) {
+                              setSelectedCapture({
+                                detectionId,
+                                plateLabel: alert.matriculeLu ?? "Inconnue",
+                              });
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                         >
                           <ImageIcon className="h-3.5 w-3.5" />
                           Voir capture
                         </button>
-                      );
-                    })()}
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {selectedAlertId !== null && (
+        <AlertDecisionModal
+          alertId={selectedAlertId}
+          onAlertUpdated={handleAlertUpdated}
+          onClose={() => setSelectedAlertId(null)}
+        />
       )}
 
       {selectedCapture && (

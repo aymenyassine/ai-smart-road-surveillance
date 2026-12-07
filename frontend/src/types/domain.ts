@@ -116,3 +116,102 @@ export interface ApiErrorResponse {
   path: string;
   fieldErrors: FieldValidationError[];
 }
+
+export interface AlertDecisionRequest {
+  decision: AlertDecision;
+  motif: string;
+}
+
+export interface SignalementResponse {
+  id: number;
+  matricule: string;
+  marque: string | null;
+  modele: string | null;
+  couleur: string | null;
+  categorie: string | null;
+  motif: string;
+  statut: SignalementStatus;
+  photoRefKey: string | null;
+  createdBy: number | null;
+  createdAt: string;
+  closedAt: string | null;
+}
+
+export interface SignalementCreateRequest {
+  matricule: string;
+  marque?: string | null;
+  modele?: string | null;
+  couleur?: string | null;
+  categorie?: string | null;
+  motif: string;
+  photoRefKey?: string | null;
+}
+
+export interface SignalementUpdateRequest {
+  matricule: string;
+  marque?: string | null;
+  modele?: string | null;
+  couleur?: string | null;
+  categorie?: string | null;
+  motif: string;
+  photoRefKey?: string | null;
+}
+
+export interface DetectionHistoryItemResponse {
+  id: number;
+  eventId: string;
+  cameraId: string | null;
+  cameraNom: string | null;
+  capturedAt: string;
+  matriculeLu: string | null;
+  categorieIa: string | null;
+  couleurIa: string | null;
+  confianceYolo: number | null;
+  confianceOcr: number | null;
+  imageS3Key: string | null;
+  createdAt: string;
+}
+
+export interface AlertStatsByStatus {
+  newAlerts: number;
+  underReview: number;
+  confirmed: number;
+  dismissed: number;
+}
+
+export interface AlertStatsByType {
+  vehicleMatch: number;
+  attributeMismatch: number;
+  lowConfidence: number;
+}
+
+export interface DashboardStatsResponse {
+  totalDetections: number;
+  totalAlertes: number;
+  totalSignalements: number;
+  activeSignalements: number;
+  closedSignalements: number;
+  alertesByStatus: AlertStatsByStatus;
+  alertesByType: AlertStatsByType;
+  generatedAt: string;
+}
+
+export enum SimulationState {
+  RUNNING = "RUNNING",
+  PAUSED = "PAUSED",
+  STOPPED = "STOPPED",
+}
+
+export interface SimulationStartRequest {
+  scenario: string;
+}
+
+export interface SimulationRunResponse {
+  id: number | null;
+  scenario: string | null;
+  etat: SimulationState;
+  startedBy: number | null;
+  startedAt: string | null;
+  stoppedAt: string | null;
+}
+

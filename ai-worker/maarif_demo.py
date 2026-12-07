@@ -3,6 +3,8 @@
 from argparse import ArgumentParser
 from dataclasses import asdict, dataclass
 import csv
+from datetime import datetime, timezone
+import hashlib
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
@@ -11,6 +13,12 @@ import subprocess
 import unicodedata
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+from app.backend_client import (
+    BackendClientConfig,
+    BackendDetectionClient,
+    DetectionIngestionPayload,
+)
 
 
 DIGITS = "0123456789"
@@ -164,6 +172,42 @@ def read_region(image: Image.Image, crop: str | None, quad: str | None = None) -
     return image.crop((x, y, x + width, y + height))
 
 
+def ocr_confidence_to_unit_interval(confidence_percent: float) -> float:
+    return round(max(0.0, min(1.0, confidence_percent / 100.0)), 4)
+
+
+def build_detection_payload(
+    reading: Reading,
+    image_path: Path,
+    image_bytes: bytes,
+    camera_id: str = "maarif-pilot",
+    event_id: str | None = None,
+    image_s3_key: str | None = None,
+    captured_at: str | None = None,
+) -> DetectionIngestionPayload:
+    resolved_event_id = (
+        event_id if event_id else f"maarif-{hashlib.sha256(image_bytes).hexdigest()[:24]}"
+    )
+    resolved_s3_key = (
+        image_s3_key if image_s3_key else f"detections/maarif/{image_path.name}"
+    )[:255]
+    resolved_captured_at = (
+        captured_at
+        if captured_at
+        else datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    )
+    matricule_lu = normalize_plate(reading.text) if reading.text.strip() else None
+    confiance_ocr = ocr_confidence_to_unit_interval(reading.confidence)
+    return DetectionIngestionPayload(
+        event_id=resolved_event_id,
+        camera_id=camera_id,
+        captured_at=resolved_captured_at,
+        matricule_lu=matricule_lu,
+        confiance_ocr=confiance_ocr,
+        image_s3_key=resolved_s3_key,
+    )
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="JPEG ou image de plaque issue de la caméra")
@@ -174,22 +218,45 @@ def main() -> None:
     parser.add_argument("--threshold", default=45.0, type=float, help="seuil de décision de 0 à 100")
     parser.add_argument("--tesseract", default="tesseract", help="chemin du binaire")
     parser.add_argument("--series-font", default=DEFAULT_SERIES_FONT, help="fichier de la police du rendu Godot")
+    parser.add_argument(
+        "--send-to-backend",
+        action="store_true",
+        help="envoyer la détection vers le backend Spring Boot (/api/v1/internal/detections)",
+    )
+    parser.add_argument("--camera-id", default="maarif-pilot", help="identifiant de la caméra source")
+    parser.add_argument("--event-id", default=None, help="identifiant d'événement idempotent")
+    parser.add_argument("--image-s3-key", default=None, help="clé objet MinIO/S3 du cliché")
+    parser.add_argument("--captured-at", default=None, help="horodatage UTC ISO-8601 (Z)")
     args = parser.parse_args()
     if not 0 <= args.threshold <= 100:
         parser.error("Le seuil doit être compris entre 0 et 100.")
     try:
         active = {normalize_plate(report) for report in args.active_plate}
-        with Image.open(args.image) as original:
+        image_bytes = args.image.read_bytes()
+        with Image.open(BytesIO(image_bytes)) as original:
             reading, parts = read_plate(read_region(original, args.crop, args.quad), args.tesseract, args.series_font)
-    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
-        parser.exit(2, f"Erreur : {error}\n")
-    print(json.dumps(
-        {
+        output = {
             "image": str(args.image),
             "ocr": asdict(reading),
             "sections": [asdict(part) for part in parts],
             "decision": decide(reading, active, args.threshold),
-        },
+        }
+        if args.send_to_backend:
+            payload = build_detection_payload(
+                reading=reading,
+                image_path=args.image,
+                image_bytes=image_bytes,
+                camera_id=args.camera_id,
+                event_id=args.event_id,
+                image_s3_key=args.image_s3_key,
+                captured_at=args.captured_at,
+            )
+            client = BackendDetectionClient(BackendClientConfig.from_env())
+            output["backend"] = asdict(client.send_detection(payload))
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        parser.exit(2, f"Erreur : {error}\n")
+    print(json.dumps(
+        output,
         ensure_ascii=False,
         indent=2,
     ))
