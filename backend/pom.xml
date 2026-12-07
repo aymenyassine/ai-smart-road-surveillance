@@ -24,7 +24,7 @@
     </properties>
 
     <dependencies>
-        <!-- Web, Validation & Actuator -->git
+        <!-- Web, Validation & Actuator -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
