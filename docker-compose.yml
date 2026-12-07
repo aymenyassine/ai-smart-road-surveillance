@@ -75,6 +75,39 @@ services:
       timeout: 3s
       retries: 10
 
+  iot-receiver:
+    build:
+      context: ./iot
+      dockerfile: Dockerfile
+    container_name: smartroad-iot-receiver
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_started
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      SMARTROAD_DB: /data/passages.sqlite
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC_PASSAGES: ${MQTT_TOPIC_PASSAGES:-smartroad/passages}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?Définir MINIO_ROOT_USER dans .env}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Définir MINIO_ROOT_PASSWORD dans .env}
+      MINIO_BUCKET_CAPTURES: ${MINIO_BUCKET_CAPTURES:-smartroad-captures}
+      MINIO_SECURE: "false"
+    ports:
+      - "127.0.0.1:${IOT_RECEIVER_PORT:-8017}:8000"
+    volumes:
+      - iot_captures:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   ai-worker:
     build:
       context: ./ai-worker
@@ -86,19 +119,29 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
       mosquitto:
         condition: service_started
     environment:
+      REDIS_URL: redis://redis:6379/0
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_STREAM_KEY: ${REDIS_STREAM_KEY:-smartroad:passages}
       REDIS_CONSUMER_GROUP: ${REDIS_CONSUMER_GROUP:-ai-workers}
+      REDIS_CONSUMER_NAME: ${REDIS_CONSUMER_NAME:-ai-worker-1}
+      REDIS_CLAIM_MIN_IDLE_MS: ${REDIS_CLAIM_MIN_IDLE_MS:-30000}
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?}
       MINIO_BUCKET_CAPTURES: ${MINIO_BUCKET_CAPTURES:-smartroad-captures}
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 1883
+      MQTT_TOPIC_PASSAGES: ${MQTT_TOPIC_PASSAGES:-smartroad/passages}
+      ENABLE_MQTT_BRIDGE: ${ENABLE_MQTT_BRIDGE:-true}
+      ENABLE_INGESTION_WORKER: ${ENABLE_INGESTION_WORKER:-true}
       MODELS_DIR: /app/models
       BACKEND_BASE_URL: ${AI_WORKER_BACKEND_BASE_URL:-http://host.docker.internal:8080}
       KEYCLOAK_TOKEN_URL: ${AI_WORKER_KEYCLOAK_TOKEN_URL:-http://host.docker.internal:8180/realms/smartroad/protocol/openid-connect/token}
@@ -121,3 +164,4 @@ volumes:
   minio_data:
   mosquitto_data:
   redis_data:
+  iot_captures:

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+import threading
+from typing import Protocol
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -44,6 +48,20 @@ ALLOWED_JPEG_CONTENT_TYPES: frozenset[str] = frozenset(
 PLACEHOLDER_SECRET_PREFIX = "CHANGE_ME"
 
 
+class BackgroundServicePort(Protocol):
+    """Minimal lifecycle interface shared by MQTT bridge and ingestion worker."""
+
+    def start(self) -> None:
+        ...
+
+    def stop(self) -> None:
+        ...
+
+    @property
+    def is_running(self) -> bool:
+        ...
+
+
 class HealthResponse(BaseModel):
     """Typed response for GET /health without exposing sensitive configuration."""
 
@@ -52,6 +70,8 @@ class HealthResponse(BaseModel):
     vehicle_model_loaded: bool
     plate_model_loaded: bool
     classifier_model_loaded: bool
+    mqtt_bridge_enabled: bool = False
+    ingestion_worker_enabled: bool = False
 
 
 class LiveFrameResponse(BaseModel):
@@ -113,7 +133,7 @@ def _build_optional_backend_client(
     app_settings: Settings,
 ) -> BackendDetectionClient | None:
     secret = app_settings.keycloak_ai_worker_client_secret.strip()
-    if not secret or secret.startswith(PLACEHOLDER_SECRET_PREFIX):
+    if not secret or secret.upper().startswith(PLACEHOLDER_SECRET_PREFIX):
         return None
     config = BackendClientConfig(
         keycloak_token_url=app_settings.keycloak_token_url,
@@ -159,6 +179,45 @@ def _build_default_storage(app_settings: Settings) -> MinioCaptureStorage:
         secret_key=app_settings.minio_secret_key,
         bucket=app_settings.minio_bucket_captures,
         secure=app_settings.minio_secure,
+    )
+
+
+def _build_default_mqtt_bridge(app_settings: Settings) -> BackgroundServicePort:
+    from app.mqtt_redis_bridge import MqttToRedisBridge, RedisStreamPublisher
+
+    publisher = RedisStreamPublisher(
+        app_settings.redis_url,
+        stream_key=app_settings.redis_stream_key,
+        maxlen=app_settings.redis_stream_maxlen,
+    )
+    return MqttToRedisBridge(
+        app_settings.mqtt_broker_host,
+        app_settings.mqtt_broker_port,
+        app_settings.mqtt_topic_passages,
+        publisher,
+    )
+
+
+def _build_default_ingestion_worker(
+    app_settings: Settings,
+    storage: CaptureStoragePort,
+    pipeline: InferencePipeline,
+    inference_lock: threading.Lock,
+) -> BackgroundServicePort:
+    from app.ingestion_worker import IngestionWorker, RedisStreamConsumer
+
+    consumer = RedisStreamConsumer(app_settings.redis_url)
+    return IngestionWorker(
+        consumer,
+        storage,
+        pipeline,
+        stream_key=app_settings.redis_stream_key,
+        group_name=app_settings.redis_consumer_group,
+        consumer_name=app_settings.redis_consumer_name,
+        claim_min_idle_ms=app_settings.redis_claim_min_idle_ms,
+        max_upload_bytes=app_settings.max_upload_bytes,
+        max_delivery_attempts=app_settings.redis_max_delivery_attempts,
+        inference_lock=inference_lock,
     )
 
 
@@ -217,6 +276,8 @@ def create_app(
     app_settings: Settings | None = None,
     pipeline: InferencePipeline | None = None,
     capture_storage: CaptureStoragePort | None = None,
+    mqtt_bridge: BackgroundServicePort | None = None,
+    ingestion_worker: BackgroundServicePort | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application with injectable dependencies."""
     resolved_settings = app_settings if app_settings is not None else settings
@@ -228,10 +289,51 @@ def create_app(
         if capture_storage is not None
         else _build_default_storage(resolved_settings)
     )
+    pipeline_thread_lock = threading.Lock()
+
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI) -> AsyncIterator[None]:
+        active_bridge: BackgroundServicePort | None = None
+        active_worker: BackgroundServicePort | None = None
+
+        try:
+            if resolved_settings.enable_mqtt_bridge or mqtt_bridge is not None:
+                active_bridge = (
+                    mqtt_bridge
+                    if mqtt_bridge is not None
+                    else _build_default_mqtt_bridge(resolved_settings)
+                )
+                app_instance.state.mqtt_bridge = active_bridge
+                active_bridge.start()
+
+            if (
+                resolved_settings.enable_ingestion_worker
+                or ingestion_worker is not None
+            ):
+                active_worker = (
+                    ingestion_worker
+                    if ingestion_worker is not None
+                    else _build_default_ingestion_worker(
+                        resolved_settings,
+                        resolved_storage,
+                        resolved_pipeline,
+                        pipeline_thread_lock,
+                    )
+                )
+                app_instance.state.ingestion_worker = active_worker
+                active_worker.start()
+
+            yield
+        finally:
+            if active_worker is not None:
+                active_worker.stop()
+            if active_bridge is not None:
+                active_bridge.stop()
 
     application = FastAPI(
         title="AI Smart Road Surveillance — Worker IA",
         version="0.2.0",
+        lifespan=lifespan,
     )
 
     application.add_middleware(
@@ -245,20 +347,37 @@ def create_app(
     application.state.settings = resolved_settings
     application.state.pipeline = resolved_pipeline
     application.state.capture_storage = resolved_storage
-    application.state.inference_lock = asyncio.Lock()
+    application.state.pipeline_thread_lock = pipeline_thread_lock
+    application.state.mqtt_bridge = mqtt_bridge
+    application.state.ingestion_worker = ingestion_worker
     application.state.latest_frames = {}
     application.state.frame_events = {}
 
     @application.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:
+        active_settings: Settings = request.app.state.settings
         active_pipeline: InferencePipeline = request.app.state.pipeline
+        active_bridge: BackgroundServicePort | None = request.app.state.mqtt_bridge
+        active_worker: BackgroundServicePort | None = request.app.state.ingestion_worker
         status = active_pipeline.model_status()
+        mqtt_bridge_enabled = (
+            bool(active_bridge.is_running)
+            if active_bridge is not None
+            else bool(active_settings.enable_mqtt_bridge)
+        )
+        ingestion_worker_enabled = (
+            bool(active_worker.is_running)
+            if active_worker is not None
+            else bool(active_settings.enable_ingestion_worker)
+        )
         return HealthResponse(
             status="ok",
             service="ai-worker",
             vehicle_model_loaded=status["vehicle_model_loaded"],
             plate_model_loaded=status["plate_model_loaded"],
             classifier_model_loaded=status["classifier_model_loaded"],
+            mqtt_bridge_enabled=mqtt_bridge_enabled,
+            ingestion_worker_enabled=ingestion_worker_enabled,
         )
 
     @application.post("/api/v1/analyze", response_model=AnalyzeCaptureResponse)
@@ -273,7 +392,7 @@ def create_app(
         active_settings: Settings = request.app.state.settings
         active_pipeline: InferencePipeline = request.app.state.pipeline
         active_storage: CaptureStoragePort = request.app.state.capture_storage
-        inference_lock: asyncio.Lock = request.app.state.inference_lock
+        shared_lock: threading.Lock = request.app.state.pipeline_thread_lock
 
         try:
             validated_camera_id = validate_identifier(camera_id, "camera_id")
@@ -313,10 +432,9 @@ def create_app(
                 detail="Service de stockage des captures indisponible.",
             ) from exc
 
-        async with inference_lock:
-            try:
-                execution_result = await run_in_threadpool(
-                    active_pipeline.analyze_jpeg,
+        def _run_locked_analysis() -> PipelineExecutionResult:
+            with shared_lock:
+                return active_pipeline.analyze_jpeg(
                     jpeg_bytes,
                     validated_camera_id,
                     image_s3_key,
@@ -324,18 +442,21 @@ def create_app(
                     resolved_captured_at,
                     send_to_backend,
                 )
-            except InvalidJpegError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-            except BackendNotConfiguredError as exc:
-                raise HTTPException(
-                    status_code=503,
-                    detail="Client backend non configuré.",
-                ) from exc
-            except (BackendClientError, AuthenticationError) as exc:
-                raise HTTPException(
-                    status_code=502,
-                    detail="Échec de l'ingestion vers le backend.",
-                ) from exc
+
+        try:
+            execution_result = await run_in_threadpool(_run_locked_analysis)
+        except InvalidJpegError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except BackendNotConfiguredError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Client backend non configuré.",
+            ) from exc
+        except (BackendClientError, AuthenticationError) as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="Échec de l'ingestion vers le backend.",
+            ) from exc
 
         return _to_analyze_response(execution_result)
 

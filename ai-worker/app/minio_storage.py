@@ -3,18 +3,25 @@
 from __future__ import annotations
 
 import io
+import logging
 import math
 import re
 from typing import Protocol
 
-SAFE_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+logger = logging.getLogger(__name__)
+
+SAFE_IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
+SAFE_KEY_SEGMENT_PATTERN = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}\Z")
 DEFAULT_CAPTURES_BUCKET = "smartroad-captures"
 PLACEHOLDER_PREFIX = "CHANGE_ME"
 DEFAULT_TIMEOUT_SECONDS = 10.0
+DEFAULT_MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024
+MAX_OBJECT_KEY_LENGTH = 255
+_DOWNLOAD_CHUNK_BYTES = 64 * 1024
 
 
 class CaptureStorageError(RuntimeError):
-    """Raised when uploading a capture image to object storage fails."""
+    """Raised when uploading or downloading a capture image in object storage fails."""
 
 
 class CaptureStorageNotConfiguredError(CaptureStorageError):
@@ -22,24 +29,110 @@ class CaptureStorageNotConfiguredError(CaptureStorageError):
 
 
 class CaptureStoragePort(Protocol):
-    """Port interface for storing captured vehicle JPEG frames."""
+    """Port interface for storing and retrieving captured vehicle JPEG frames."""
 
     def upload_capture(self, camera_id: str, event_id: str, jpeg_bytes: bytes) -> str:
         """Persist a capture JPEG and return its object key."""
         ...
 
+    def download_capture(
+        self,
+        object_key: str,
+        *,
+        max_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
+    ) -> bytes:
+        """Retrieve a capture JPEG by object key with a strict byte limit."""
+        ...
+
 
 def build_capture_object_key(camera_id: str, event_id: str) -> str:
     """Build a safe deterministic MinIO object key for a camera capture."""
-    if not isinstance(camera_id, str) or not SAFE_IDENTIFIER_PATTERN.match(camera_id):
+    if not isinstance(camera_id, str) or not SAFE_IDENTIFIER_PATTERN.fullmatch(camera_id):
         raise ValueError("Invalid camera_id: expected 1..64 characters matching [A-Za-z0-9_-].")
-    if not isinstance(event_id, str) or not SAFE_IDENTIFIER_PATTERN.match(event_id):
+    if not isinstance(event_id, str) or not SAFE_IDENTIFIER_PATTERN.fullmatch(event_id):
         raise ValueError("Invalid event_id: expected 1..64 characters matching [A-Za-z0-9_-].")
     return f"captures/{camera_id}/{event_id}.jpg"
 
 
+def validate_capture_object_key(object_key: str) -> str:
+    """Validate and normalize a MinIO capture object key against path traversal."""
+    if not isinstance(object_key, str):
+        raise ValueError("Invalid object_key: expected a string.")
+
+    normalized = object_key.strip()
+    if not normalized:
+        raise ValueError("Invalid object_key: cannot be empty.")
+    if len(normalized) > MAX_OBJECT_KEY_LENGTH:
+        raise ValueError(
+            f"Invalid object_key: length exceeds {MAX_OBJECT_KEY_LENGTH} characters."
+        )
+    if (
+        "\x00" in object_key
+        or "\\" in normalized
+        or normalized.startswith("/")
+        or ".." in normalized
+    ):
+        raise ValueError("Invalid object_key: contains forbidden path characters.")
+
+    segments = normalized.split("/")
+    for segment in segments:
+        if not segment or not SAFE_KEY_SEGMENT_PATTERN.fullmatch(segment):
+            raise ValueError(
+                "Invalid object_key: each segment must match [A-Za-z0-9_-][A-Za-z0-9._-]{0,127}."
+            )
+    return normalized
+
+
 def _is_valid_config_value(value: str) -> bool:
-    return bool(value) and not value.startswith(PLACEHOLDER_PREFIX)
+    stripped = value.strip() if isinstance(value, str) else ""
+    return bool(stripped) and not stripped.upper().startswith(PLACEHOLDER_PREFIX)
+
+
+def _close_response(response: object) -> None:
+    """Ensure both close() and release_conn() are invoked on a MinIO response."""
+    close_fn = getattr(response, "close", None)
+    release_fn = getattr(response, "release_conn", None)
+    try:
+        if callable(close_fn):
+            close_fn()
+    except Exception as exc:  # pragma: no cover - defensive cleanup
+        logger.debug("Failed to close MinIO response stream: %s", exc)
+    try:
+        if callable(release_fn):
+            release_fn()
+    except Exception as exc:  # pragma: no cover - defensive cleanup
+        logger.debug("Failed to release MinIO HTTP connection: %s", exc)
+
+
+def _read_bounded_response(
+    response: object,
+    max_bytes: int,
+    bucket: str,
+    object_key: str,
+) -> bytes:
+    """Read a MinIO response stream in 64 KiB chunks without exceeding max_bytes."""
+    buffer = bytearray()
+    remaining = max_bytes + 1
+    while remaining > 0:
+        chunk = response.read(min(_DOWNLOAD_CHUNK_BYTES, remaining))
+        if not chunk:
+            break
+        if not isinstance(chunk, (bytes, bytearray)):
+            raise CaptureStorageError(
+                f"Unexpected non-bytes payload received for key '{object_key}'."
+            )
+        buffer.extend(chunk)
+        remaining -= len(chunk)
+        if len(buffer) > max_bytes:
+            raise CaptureStorageError(
+                f"Capture '{object_key}' exceeds maximum allowed size of {max_bytes} bytes."
+            )
+
+    if not buffer:
+        raise CaptureStorageError(
+            f"Capture '{object_key}' in bucket '{bucket}' is empty."
+        )
+    return bytes(buffer)
 
 
 class MinioCaptureStorage:
@@ -138,3 +231,32 @@ class MinioCaptureStorage:
             ) from exc
 
         return object_key
+
+    def download_capture(
+        self,
+        object_key: str,
+        *,
+        max_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
+    ) -> bytes:
+        if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+            raise ValueError("max_bytes must be an integer strictly greater than 0.")
+
+        normalized_key = validate_capture_object_key(object_key)
+        if not self.is_configured:
+            raise CaptureStorageNotConfiguredError("MinIO capture storage is not configured.")
+
+        client = self._get_client()
+        response: object | None = None
+        try:
+            response = client.get_object(self._bucket, normalized_key)
+            return _read_bounded_response(response, max_bytes, self._bucket, normalized_key)
+        except CaptureStorageError:
+            raise
+        except Exception as exc:
+            raise CaptureStorageError(
+                f"Failed to download capture from bucket '{self._bucket}' at key '{normalized_key}'."
+            ) from exc
+        finally:
+            if response is not None:
+                _close_response(response)
+

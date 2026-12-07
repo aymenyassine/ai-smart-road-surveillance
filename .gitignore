@@ -49,3 +49,17 @@ env/godot/
 # Postman local workspace
 .postman/
 postman/
+
+# Datasets & poids lourds Google Colab (ne jamais versionner les Go d'images/ZIP)
+colab_training/**/*.zip
+colab_training/**/archive/
+colab_training/**/runs/
+colab_training/**/output/*.onnx
+colab_training/**/output/*.pt
+colab_training/2_plate_detector/dataset/images/**
+colab_training/2_plate_detector/dataset/labels/**
+colab_training/3_vehicle_classifier/dataset/raw_images/**
+colab_training/3_vehicle_classifier/dataset/train/**
+colab_training/3_vehicle_classifier/dataset/val/**
+!colab_training/**/.gitkeep
+
