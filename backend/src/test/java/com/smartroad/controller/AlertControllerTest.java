@@ -143,7 +143,8 @@ class AlertControllerTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].id").value(501));
+                .andExpect(jsonPath("$.content[0].id").value(501))
+                .andExpect(jsonPath("$.content[0].detectionId").value(101));
 
         mockMvc.perform(get(BASE_PATH + "/501")
                         .header("Authorization", "Bearer " + token))
@@ -260,6 +261,7 @@ class AlertControllerTest {
                 AlertType.VEHICLE_MATCH,
                 AlertStatus.NEW,
                 CREATED_AT,
+                101L,
                 "48021|ب|6",
                 "cam-casa-01",
                 "Casablanca Nord",

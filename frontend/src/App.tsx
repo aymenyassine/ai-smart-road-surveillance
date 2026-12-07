@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { LogIn, LogOut, ShieldCheck, ShieldAlert } from "lucide-react";
 import { useAuth } from "./auth/AuthContext";
-import type { SmartRoadRole } from "./auth/roles";
+import { SmartRoadRole } from "./auth/roles";
+import { AlertsLivePanel } from "./components/AlertsLivePanel";
+import { CameraMap } from "./components/CameraMap";
 import { apiClient } from "./lib/api";
 
 type HealthResponse = {
@@ -30,10 +32,21 @@ export default function App() {
     user,
     login,
     logout,
+    hasRole,
     keycloakUrl,
     realm,
     clientId,
   } = useAuth();
+
+  const canViewCameras =
+    authenticated &&
+    (hasRole(SmartRoadRole.OPERATOR) ||
+      hasRole(SmartRoadRole.REPORT_MANAGER) ||
+      hasRole(SmartRoadRole.ADMIN));
+
+  const canViewAlerts =
+    authenticated &&
+    (hasRole(SmartRoadRole.OPERATOR) || hasRole(SmartRoadRole.ADMIN));
 
   const backend = useQuery<HealthResponse>({
     queryKey: ["backend-health"],
@@ -56,7 +69,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-8">
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-rose-800">
@@ -203,6 +216,10 @@ export default function App() {
             </p>
           </div>
         </section>
+
+        {canViewCameras && <CameraMap />}
+
+        {canViewAlerts && <AlertsLivePanel enabled={canViewAlerts} />}
       </div>
     </div>
   );

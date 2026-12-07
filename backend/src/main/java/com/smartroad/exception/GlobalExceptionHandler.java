@@ -27,6 +27,38 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
     }
 
+    @ExceptionHandler(CameraAlreadyExistsException.class)
+    public ResponseEntity<ApiErrorResponse> handleCameraAlreadyExists(
+            CameraAlreadyExistsException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(DetectionNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleDetectionNotFound(
+            DetectionNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(MediaNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleMediaNotFound(
+            MediaNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(MediaStorageUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleMediaStorageUnavailable(
+            MediaStorageUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request, List.of());
+    }
+
     @ExceptionHandler(AlertNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleAlertNotFound(
             AlertNotFoundException ex,

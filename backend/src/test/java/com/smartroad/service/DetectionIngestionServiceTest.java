@@ -11,7 +11,9 @@ import com.smartroad.domain.SignalementStatus;
 import com.smartroad.dto.AlertSummaryResponse;
 import com.smartroad.dto.DetectionIngestionRequest;
 import com.smartroad.dto.DetectionIngestionResponse;
+import com.smartroad.event.AlertCreatedEvent;
 import com.smartroad.exception.CameraNotFoundException;
+import com.smartroad.mapper.AlertMapper;
 import com.smartroad.repository.AlerteRepository;
 import com.smartroad.repository.CameraRepository;
 import com.smartroad.repository.DetectionRepository;
@@ -25,6 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -59,6 +62,9 @@ class DetectionIngestionServiceTest {
     @Mock
     private AlerteRepository alerteRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private DetectionPersistenceService persistenceService;
     private DetectionIngestionService ingestionService;
 
@@ -69,7 +75,9 @@ class DetectionIngestionServiceTest {
                 new AlertEvaluationService(signalementRepository, new SmartRoadOcrProperties(0.75)),
                 detectionRepository,
                 alerteRepository,
-                new PlateNormalizer()
+                new PlateNormalizer(),
+                new AlertMapper(),
+                eventPublisher
         );
         ingestionService = new DetectionIngestionService(persistenceService);
     }
@@ -115,6 +123,7 @@ class DetectionIngestionServiceTest {
         verify(alerteRepository).save(alerteCaptor.capture());
         assertThat(alerteCaptor.getValue().getTypeAlerte()).isEqualTo(AlertType.VEHICLE_MATCH);
         assertThat(alerteCaptor.getValue().getStatut()).isEqualTo(AlertStatus.NEW);
+        verify(eventPublisher).publishEvent(any(AlertCreatedEvent.class));
     }
 
     @Test
@@ -142,6 +151,7 @@ class DetectionIngestionServiceTest {
 
         verify(detectionRepository).saveAndFlush(any(Detection.class));
         verify(alerteRepository, never()).save(any(Alerte.class));
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -167,7 +177,7 @@ class DetectionIngestionServiceTest {
 
         verify(detectionRepository, never()).saveAndFlush(any(Detection.class));
         verify(alerteRepository, never()).save(any(Alerte.class));
-        verifyNoInteractions(cameraRepository, signalementRepository);
+        verifyNoInteractions(cameraRepository, signalementRepository, eventPublisher);
     }
 
     @Test
@@ -212,7 +222,7 @@ class DetectionIngestionServiceTest {
                 .hasMessageContaining("cam-inexistante");
 
         verify(detectionRepository, never()).saveAndFlush(any(Detection.class));
-        verifyNoInteractions(signalementRepository, alerteRepository);
+        verifyNoInteractions(signalementRepository, alerteRepository, eventPublisher);
     }
 
     @ParameterizedTest
@@ -238,7 +248,7 @@ class DetectionIngestionServiceTest {
         assertThat(response.alert()).isNull();
 
         verify(detectionRepository).saveAndFlush(any(Detection.class));
-        verifyNoInteractions(signalementRepository, alerteRepository);
+        verifyNoInteractions(signalementRepository, alerteRepository, eventPublisher);
     }
 
     private DetectionIngestionRequest buildRequest(String eventId, String cameraId, String matriculeLu) {

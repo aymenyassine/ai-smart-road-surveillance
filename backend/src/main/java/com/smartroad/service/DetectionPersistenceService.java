@@ -7,10 +7,13 @@ import com.smartroad.domain.Detection;
 import com.smartroad.dto.AlertSummaryResponse;
 import com.smartroad.dto.DetectionIngestionRequest;
 import com.smartroad.dto.DetectionIngestionResponse;
+import com.smartroad.event.AlertCreatedEvent;
 import com.smartroad.exception.CameraNotFoundException;
+import com.smartroad.mapper.AlertMapper;
 import com.smartroad.repository.AlerteRepository;
 import com.smartroad.repository.CameraRepository;
 import com.smartroad.repository.DetectionRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,19 +27,25 @@ public class DetectionPersistenceService {
     private final DetectionRepository detectionRepository;
     private final AlerteRepository alerteRepository;
     private final PlateNormalizer plateNormalizer;
+    private final AlertMapper alertMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public DetectionPersistenceService(
             CameraRepository cameraRepository,
             AlertEvaluationService alertEvaluationService,
             DetectionRepository detectionRepository,
             AlerteRepository alerteRepository,
-            PlateNormalizer plateNormalizer
+            PlateNormalizer plateNormalizer,
+            AlertMapper alertMapper,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.cameraRepository = cameraRepository;
         this.alertEvaluationService = alertEvaluationService;
         this.detectionRepository = detectionRepository;
         this.alerteRepository = alerteRepository;
         this.plateNormalizer = plateNormalizer;
+        this.alertMapper = alertMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -65,6 +74,9 @@ public class DetectionPersistenceService {
         );
         Detection savedDetection = detectionRepository.saveAndFlush(detection);
         Alerte createdAlert = createAlertIfEvaluated(savedDetection);
+        if (createdAlert != null) {
+            eventPublisher.publishEvent(new AlertCreatedEvent(alertMapper.toListItem(createdAlert)));
+        }
 
         return toResponse(savedDetection, createdAlert, false);
     }

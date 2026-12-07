@@ -93,6 +93,12 @@ public class SecurityConfig {
                     .hasAnyRole(SmartRoadRole.REPORT_MANAGER.name(), SmartRoadRole.ADMIN.name(), SmartRoadRole.OPERATOR.name())
                 .requestMatchers("/api/v1/signalements/**")
                     .hasAnyRole(SmartRoadRole.REPORT_MANAGER.name(), SmartRoadRole.ADMIN.name())
+                .requestMatchers(HttpMethod.GET, "/api/v1/cameras/**")
+                    .hasAnyRole(SmartRoadRole.OPERATOR.name(), SmartRoadRole.REPORT_MANAGER.name(), SmartRoadRole.ADMIN.name())
+                .requestMatchers("/api/v1/cameras/**")
+                    .hasRole(SmartRoadRole.ADMIN.name())
+                .requestMatchers(HttpMethod.GET, "/api/v1/detections/*/capture-url")
+                    .hasAnyRole(SmartRoadRole.OPERATOR.name(), SmartRoadRole.ADMIN.name())
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

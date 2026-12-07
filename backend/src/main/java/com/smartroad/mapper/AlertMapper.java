@@ -23,6 +23,7 @@ public class AlertMapper {
                 alerte.getTypeAlerte(),
                 alerte.getStatut(),
                 alerte.getCreatedAt(),
+                detection != null ? detection.getId() : null,
                 detection != null ? detection.getMatriculeLu() : null,
                 camera != null ? camera.getId() : null,
                 camera != null ? camera.getNom() : null,

@@ -14,6 +14,8 @@ import com.smartroad.dto.DetectionIngestionRequest;
 import com.smartroad.dto.DetectionIngestionResponse;
 import com.smartroad.dto.SignalementCreateRequest;
 import com.smartroad.dto.SignalementResponse;
+import com.smartroad.event.AlertCreatedEvent;
+import com.smartroad.mapper.AlertMapper;
 import com.smartroad.mapper.SignalementMapper;
 import com.smartroad.repository.AlerteRepository;
 import com.smartroad.repository.AuditLogRepository;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -41,6 +44,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -67,6 +73,9 @@ class SignalementAlertLifecycleTest {
 
     @Mock
     private AuditLogRepository auditLogRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private SignalementService signalementService;
     private DetectionPersistenceService detectionPersistenceService;
@@ -98,7 +107,9 @@ class SignalementAlertLifecycleTest {
                 alertEvaluationService,
                 detectionRepository,
                 alerteRepository,
-                plateNormalizer
+                plateNormalizer,
+                new AlertMapper(),
+                eventPublisher
         );
 
         configureInMemoryRepositories();
@@ -175,6 +186,9 @@ class SignalementAlertLifecycleTest {
         assertThat(secondResponse.duplicate()).isFalse();
         assertThat(secondResponse.matriculeLu()).isEqualTo("48021|ب|6");
         assertThat(secondResponse.alert()).isNull();
+
+        verify(eventPublisher, times(1)).publishEvent(any(AlertCreatedEvent.class));
+        verifyNoMoreInteractions(eventPublisher);
     }
 
     private void configureInMemoryRepositories() {

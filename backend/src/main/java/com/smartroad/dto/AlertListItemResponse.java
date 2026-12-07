@@ -10,6 +10,7 @@ public record AlertListItemResponse(
         AlertType typeAlerte,
         AlertStatus statut,
         Instant createdAt,
+        Long detectionId,
         String matriculeLu,
         String cameraId,
         String cameraNom,
