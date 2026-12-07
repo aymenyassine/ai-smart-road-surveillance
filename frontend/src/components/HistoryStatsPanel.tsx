@@ -27,6 +27,16 @@ import { CaptureModal } from "./CaptureModal";
 
 const PAGE_SIZE = 10;
 
+function formatVehicleMakeModel(
+  marque: string | null,
+  modele: string | null
+): string {
+  const parts = [marque, modele]
+    .map((value) => value?.trim() ?? "")
+    .filter((value) => value.length > 0);
+  return parts.length > 0 ? parts.join(" ") : "—";
+}
+
 export function HistoryStatsPanel() {
   const { hasRole } = useAuth();
   const canViewCapture =
@@ -271,6 +281,7 @@ export function HistoryStatsPanel() {
                   <tr className="border-b border-slate-200 text-slate-500">
                     <th className="py-2 pr-3 font-medium">Plaque lue</th>
                     <th className="py-2 pr-3 font-medium">Caméra</th>
+                    <th className="py-2 pr-3 font-medium">Marque / Modèle IA</th>
                     <th className="py-2 pr-3 font-medium">Catégorie / Couleur</th>
                     <th className="py-2 pr-3 font-medium">YOLO / OCR</th>
                     <th className="py-2 pr-3 font-medium">Capturée le</th>
@@ -287,6 +298,16 @@ export function HistoryStatsPanel() {
                       </td>
                       <td className="py-2.5 pr-3">
                         {item.cameraNom ?? item.cameraId ?? "—"}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span>
+                          {formatVehicleMakeModel(item.marqueIa, item.modeleIa)}
+                        </span>
+                        {item.confianceMarque !== null && (
+                          <span className="ml-1.5 text-[11px] text-slate-500">
+                            ({formatPercent(item.confianceMarque)})
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 pr-3">
                         {[item.categorieIa, item.couleurIa]

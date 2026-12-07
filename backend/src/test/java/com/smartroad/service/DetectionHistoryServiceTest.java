@@ -81,6 +81,9 @@ class DetectionHistoryServiceTest {
         assertThat(item.cameraId()).isEqualTo("cam-casa-01");
         assertThat(item.cameraNom()).isEqualTo("Casablanca Nord");
         assertThat(item.matriculeLu()).isEqualTo("48021|ب|6");
+        assertThat(item.marqueIa()).isEqualTo("Dacia");
+        assertThat(item.modeleIa()).isEqualTo("Logan");
+        assertThat(item.confianceMarque()).isEqualTo(0.88);
         assertThat(item.capturedAt()).isEqualTo(CAPTURED_AT);
         assertThat(item.createdAt()).isEqualTo(CREATED_AT);
 
@@ -165,7 +168,10 @@ class DetectionHistoryServiceTest {
                 "white",
                 0.94,
                 0.89,
-                "detections/2026/04/20/" + eventId + ".jpg"
+                "detections/2026/04/20/" + eventId + ".jpg",
+                "Dacia",
+                "Logan",
+                0.88
         );
         ReflectionTestUtils.setField(detection, "id", id);
         ReflectionTestUtils.setField(detection, "createdAt", CREATED_AT);

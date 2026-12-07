@@ -107,6 +107,9 @@ class DetectionHistoryControllerTest {
                 .andExpect(jsonPath("$.content[0].id").value(101))
                 .andExpect(jsonPath("$.content[0].cameraId").value("cam-casa-01"))
                 .andExpect(jsonPath("$.content[0].matriculeLu").value("48021|ب|6"))
+                .andExpect(jsonPath("$.content[0].marqueIa").value("Dacia"))
+                .andExpect(jsonPath("$.content[0].modeleIa").value("Logan"))
+                .andExpect(jsonPath("$.content[0].confianceMarque").value(0.88))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
@@ -174,7 +177,10 @@ class DetectionHistoryControllerTest {
                 0.94,
                 0.89,
                 "detections/2026/04/20/evt-hist-101.jpg",
-                CREATED_AT
+                CREATED_AT,
+                "Dacia",
+                "Logan",
+                0.88
         );
     }
 }

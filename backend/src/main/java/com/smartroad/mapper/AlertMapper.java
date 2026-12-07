@@ -64,7 +64,10 @@ public class AlertMapper {
                 detection.getCouleurIa(),
                 detection.getConfianceYolo(),
                 detection.getConfianceOcr(),
-                detection.getImageS3Key()
+                detection.getImageS3Key(),
+                detection.getMarqueIa(),
+                detection.getModeleIa(),
+                detection.getConfianceMarque()
         );
     }
 

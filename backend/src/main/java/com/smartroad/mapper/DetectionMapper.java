@@ -25,7 +25,10 @@ public class DetectionMapper {
                 detection.getConfianceYolo(),
                 detection.getConfianceOcr(),
                 detection.getImageS3Key(),
-                detection.getCreatedAt()
+                detection.getCreatedAt(),
+                detection.getMarqueIa(),
+                detection.getModeleIa(),
+                detection.getConfianceMarque()
         );
     }
 }

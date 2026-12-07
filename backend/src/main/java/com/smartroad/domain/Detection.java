@@ -49,6 +49,15 @@ public class Detection {
     @Column(name = "image_s3_key", nullable = false, length = 255)
     private String imageS3Key;
 
+    @Column(name = "marque_ia", length = 64)
+    private String marqueIa;
+
+    @Column(name = "modele_ia", length = 64)
+    private String modeleIa;
+
+    @Column(name = "confiance_marque")
+    private Double confianceMarque;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -66,6 +75,36 @@ public class Detection {
             Double confianceOcr,
             String imageS3Key
     ) {
+        this(
+                eventId,
+                camera,
+                capturedAt,
+                matriculeLu,
+                categorieIa,
+                couleurIa,
+                confianceYolo,
+                confianceOcr,
+                imageS3Key,
+                null,
+                null,
+                null
+        );
+    }
+
+    public Detection(
+            String eventId,
+            Camera camera,
+            Instant capturedAt,
+            String matriculeLu,
+            String categorieIa,
+            String couleurIa,
+            Double confianceYolo,
+            Double confianceOcr,
+            String imageS3Key,
+            String marqueIa,
+            String modeleIa,
+            Double confianceMarque
+    ) {
         this.eventId = eventId;
         this.camera = camera;
         this.capturedAt = capturedAt;
@@ -75,6 +114,9 @@ public class Detection {
         this.confianceYolo = confianceYolo;
         this.confianceOcr = confianceOcr;
         this.imageS3Key = imageS3Key;
+        this.marqueIa = marqueIa;
+        this.modeleIa = modeleIa;
+        this.confianceMarque = confianceMarque;
     }
 
     @PrePersist
@@ -122,6 +164,18 @@ public class Detection {
 
     public String getImageS3Key() {
         return imageS3Key;
+    }
+
+    public String getMarqueIa() {
+        return marqueIa;
+    }
+
+    public String getModeleIa() {
+        return modeleIa;
+    }
+
+    public Double getConfianceMarque() {
+        return confianceMarque;
     }
 
     public Instant getCreatedAt() {

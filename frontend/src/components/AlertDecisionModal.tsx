@@ -207,10 +207,28 @@ export function AlertDecisionModal({
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
+                        <dt>Marque / Modèle IA</dt>
+                        <dd className="text-slate-900">
+                          {[
+                            detail.detection.marqueIa,
+                            detail.detection.modeleIa,
+                          ]
+                            .map((value) => value?.trim() ?? "")
+                            .filter((value) => value.length > 0)
+                            .join(" ") || "—"}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
                         <dt>Confiance YOLO / OCR</dt>
                         <dd className="text-slate-900">
                           {formatPercent(detail.detection.confianceYolo)} /{" "}
                           {formatPercent(detail.detection.confianceOcr)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt>Confiance marque</dt>
+                        <dd className="text-slate-900">
+                          {formatPercent(detail.detection.confianceMarque)}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">

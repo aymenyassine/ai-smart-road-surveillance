@@ -58,8 +58,11 @@ export interface DetectionSummaryResponse {
   matriculeLu: string | null;
   categorieIa: string | null;
   couleurIa: string | null;
+  marqueIa: string | null;
+  modeleIa: string | null;
   confianceYolo: number | null;
   confianceOcr: number | null;
+  confianceMarque: number | null;
   imageS3Key: string | null;
 }
 
@@ -172,8 +175,11 @@ export interface DetectionHistoryItemResponse {
   matriculeLu: string | null;
   categorieIa: string | null;
   couleurIa: string | null;
+  marqueIa: string | null;
+  modeleIa: string | null;
   confianceYolo: number | null;
   confianceOcr: number | null;
+  confianceMarque: number | null;
   imageS3Key: string | null;
   createdAt: string;
 }

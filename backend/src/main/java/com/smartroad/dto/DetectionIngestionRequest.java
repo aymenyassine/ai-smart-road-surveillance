@@ -17,6 +17,36 @@ public record DetectionIngestionRequest(
         @Size(max = 32) String couleurIa,
         @DecimalMin("0.0") @DecimalMax("1.0") Double confianceYolo,
         @DecimalMin("0.0") @DecimalMax("1.0") Double confianceOcr,
-        @NotBlank @Size(max = 255) String imageS3Key
+        @NotBlank @Size(max = 255) String imageS3Key,
+        @Size(max = 64) String marqueIa,
+        @Size(max = 64) String modeleIa,
+        @DecimalMin("0.0") @DecimalMax("1.0") Double confianceMarque
 ) {
+
+    public DetectionIngestionRequest(
+            String eventId,
+            String cameraId,
+            Instant capturedAt,
+            String matriculeLu,
+            String categorieIa,
+            String couleurIa,
+            Double confianceYolo,
+            Double confianceOcr,
+            String imageS3Key
+    ) {
+        this(
+                eventId,
+                cameraId,
+                capturedAt,
+                matriculeLu,
+                categorieIa,
+                couleurIa,
+                confianceYolo,
+                confianceOcr,
+                imageS3Key,
+                null,
+                null,
+                null
+        );
+    }
 }

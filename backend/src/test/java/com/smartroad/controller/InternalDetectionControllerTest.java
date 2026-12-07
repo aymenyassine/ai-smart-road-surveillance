@@ -22,12 +22,16 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import org.mockito.ArgumentCaptor;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -203,6 +207,129 @@ class InternalDetectionControllerTest {
                 .andExpect(jsonPath("$.path").value(ENDPOINT))
                 .andExpect(jsonPath("$.fieldErrors").isArray())
                 .andExpect(jsonPath("$.fieldErrors.length()").value(0));
+    }
+
+    @Test
+    void ingestWithFullBrandModelJsonReturnsCreatedAndPassesFieldsToService() throws Exception {
+        mockWorkerJwt("worker-token");
+        String fullJson = """
+                {
+                  "eventId": "evt-brand-001",
+                  "cameraId": "cam-casa-01",
+                  "capturedAt": "2026-04-20T10:15:30Z",
+                  "matriculeLu": "48021|ب|6",
+                  "categorieIa": "car",
+                  "couleurIa": "white",
+                  "confianceYolo": 0.94,
+                  "confianceOcr": 0.89,
+                  "imageS3Key": "detections/2026/04/20/evt-brand-001.jpg",
+                  "marqueIa": "Dacia",
+                  "modeleIa": "Logan",
+                  "confianceMarque": 0.88
+                }
+                """;
+        DetectionIngestionResponse serviceResponse = new DetectionIngestionResponse(
+                108L,
+                "evt-brand-001",
+                "cam-casa-01",
+                CAPTURED_AT,
+                "48021|ب|6",
+                false,
+                null
+        );
+        when(detectionIngestionService.ingest(any(DetectionIngestionRequest.class))).thenReturn(serviceResponse);
+
+        mockMvc.perform(post(ENDPOINT)
+                        .header("Authorization", "Bearer worker-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(fullJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.detectionId").value(108))
+                .andExpect(jsonPath("$.eventId").value("evt-brand-001"));
+
+        ArgumentCaptor<DetectionIngestionRequest> captor = ArgumentCaptor.forClass(DetectionIngestionRequest.class);
+        verify(detectionIngestionService).ingest(captor.capture());
+        DetectionIngestionRequest captured = captor.getValue();
+        assertThat(captured.marqueIa()).isEqualTo("Dacia");
+        assertThat(captured.modeleIa()).isEqualTo("Logan");
+        assertThat(captured.confianceMarque()).isEqualTo(0.88);
+    }
+
+    @Test
+    void ingestWithLegacyJsonWithoutBrandModelFieldsReturnsCreatedWithNullFields() throws Exception {
+        mockWorkerJwt("worker-token");
+        String legacyJson = """
+                {
+                  "eventId": "evt-legacy-001",
+                  "cameraId": "cam-casa-01",
+                  "capturedAt": "2026-04-20T10:15:30Z",
+                  "matriculeLu": "48021|ب|6",
+                  "categorieIa": "car",
+                  "couleurIa": "white",
+                  "confianceYolo": 0.94,
+                  "confianceOcr": 0.89,
+                  "imageS3Key": "detections/2026/04/20/evt-legacy-001.jpg"
+                }
+                """;
+        DetectionIngestionResponse serviceResponse = new DetectionIngestionResponse(
+                109L,
+                "evt-legacy-001",
+                "cam-casa-01",
+                CAPTURED_AT,
+                "48021|ب|6",
+                false,
+                null
+        );
+        when(detectionIngestionService.ingest(any(DetectionIngestionRequest.class))).thenReturn(serviceResponse);
+
+        mockMvc.perform(post(ENDPOINT)
+                        .header("Authorization", "Bearer worker-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.detectionId").value(109))
+                .andExpect(jsonPath("$.eventId").value("evt-legacy-001"));
+
+        ArgumentCaptor<DetectionIngestionRequest> captor = ArgumentCaptor.forClass(DetectionIngestionRequest.class);
+        verify(detectionIngestionService).ingest(captor.capture());
+        DetectionIngestionRequest captured = captor.getValue();
+        assertThat(captured.marqueIa()).isNull();
+        assertThat(captured.modeleIa()).isNull();
+        assertThat(captured.confianceMarque()).isNull();
+    }
+
+    @Test
+    void ingestWithInvalidBrandModelFieldsReturnsBadRequestWithFieldErrors() throws Exception {
+        mockWorkerJwt("worker-token");
+        DetectionIngestionRequest invalidRequest = new DetectionIngestionRequest(
+                "evt-invalid-brand",
+                "cam-casa-01",
+                CAPTURED_AT,
+                "48021|ب|6",
+                "car",
+                "white",
+                0.94,
+                0.89,
+                "detections/2026/04/20/evt-invalid-brand.jpg",
+                "M".repeat(65),
+                "L".repeat(65),
+                1.5
+        );
+
+        mockMvc.perform(post(ENDPOINT)
+                        .header("Authorization", "Bearer worker-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.path").value(ENDPOINT))
+                .andExpect(jsonPath("$.fieldErrors.length()").value(3))
+                .andExpect(jsonPath("$.fieldErrors[*].field", containsInAnyOrder(
+                        "marqueIa", "modeleIa", "confianceMarque"
+                )));
+
+        verifyNoInteractions(detectionIngestionService);
     }
 
     private void mockWorkerJwt(String token) {

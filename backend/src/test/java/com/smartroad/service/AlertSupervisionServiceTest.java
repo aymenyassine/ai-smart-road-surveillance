@@ -135,6 +135,9 @@ class AlertSupervisionServiceTest {
         assertThat(detail.statut()).isEqualTo(AlertStatus.NEW);
         assertThat(detail.detection()).isNotNull();
         assertThat(detail.detection().matriculeLu()).isEqualTo("48021|ب|6");
+        assertThat(detail.detection().marqueIa()).isEqualTo("Dacia");
+        assertThat(detail.detection().modeleIa()).isEqualTo("Logan");
+        assertThat(detail.detection().confianceMarque()).isEqualTo(0.88);
         assertThat(detail.signalement()).isNotNull();
         assertThat(detail.signalement().id()).isEqualTo(42L);
     }
@@ -256,7 +259,10 @@ class AlertSupervisionServiceTest {
                 "white",
                 0.94,
                 0.89,
-                "detections/2026/04/20/evt-sup-" + id + ".jpg"
+                "detections/2026/04/20/evt-sup-" + id + ".jpg",
+                "Dacia",
+                "Logan",
+                0.88
         );
         ReflectionTestUtils.setField(detection, "id", 101L);
 

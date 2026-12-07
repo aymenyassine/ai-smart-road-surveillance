@@ -70,7 +70,10 @@ public class DetectionPersistenceService {
                 request.couleurIa(),
                 request.confianceYolo(),
                 request.confianceOcr(),
-                request.imageS3Key()
+                request.imageS3Key(),
+                normalizeOptionalText(request.marqueIa()),
+                normalizeOptionalText(request.modeleIa()),
+                request.confianceMarque()
         );
         Detection savedDetection = detectionRepository.saveAndFlush(detection);
         Alerte createdAlert = createAlertIfEvaluated(savedDetection);
@@ -125,5 +128,9 @@ public class DetectionPersistenceService {
                 alerte.getStatut(),
                 alerte.getCreatedAt()
         );
+    }
+
+    private static String normalizeOptionalText(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

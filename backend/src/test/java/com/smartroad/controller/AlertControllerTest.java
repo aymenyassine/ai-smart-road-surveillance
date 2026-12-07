@@ -150,7 +150,10 @@ class AlertControllerTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(501))
-                .andExpect(jsonPath("$.statut").value(AlertStatus.NEW.name()));
+                .andExpect(jsonPath("$.statut").value(AlertStatus.NEW.name()))
+                .andExpect(jsonPath("$.detection.marqueIa").value("Dacia"))
+                .andExpect(jsonPath("$.detection.modeleIa").value("Logan"))
+                .andExpect(jsonPath("$.detection.confianceMarque").value(0.88));
 
         mockMvc.perform(post(BASE_PATH + "/501/review")
                         .header("Authorization", "Bearer " + token))
@@ -298,7 +301,10 @@ class AlertControllerTest {
                         "white",
                         0.94,
                         0.89,
-                        "detections/2026/04/20/evt-alert-501.jpg"
+                        "detections/2026/04/20/evt-alert-501.jpg",
+                        "Dacia",
+                        "Logan",
+                        0.88
                 ),
                 new SignalementSummaryResponse(
                         42L,

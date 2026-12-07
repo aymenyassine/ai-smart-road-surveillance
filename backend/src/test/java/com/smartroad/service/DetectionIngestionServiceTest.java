@@ -251,7 +251,142 @@ class DetectionIngestionServiceTest {
         verifyNoInteractions(signalementRepository, alerteRepository, eventPublisher);
     }
 
+    @Test
+    void ingestTrimsMarqueIaAndModeleIaAndPreservesConfianceMarque() {
+        Camera camera = new Camera(CAMERA_ID, "Casablanca Nord", 33.5731, -7.5898);
+        DetectionIngestionRequest request = buildRequest(
+                "evt-brand-trim",
+                CAMERA_ID,
+                "71463|ب|6",
+                "  Dacia  ",
+                "  Logan ",
+                0.88
+        );
+
+        when(detectionRepository.findByEventId("evt-brand-trim")).thenReturn(Optional.empty());
+        when(cameraRepository.findById(CAMERA_ID)).thenReturn(Optional.of(camera));
+        when(detectionRepository.saveAndFlush(any(Detection.class))).thenAnswer(invocation -> {
+            Detection detection = invocation.getArgument(0);
+            ReflectionTestUtils.setField(detection, "id", 104L);
+            return detection;
+        });
+        when(signalementRepository.findFirstByMatriculeAndStatutOrderByCreatedAtDesc(
+                "71463|ب|6", SignalementStatus.ACTIF
+        )).thenReturn(Optional.empty());
+
+        DetectionIngestionResponse response = ingestionService.ingest(request);
+
+        assertThat(response.detectionId()).isEqualTo(104L);
+        assertThat(response.alert()).isNull();
+
+        ArgumentCaptor<Detection> detectionCaptor = ArgumentCaptor.forClass(Detection.class);
+        verify(detectionRepository).saveAndFlush(detectionCaptor.capture());
+        Detection persisted = detectionCaptor.getValue();
+        assertThat(persisted.getMarqueIa()).isEqualTo("Dacia");
+        assertThat(persisted.getModeleIa()).isEqualTo("Logan");
+        assertThat(persisted.getConfianceMarque()).isEqualTo(0.88);
+    }
+
+    @Test
+    void ingestNormalizesBlankMarqueIaAndModeleIaToNull() {
+        Camera camera = new Camera(CAMERA_ID, "Casablanca Nord", 33.5731, -7.5898);
+        DetectionIngestionRequest request = buildRequest(
+                "evt-brand-blank",
+                CAMERA_ID,
+                "71463|ب|6",
+                "   ",
+                "   ",
+                null
+        );
+
+        when(detectionRepository.findByEventId("evt-brand-blank")).thenReturn(Optional.empty());
+        when(cameraRepository.findById(CAMERA_ID)).thenReturn(Optional.of(camera));
+        when(detectionRepository.saveAndFlush(any(Detection.class))).thenAnswer(invocation -> {
+            Detection detection = invocation.getArgument(0);
+            ReflectionTestUtils.setField(detection, "id", 105L);
+            return detection;
+        });
+        when(signalementRepository.findFirstByMatriculeAndStatutOrderByCreatedAtDesc(
+                "71463|ب|6", SignalementStatus.ACTIF
+        )).thenReturn(Optional.empty());
+
+        ingestionService.ingest(request);
+
+        ArgumentCaptor<Detection> detectionCaptor = ArgumentCaptor.forClass(Detection.class);
+        verify(detectionRepository).saveAndFlush(detectionCaptor.capture());
+        Detection persisted = detectionCaptor.getValue();
+        assertThat(persisted.getMarqueIa()).isNull();
+        assertThat(persisted.getModeleIa()).isNull();
+        assertThat(persisted.getConfianceMarque()).isNull();
+    }
+
+    @Test
+    void ingestWithBrandModelMismatchCreatesAttributeMismatchAlertAndPublishesEvent() {
+        Camera camera = new Camera(CAMERA_ID, "Casablanca Nord", 33.5731, -7.5898);
+        Signalement signalement = buildSignalement(42L, "48021|ب|6");
+        ReflectionTestUtils.setField(signalement, "categorie", "car");
+        ReflectionTestUtils.setField(signalement, "couleur", "white");
+        ReflectionTestUtils.setField(signalement, "marque", "Dacia");
+        ReflectionTestUtils.setField(signalement, "modele", "Logan");
+
+        DetectionIngestionRequest request = buildRequest(
+                "evt-brand-mismatch",
+                CAMERA_ID,
+                "48021|ب|6",
+                "Renault",
+                "Clio",
+                0.86
+        );
+
+        when(detectionRepository.findByEventId("evt-brand-mismatch")).thenReturn(Optional.empty());
+        when(cameraRepository.findById(CAMERA_ID)).thenReturn(Optional.of(camera));
+        when(detectionRepository.saveAndFlush(any(Detection.class))).thenAnswer(invocation -> {
+            Detection detection = invocation.getArgument(0);
+            ReflectionTestUtils.setField(detection, "id", 106L);
+            return detection;
+        });
+        when(signalementRepository.findFirstByMatriculeAndStatutOrderByCreatedAtDesc(
+                "48021|ب|6", SignalementStatus.ACTIF
+        )).thenReturn(Optional.of(signalement));
+        when(alerteRepository.save(any(Alerte.class))).thenAnswer(invocation -> {
+            Alerte alerte = invocation.getArgument(0);
+            ReflectionTestUtils.setField(alerte, "id", 506L);
+            ReflectionTestUtils.setField(alerte, "createdAt", ALERT_CREATED_AT);
+            return alerte;
+        });
+
+        DetectionIngestionResponse response = ingestionService.ingest(request);
+
+        assertThat(response.detectionId()).isEqualTo(106L);
+        assertThat(response.duplicate()).isFalse();
+        assertThat(response.alert()).isNotNull();
+        assertThat(response.alert().alertId()).isEqualTo(506L);
+        assertThat(response.alert().signalementId()).isEqualTo(42L);
+        assertThat(response.alert().typeAlerte()).isEqualTo(AlertType.ATTRIBUTE_MISMATCH);
+        assertThat(response.alert().statut()).isEqualTo(AlertStatus.NEW);
+
+        ArgumentCaptor<Alerte> alerteCaptor = ArgumentCaptor.forClass(Alerte.class);
+        verify(alerteRepository).save(alerteCaptor.capture());
+        assertThat(alerteCaptor.getValue().getTypeAlerte()).isEqualTo(AlertType.ATTRIBUTE_MISMATCH);
+
+        ArgumentCaptor<AlertCreatedEvent> eventCaptor = ArgumentCaptor.forClass(AlertCreatedEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().alert().id()).isEqualTo(506L);
+        assertThat(eventCaptor.getValue().alert().typeAlerte()).isEqualTo(AlertType.ATTRIBUTE_MISMATCH);
+    }
+
     private DetectionIngestionRequest buildRequest(String eventId, String cameraId, String matriculeLu) {
+        return buildRequest(eventId, cameraId, matriculeLu, null, null, null);
+    }
+
+    private DetectionIngestionRequest buildRequest(
+            String eventId,
+            String cameraId,
+            String matriculeLu,
+            String marqueIa,
+            String modeleIa,
+            Double confianceMarque
+    ) {
         return new DetectionIngestionRequest(
                 eventId,
                 cameraId,
@@ -261,7 +396,10 @@ class DetectionIngestionServiceTest {
                 "white",
                 0.94,
                 0.89,
-                "detections/2026/04/20/" + eventId + ".jpg"
+                "detections/2026/04/20/" + eventId + ".jpg",
+                marqueIa,
+                modeleIa,
+                confianceMarque
         );
     }
 

@@ -153,6 +153,9 @@ class DetectionIngestionPayload:
     couleur_ia: str | None = None
     confiance_yolo: float | None = None
     confiance_ocr: float | None = None
+    marque_ia: str | None = None
+    modele_ia: str | None = None
+    confiance_marque: float | None = None
 
     def to_json_dict(self) -> dict[str, Any]:
         """Sérialise le payload en camelCase conforme à DetectionIngestionRequest."""
@@ -166,6 +169,9 @@ class DetectionIngestionPayload:
             "confianceYolo": self.confiance_yolo,
             "confianceOcr": self.confiance_ocr,
             "imageS3Key": self.image_s3_key,
+            "marqueIa": self.marque_ia,
+            "modeleIa": self.modele_ia,
+            "confianceMarque": self.confiance_marque,
         }
 
 

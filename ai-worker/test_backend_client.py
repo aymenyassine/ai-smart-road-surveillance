@@ -187,8 +187,40 @@ class BackendDetectionClientTests(unittest.TestCase):
                 "confianceYolo": 0.94,
                 "confianceOcr": 0.885,
                 "imageS3Key": "detections/maarif/frame_001.jpg",
+                "marqueIa": None,
+                "modeleIa": None,
+                "confianceMarque": None,
             },
         )
+
+    def test_payload_to_json_dict_serializes_brand_model_and_defaults(self):
+        payload_with_brand = DetectionIngestionPayload(
+            event_id="maarif-brand-001",
+            camera_id="maarif-pilot",
+            captured_at="2026-12-07T18:05:00Z",
+            image_s3_key="detections/maarif/frame_002.jpg",
+            marque_ia="Dacia",
+            modele_ia="Logan",
+            confiance_marque=0.91,
+        )
+        json_with_brand = payload_with_brand.to_json_dict()
+        self.assertEqual(json_with_brand["marqueIa"], "Dacia")
+        self.assertEqual(json_with_brand["modeleIa"], "Logan")
+        self.assertEqual(json_with_brand["confianceMarque"], 0.91)
+
+        payload_without_brand = DetectionIngestionPayload(
+            event_id="maarif-brand-002",
+            camera_id="maarif-pilot",
+            captured_at="2026-12-07T18:06:00Z",
+            image_s3_key="detections/maarif/frame_003.jpg",
+        )
+        self.assertIsNone(payload_without_brand.marque_ia)
+        self.assertIsNone(payload_without_brand.modele_ia)
+        self.assertIsNone(payload_without_brand.confiance_marque)
+        json_without_brand = payload_without_brand.to_json_dict()
+        self.assertIsNone(json_without_brand["marqueIa"])
+        self.assertIsNone(json_without_brand["modeleIa"])
+        self.assertIsNone(json_without_brand["confianceMarque"])
 
     def test_send_detection_marks_idempotent_replay_on_200(self):
         def fake_transport(method, url, headers, body, timeout):

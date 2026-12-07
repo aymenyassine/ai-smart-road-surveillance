@@ -69,7 +69,15 @@ public class AlertEvaluationService {
                 detection.getCouleurIa(),
                 activeSignalement.getCouleur()
         );
-        if (categorieMismatch || couleurMismatch) {
+        boolean marqueMismatch = hasObservableMismatch(
+                detection.getMarqueIa(),
+                activeSignalement.getMarque()
+        );
+        boolean modeleMismatch = hasObservableMismatch(
+                detection.getModeleIa(),
+                activeSignalement.getModele()
+        );
+        if (categorieMismatch || couleurMismatch || marqueMismatch || modeleMismatch) {
             return Optional.of(new AlertEvaluationResult(AlertType.ATTRIBUTE_MISMATCH, activeSignalement));
         }
         return Optional.empty();
