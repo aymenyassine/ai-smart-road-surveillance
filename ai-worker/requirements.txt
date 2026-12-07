@@ -8,3 +8,5 @@ redis==6.1.0
 minio==7.2.15
 paho-mqtt==2.1.0
 httpx==0.28.1
+python-multipart==0.0.20
+pillow==11.2.1

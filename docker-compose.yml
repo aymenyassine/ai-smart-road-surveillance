@@ -99,6 +99,15 @@ services:
       MINIO_BUCKET_CAPTURES: ${MINIO_BUCKET_CAPTURES:-smartroad-captures}
       MQTT_HOST: mosquitto
       MQTT_PORT: 1883
+      MODELS_DIR: /app/models
+      BACKEND_BASE_URL: ${AI_WORKER_BACKEND_BASE_URL:-http://host.docker.internal:8080}
+      KEYCLOAK_TOKEN_URL: ${AI_WORKER_KEYCLOAK_TOKEN_URL:-http://host.docker.internal:8180/realms/smartroad/protocol/openid-connect/token}
+      KEYCLOAK_AI_WORKER_CLIENT_ID: ${KEYCLOAK_AI_WORKER_CLIENT_ID:-smartroad-ai-worker}
+      KEYCLOAK_AI_WORKER_CLIENT_SECRET: ${KEYCLOAK_AI_WORKER_CLIENT_SECRET:-}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      VEHICLE_CONFIDENCE_THRESHOLD: ${VEHICLE_CONFIDENCE_THRESHOLD:-0.35}
+      PLATE_CONFIDENCE_THRESHOLD: ${PLATE_CONFIDENCE_THRESHOLD:-0.35}
+      CLASSIFIER_CONFIDENCE_THRESHOLD: ${CLASSIFIER_CONFIDENCE_THRESHOLD:-0.60}
       BACKEND_INTERNAL_URL: http://host.docker.internal:${BACKEND_PORT:-8080}/api/v1/internal/detections
     extra_hosts:
       - "host.docker.internal:host-gateway"

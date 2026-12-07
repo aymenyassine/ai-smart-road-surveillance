@@ -1,75 +1,397 @@
-import asyncio
-from typing import Dict
+"""FastAPI application for the AI Smart Road Surveillance inference worker."""
 
-from fastapi import FastAPI, HTTPException, Request
+from __future__ import annotations
+
+import asyncio
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-import onnxruntime as ort
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
-from app.config import settings
-
-app = FastAPI(
-    title="AI Smart Road Surveillance — Worker IA",
-    version="0.1.0",
+from app.backend_client import (
+    AuthenticationError,
+    BackendClientConfig,
+    BackendClientError,
+    BackendDetectionClient,
 )
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+from app.color_estimator import ColorEstimator
+from app.config import Settings, settings
+from app.detector import YoloOnnxDetector
+from app.minio_storage import (
+    CaptureStorageError,
+    CaptureStorageNotConfiguredError,
+    CaptureStoragePort,
+    MinioCaptureStorage,
 )
+from app.ocr_engine import RapidOcrEngine
+from app.pipeline import (
+    BackendNotConfiguredError,
+    InferencePipeline,
+    InvalidJpegError,
+    PipelineExecutionResult,
+    resolve_captured_at,
+    resolve_event_id,
+    validate_identifier,
+    validate_jpeg_bytes,
+)
+from app.vehicle_classifier import VehicleClassifier
 
-# Stockage en mémoire de la dernière frame JPEG par caméra pour le flux live MJPEG
-_latest_frames: Dict[str, bytes] = {}
-_frame_events: Dict[str, asyncio.Event] = {}
-
-
-@app.get("/health")
-async def health():
-    return {
-        "status": "UP",
-        "service": "ai-worker",
-        "onnxruntime_version": ort.__version__,
-        "providers": ort.get_available_providers(),
-        "redis": f"{settings.redis_host}:{settings.redis_port}",
-        "minio": settings.minio_endpoint,
-        "active_live_cameras": list(_latest_frames.keys()),
-    }
-
-
-@app.post("/api/v1/stream/{camera_id}/frame", status_code=202)
-async def push_live_frame(camera_id: str, request: Request):
-    """Reçoit une frame JPEG depuis une caméra Godot 4 pour la rediffusion live."""
-    body = await request.body()
-    if not body:
-        raise HTTPException(status_code=400, detail="Empty frame")
-    _latest_frames[camera_id] = body
-    event = _frame_events.setdefault(camera_id, asyncio.Event())
-    event.set()
-    event.clear()
-    return {"camera_id": camera_id, "bytes": len(body)}
+ALLOWED_JPEG_CONTENT_TYPES: frozenset[str] = frozenset(
+    {"image/jpeg", "image/jpg", "application/octet-stream"}
+)
+PLACEHOLDER_SECRET_PREFIX = "CHANGE_ME"
 
 
-@app.get("/api/v1/stream/{camera_id}")
-async def mjpeg_stream(camera_id: str):
-    """Flux vidéo live MJPEG consommable directement dans React via <img src='...' />."""
-    event = _frame_events.setdefault(camera_id, asyncio.Event())
+class HealthResponse(BaseModel):
+    """Typed response for GET /health without exposing sensitive configuration."""
 
-    async def frame_generator():
-        while True:
-            frame = _latest_frames.get(camera_id)
-            if frame:
-                yield (
-                    b"--frame\r\n"
-                    b"Content-Type: image/jpeg\r\n\r\n" + frame + b"\r\n"
-                )
-            try:
-                await asyncio.wait_for(event.wait(), timeout=1.0)
-            except asyncio.TimeoutError:
-                continue
+    status: str
+    service: str
+    vehicle_model_loaded: bool
+    plate_model_loaded: bool
+    classifier_model_loaded: bool
 
-    return StreamingResponse(
-        frame_generator(),
-        media_type="multipart/x-mixed-replace; boundary=frame",
+
+class LiveFrameResponse(BaseModel):
+    """Typed acknowledgement for POST /api/v1/stream/{camera_id}/frame."""
+
+    camera_id: str
+    bytes: int
+
+
+class AnalysisResponse(BaseModel):
+    """Typed AI analysis payload returned by POST /api/v1/analyze."""
+
+    categorie_ia: str | None = None
+    couleur_ia: str | None = None
+    confiance_yolo: float | None = None
+    matricule_lu: str | None = None
+    confiance_ocr: float | None = None
+    marque_ia: str | None = None
+    modele_ia: str | None = None
+    confiance_marque: float | None = None
+    vehicle_bbox: list[int] | None = None
+    plate_bbox: list[int] | None = None
+
+
+class AlertSummaryResponse(BaseModel):
+    """Typed summary of an alert created by the Spring Boot backend."""
+
+    alert_id: int
+    signalement_id: int | None = None
+    type_alerte: str
+    statut: str
+    created_at: str
+
+
+class BackendIngestionResponse(BaseModel):
+    """Typed backend ingestion confirmation returned by POST /api/v1/analyze."""
+
+    detection_id: int
+    event_id: str
+    camera_id: str
+    captured_at: str
+    matricule_lu: str | None = None
+    duplicate: bool
+    alert: AlertSummaryResponse | None = None
+
+
+class AnalyzeCaptureResponse(BaseModel):
+    """Typed end-to-end response for POST /api/v1/analyze."""
+
+    event_id: str
+    camera_id: str
+    captured_at: str
+    image_s3_key: str
+    analysis: AnalysisResponse
+    backend: BackendIngestionResponse | None = None
+
+
+def _build_optional_backend_client(
+    app_settings: Settings,
+) -> BackendDetectionClient | None:
+    secret = app_settings.keycloak_ai_worker_client_secret.strip()
+    if not secret or secret.startswith(PLACEHOLDER_SECRET_PREFIX):
+        return None
+    config = BackendClientConfig(
+        keycloak_token_url=app_settings.keycloak_token_url,
+        client_id=app_settings.keycloak_ai_worker_client_id,
+        client_secret=secret,
+        backend_base_url=app_settings.backend_base_url,
     )
+    return BackendDetectionClient(config)
+
+
+def _build_default_pipeline(app_settings: Settings) -> InferencePipeline:
+    detector = YoloOnnxDetector(
+        models_dir=app_settings.models_path,
+        vehicle_model_filename=app_settings.vehicle_model_filename,
+        plate_model_filename=app_settings.plate_model_filename,
+        vehicle_conf_threshold=app_settings.vehicle_confidence_threshold,
+        plate_conf_threshold=app_settings.plate_confidence_threshold,
+    )
+    color_estimator = ColorEstimator()
+    vehicle_classifier = VehicleClassifier(
+        models_dir=app_settings.models_path,
+        model_filename=app_settings.classifier_model_filename,
+        labels_filename=app_settings.classifier_labels_filename,
+        conf_threshold=app_settings.classifier_confidence_threshold,
+    )
+    ocr_engine = RapidOcrEngine()
+    backend_client = _build_optional_backend_client(app_settings)
+    return InferencePipeline(
+        detector=detector,
+        color_estimator=color_estimator,
+        vehicle_classifier=vehicle_classifier,
+        ocr_engine=ocr_engine,
+        backend_client=backend_client,
+        max_upload_bytes=app_settings.max_upload_bytes,
+        max_image_pixels=app_settings.max_image_pixels,
+    )
+
+
+def _build_default_storage(app_settings: Settings) -> MinioCaptureStorage:
+    return MinioCaptureStorage(
+        endpoint=app_settings.minio_endpoint,
+        access_key=app_settings.minio_access_key,
+        secret_key=app_settings.minio_secret_key,
+        bucket=app_settings.minio_bucket_captures,
+        secure=app_settings.minio_secure,
+    )
+
+
+def _validate_camera_id_or_400(camera_id: str) -> str:
+    try:
+        return validate_identifier(camera_id, "camera_id")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _validate_content_type_or_400(content_type: str | None) -> None:
+    if not content_type:
+        return
+    normalized = content_type.partition(";")[0].strip().lower()
+    if normalized and normalized not in ALLOWED_JPEG_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Content-Type invalide : image/jpeg attendu.",
+        )
+
+
+def _to_analyze_response(result: PipelineExecutionResult) -> AnalyzeCaptureResponse:
+    analysis_dict = result.analysis.to_dict()
+    backend_payload: BackendIngestionResponse | None = None
+    if result.backend_result is not None:
+        alert_payload: AlertSummaryResponse | None = None
+        if result.backend_result.alert is not None:
+            alert_payload = AlertSummaryResponse(
+                alert_id=result.backend_result.alert.alert_id,
+                signalement_id=result.backend_result.alert.signalement_id,
+                type_alerte=result.backend_result.alert.type_alerte,
+                statut=result.backend_result.alert.statut,
+                created_at=result.backend_result.alert.created_at,
+            )
+        backend_payload = BackendIngestionResponse(
+            detection_id=result.backend_result.detection_id,
+            event_id=result.backend_result.event_id,
+            camera_id=result.backend_result.camera_id,
+            captured_at=result.backend_result.captured_at,
+            matricule_lu=result.backend_result.matricule_lu,
+            duplicate=result.backend_result.duplicate,
+            alert=alert_payload,
+        )
+
+    return AnalyzeCaptureResponse(
+        event_id=result.event_id,
+        camera_id=result.camera_id,
+        captured_at=result.captured_at,
+        image_s3_key=result.image_s3_key,
+        analysis=AnalysisResponse.model_validate(analysis_dict),
+        backend=backend_payload,
+    )
+
+
+def create_app(
+    app_settings: Settings | None = None,
+    pipeline: InferencePipeline | None = None,
+    capture_storage: CaptureStoragePort | None = None,
+) -> FastAPI:
+    """Create and configure the FastAPI application with injectable dependencies."""
+    resolved_settings = app_settings if app_settings is not None else settings
+    resolved_pipeline = (
+        pipeline if pipeline is not None else _build_default_pipeline(resolved_settings)
+    )
+    resolved_storage = (
+        capture_storage
+        if capture_storage is not None
+        else _build_default_storage(resolved_settings)
+    )
+
+    application = FastAPI(
+        title="AI Smart Road Surveillance — Worker IA",
+        version="0.2.0",
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    application.state.settings = resolved_settings
+    application.state.pipeline = resolved_pipeline
+    application.state.capture_storage = resolved_storage
+    application.state.inference_lock = asyncio.Lock()
+    application.state.latest_frames = {}
+    application.state.frame_events = {}
+
+    @application.get("/health", response_model=HealthResponse)
+    async def health(request: Request) -> HealthResponse:
+        active_pipeline: InferencePipeline = request.app.state.pipeline
+        status = active_pipeline.model_status()
+        return HealthResponse(
+            status="ok",
+            service="ai-worker",
+            vehicle_model_loaded=status["vehicle_model_loaded"],
+            plate_model_loaded=status["plate_model_loaded"],
+            classifier_model_loaded=status["classifier_model_loaded"],
+        )
+
+    @application.post("/api/v1/analyze", response_model=AnalyzeCaptureResponse)
+    async def analyze_capture(
+        request: Request,
+        file: UploadFile = File(...),
+        camera_id: str = Form("maarif-pilot"),
+        event_id: str | None = Form(None),
+        captured_at: str | None = Form(None),
+        send_to_backend: bool = Form(True),
+    ) -> AnalyzeCaptureResponse:
+        active_settings: Settings = request.app.state.settings
+        active_pipeline: InferencePipeline = request.app.state.pipeline
+        active_storage: CaptureStoragePort = request.app.state.capture_storage
+        inference_lock: asyncio.Lock = request.app.state.inference_lock
+
+        try:
+            validated_camera_id = validate_identifier(camera_id, "camera_id")
+            resolved_event_id = resolve_event_id(event_id)
+            resolved_captured_at = resolve_captured_at(captured_at)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        _validate_content_type_or_400(file.content_type)
+
+        jpeg_bytes = await file.read(active_settings.max_upload_bytes + 1)
+        if len(jpeg_bytes) > active_settings.max_upload_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail="Capture JPEG trop volumineuse.",
+            )
+
+        try:
+            validate_jpeg_bytes(
+                jpeg_bytes,
+                max_bytes=active_settings.max_upload_bytes,
+                max_pixels=active_settings.max_image_pixels,
+            )
+        except InvalidJpegError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        try:
+            image_s3_key = await run_in_threadpool(
+                active_storage.upload_capture,
+                validated_camera_id,
+                resolved_event_id,
+                jpeg_bytes,
+            )
+        except (CaptureStorageNotConfiguredError, CaptureStorageError) as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Service de stockage des captures indisponible.",
+            ) from exc
+
+        async with inference_lock:
+            try:
+                execution_result = await run_in_threadpool(
+                    active_pipeline.analyze_jpeg,
+                    jpeg_bytes,
+                    validated_camera_id,
+                    image_s3_key,
+                    resolved_event_id,
+                    resolved_captured_at,
+                    send_to_backend,
+                )
+            except InvalidJpegError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            except BackendNotConfiguredError as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Client backend non configuré.",
+                ) from exc
+            except (BackendClientError, AuthenticationError) as exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail="Échec de l'ingestion vers le backend.",
+                ) from exc
+
+        return _to_analyze_response(execution_result)
+
+    @application.post(
+        "/api/v1/stream/{camera_id}/frame",
+        status_code=202,
+        response_model=LiveFrameResponse,
+    )
+    async def push_live_frame(camera_id: str, request: Request) -> LiveFrameResponse:
+        """Reçoit une frame JPEG depuis une caméra Godot 4 pour la rediffusion live."""
+        validated_camera_id = _validate_camera_id_or_400(camera_id)
+        active_settings: Settings = request.app.state.settings
+        body = await request.body()
+        if not body:
+            raise HTTPException(status_code=400, detail="Empty frame")
+        if len(body) > active_settings.max_upload_bytes:
+            raise HTTPException(status_code=413, detail="Frame trop volumineuse.")
+
+        request.app.state.latest_frames[validated_camera_id] = body
+        event: asyncio.Event = request.app.state.frame_events.setdefault(
+            validated_camera_id,
+            asyncio.Event(),
+        )
+        event.set()
+        event.clear()
+        return LiveFrameResponse(camera_id=validated_camera_id, bytes=len(body))
+
+    @application.get("/api/v1/stream/{camera_id}")
+    async def mjpeg_stream(camera_id: str, request: Request) -> StreamingResponse:
+        """Flux vidéo live MJPEG consommable directement dans React via <img src='...' />."""
+        validated_camera_id = _validate_camera_id_or_400(camera_id)
+        latest_frames: dict[str, bytes] = request.app.state.latest_frames
+        event: asyncio.Event = request.app.state.frame_events.setdefault(
+            validated_camera_id,
+            asyncio.Event(),
+        )
+
+        async def frame_generator():
+            while True:
+                frame = latest_frames.get(validated_camera_id)
+                if frame:
+                    yield (
+                        b"--frame\r\n"
+                        b"Content-Type: image/jpeg\r\n\r\n" + frame + b"\r\n"
+                    )
+                try:
+                    await asyncio.wait_for(event.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    continue
+
+        return StreamingResponse(
+            frame_generator(),
+            media_type="multipart/x-mixed-replace; boundary=frame",
+        )
+
+    return application
+
+
+app = create_app()
