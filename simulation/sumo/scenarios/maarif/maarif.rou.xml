@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <vType id="berline" vClass="passenger" length="4.55" width="1.81" height="1.45" maxSpeed="8" color="13,77,180"/>
+    <vType id="compacte" vClass="passenger" length="3.92" width="1.72" height="1.47" maxSpeed="8" color="203,47,42"/>
+    <vType id="suv" vClass="passenger" length="4.64" width="1.86" height="1.70" maxSpeed="8" color="232,232,232"/>
+    <vType id="utilitaire" vClass="delivery" length="4.85" width="1.92" height="1.97" maxSpeed="8" color="196,144,41"/>
+    <vType id="break" vClass="passenger" length="4.72" width="1.83" height="1.51" maxSpeed="8" color="62,104,79"/>
+
+    <route id="el-kadi-iass" edges="-1368343183#1 -176157393#4 -176157393#2"/>
+
+    <vehicle id="maarif-01" type="berline" route="el-kadi-iass" depart="0" departLane="0" departSpeed="5">
+        <param key="plate" value="48021|ب|6"/>
+    </vehicle>
+    <vehicle id="maarif-02" type="compacte" route="el-kadi-iass" depart="7" departLane="0" departSpeed="5">
+        <param key="plate" value="53142|أ|6"/>
+    </vehicle>
+    <vehicle id="maarif-03" type="suv" route="el-kadi-iass" depart="14" departLane="0" departSpeed="5">
+        <param key="plate" value="62738|د|6"/>
+    </vehicle>
+    <vehicle id="maarif-04" type="utilitaire" route="el-kadi-iass" depart="21" departLane="0" departSpeed="5">
+        <param key="plate" value="71463|ب|6"/>
+    </vehicle>
+    <vehicle id="maarif-05" type="break" route="el-kadi-iass" depart="28" departLane="0" departSpeed="5">
+        <param key="plate" value="86325|ه|6"/>
+    </vehicle>
+</routes>

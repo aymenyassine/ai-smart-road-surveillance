@@ -5,18 +5,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1")
 public class HealthController {
 
     @GetMapping("/health")
-    public Map<String, Object> health() {
-        return Map.of(
-            "status", "UP",
-            "service", "smartroad-backend",
-            "timestamp", Instant.now().toString()
-        );
+    public HealthResponse health() {
+        return new HealthResponse("UP", "smartroad-backend", Instant.now().toString());
+    }
+
+    public record HealthResponse(String status, String service, String timestamp) {
     }
 }

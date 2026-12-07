@@ -1,0 +1,82 @@
+{
+  "realm": "smartroad",
+  "displayName": "Smart Road Surveillance",
+  "enabled": true,
+  "registrationAllowed": false,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Administrer la plateforme Smart Road" },
+      { "name": "REPORT_MANAGER", "description": "Gérer les signalements" },
+      { "name": "OPERATOR", "description": "Superviser et traiter les alertes" },
+      { "name": "DETECTION_WRITE", "description": "Transmettre les résultats de détection du worker IA" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "smartroad-api",
+      "name": "Smart Road API",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "smartroad-web",
+      "name": "Smart Road React",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["http://localhost:5173/", "http://127.0.0.1:5173/"],
+      "webOrigins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "Smart Road API audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "smartroad-api", "access.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "clientId": "smartroad-ai-worker",
+      "name": "Smart Road AI Worker",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "Smart Road API audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "smartroad-api", "access.token.claim": "true" }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [
+    { "client": "smartroad-web", "roles": ["ADMIN", "REPORT_MANAGER", "OPERATOR"] },
+    { "client": "smartroad-ai-worker", "roles": ["DETECTION_WRITE"] }
+  ],
+  "users": [
+    {
+      "username": "service-account-smartroad-ai-worker",
+      "enabled": true,
+      "serviceAccountClientId": "smartroad-ai-worker",
+      "realmRoles": ["DETECTION_WRITE"]
+    }
+  ]
+}

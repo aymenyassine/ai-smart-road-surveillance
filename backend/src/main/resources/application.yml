@@ -17,15 +17,23 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartroad}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
 
 smartroad:
-  jwt:
-    secret: ${JWT_SECRET}
-    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  security:
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartroad}
+    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
+    expected-audience: ${KEYCLOAK_EXPECTED_AUDIENCE:smartroad-api}
+    allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   minio:
     endpoint: http://${MINIO_HOST:localhost}:${MINIO_API_PORT:9000}
-    access-key: ${MINIO_ROOT_USER}
-    secret-key: ${MINIO_ROOT_PASSWORD}
+    access-key: ${MINIO_ROOT_USER:}
+    secret-key: ${MINIO_ROOT_PASSWORD:}
     bucket-captures: ${MINIO_BUCKET_CAPTURES:smartroad-captures}
     bucket-references: ${MINIO_BUCKET_REFERENCES:smartroad-references}
   mqtt:

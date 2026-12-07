@@ -34,3 +34,14 @@ ai-worker/models/*.pt
 .DS_Store
 
 rapport
+
+
+*.md
+
+!README_DEV.md
+!ENVIRONNEMENT.md
+
+
+
+env/godot/
+*.tsbuildinfo

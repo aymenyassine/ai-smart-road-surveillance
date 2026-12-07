@@ -1,0 +1,7 @@
+<routes>
+    <vType id="sedan" length="4.5" maxSpeed="10" sigma="0" />
+    <route id="west-east" edges="road" />
+    <vehicle id="smoke-car" type="sedan" route="west-east" depart="0" departSpeed="max">
+        <param key="plate" value="90001 | أ | 6" />
+    </vehicle>
+</routes>

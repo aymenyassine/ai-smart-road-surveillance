@@ -12,6 +12,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from PIL import Image, UnidentifiedImageError
+from paho.mqtt import MQTTException
 from paho.mqtt import client as mqtt
 from paho.mqtt.publish import single
 
@@ -43,7 +44,7 @@ def publish_pending(stop):
                     with db:
                         db.execute("UPDATE passages SET sent=1 WHERE id=?", (row[0],))
                     continue
-        except (OSError, sqlite3.Error, mqtt.MQTTException) as exc:
+        except (OSError, sqlite3.Error, MQTTException) as exc:
             logging.warning("MQTT publication pending: %s", exc)
         stop.wait(1)
 

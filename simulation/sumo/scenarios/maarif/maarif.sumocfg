@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <input>
+        <net-file value="maarif.net.xml"/>
+        <route-files value="maarif.rou.xml"/>
+    </input>
+    <time>
+        <step-length value="0.2"/>
+    </time>
+    <random_number>
+        <seed value="42"/>
+    </random_number>
+</configuration>
