@@ -5,11 +5,13 @@ import com.smartroad.exception.MediaNotFoundException;
 import com.smartroad.exception.MediaStorageUnavailableException;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
 import io.minio.StatObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import io.minio.http.Method;
 import org.springframework.stereotype.Component;
 
+import java.io.InputStream;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -28,17 +30,14 @@ public class MinioMediaStorageAdapter implements MediaStoragePort {
     private volatile MinioClient minioClient;
 
     public MinioMediaStorageAdapter(SmartRoadMinioProperties properties) {
-        this(properties, null);
-    }
-
-    private MinioMediaStorageAdapter(SmartRoadMinioProperties properties, MinioClient minioClient) {
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
-        this.minioClient = minioClient;
     }
 
     static MinioMediaStorageAdapter withClient(SmartRoadMinioProperties properties, MinioClient client) {
         Objects.requireNonNull(client, "client must not be null");
-        return new MinioMediaStorageAdapter(properties, client);
+        MinioMediaStorageAdapter adapter = new MinioMediaStorageAdapter(properties);
+        adapter.minioClient = client;
+        return adapter;
     }
 
     @Override
@@ -48,6 +47,25 @@ public class MinioMediaStorageAdapter implements MediaStoragePort {
         MinioClient client = getOrCreateClient();
         verifyObjectExists(client, normalizedBucket, normalizedKey);
         return createPresignedGetUrl(client, normalizedBucket, normalizedKey);
+    }
+
+    @Override
+    public String uploadObject(String bucket, String objectKey, InputStream data, long size, String contentType) {
+        String normalizedKey = normalizeObjectKey(objectKey);
+        String normalizedBucket = requireConfiguredBucket(bucket);
+        MinioClient client = getOrCreateClient();
+        try {
+            PutObjectArgs args = PutObjectArgs.builder()
+                    .bucket(normalizedBucket)
+                    .object(normalizedKey)
+                    .stream(data, size, -1)
+                    .contentType(contentType)
+                    .build();
+            client.putObject(args);
+            return normalizedKey;
+        } catch (Exception ex) {
+            throw new MediaStorageUnavailableException(MSG_UNAVAILABLE, ex);
+        }
     }
 
     private String normalizeObjectKey(String objectKey) {

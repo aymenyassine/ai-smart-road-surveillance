@@ -18,7 +18,7 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    image: coollabsio/minio:latest
     container_name: smartroad-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -37,7 +37,7 @@ services:
       retries: 10
 
   minio-init:
-    image: minio/mc:latest
+    image: coollabsio/minio:latest
     container_name: smartroad-minio-init
     depends_on:
       minio:

@@ -143,7 +143,7 @@ export function CameraMap() {
 
       <div
         ref={containerRef}
-        className="h-80 w-full overflow-hidden rounded-lg border border-slate-200"
+        className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-slate-200"
       />
     </section>
   );

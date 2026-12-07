@@ -21,7 +21,12 @@ public interface SignalementRepository extends JpaRepository<Signalement, Long> 
 
     boolean existsByMatriculeAndStatutAndIdNot(String matricule, SignalementStatus statut, Long id);
 
-    @Query("SELECT s FROM Signalement s WHERE (:statut IS NULL OR s.statut = :statut) AND (:matricule IS NULL OR UPPER(s.matricule) LIKE CONCAT('%', UPPER(:matricule), '%'))")
+    @Query("""
+            SELECT s FROM Signalement s
+            WHERE (:statut IS NULL OR s.statut = :statut)
+              AND (CAST(:matricule AS string) IS NULL
+                   OR UPPER(s.matricule) LIKE CONCAT('%', UPPER(CAST(:matricule AS string)), '%'))
+            """)
     Page<Signalement> findAllFiltered(
             @Param("statut") SignalementStatus statut,
             @Param("matricule") String matricule,

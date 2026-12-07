@@ -93,6 +93,12 @@ export interface PresignedUrlResponse {
   objectKey: string;
 }
 
+export interface UploadedMediaResponse {
+  objectKey: string;
+  contentType: string;
+  size: number;
+}
+
 export interface PageResponse<T> {
   content: T[];
   page: number;

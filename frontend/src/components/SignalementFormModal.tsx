@@ -1,12 +1,25 @@
-import { useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, Save, X } from "lucide-react";
+import { AlertTriangle, Save, Trash2, Upload, X } from "lucide-react";
+import { uploadSignalementPhoto } from "../api/media";
 import { createSignalement, updateSignalement } from "../api/signalements";
 import { extractApiErrorMessage } from "../lib/formatters";
 import type {
   SignalementCreateRequest,
   SignalementResponse,
 } from "../types/domain";
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set<string>([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
 
 export interface SignalementFormModalProps {
   initialSignalement: SignalementResponse | null;
@@ -36,13 +49,36 @@ export function SignalementFormModal({
     initialSignalement?.categorie ?? ""
   );
   const [motif, setMotif] = useState(initialSignalement?.motif ?? "");
-  const [photoRefKey, setPhotoRefKey] = useState(
-    initialSignalement?.photoRefKey ?? ""
+  const [existingPhotoKey, setExistingPhotoKey] = useState<string | null>(
+    initialSignalement?.photoRefKey ?? null
   );
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (selectedFile === null) {
+      setPreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(selectedFile);
+    setPreviewUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [selectedFile]);
+
   const mutation = useMutation({
-    mutationFn: (payload: SignalementCreateRequest) => {
+    mutationFn: async (basePayload: Omit<SignalementCreateRequest, "photoRefKey">) => {
+      let resolvedPhotoKey = existingPhotoKey;
+      if (selectedFile !== null) {
+        const uploaded = await uploadSignalementPhoto(selectedFile);
+        resolvedPhotoKey = uploaded.objectKey;
+      }
+      const payload: SignalementCreateRequest = {
+        ...basePayload,
+        photoRefKey: resolvedPhotoKey,
+      };
       if (initialSignalement !== null) {
         return updateSignalement(initialSignalement.id, payload);
       }
@@ -64,6 +100,30 @@ export function SignalementFormModal({
       );
     },
   });
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    if (file === null) {
+      return;
+    }
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      setFormError("Format d'image non supporté (JPEG, PNG ou WEBP uniquement).");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFormError("L'image dépasse la taille maximale autorisée (5 Mo).");
+      event.target.value = "";
+      return;
+    }
+    setFormError(null);
+    setSelectedFile(file);
+  };
+
+  const handleRemovePhoto = () => {
+    setSelectedFile(null);
+    setExistingPhotoKey(null);
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,13 +147,12 @@ export function SignalementFormModal({
       couleur: toNullableTrimmed(couleur),
       categorie: toNullableTrimmed(categorie),
       motif: trimmedMotif,
-      photoRefKey: toNullableTrimmed(photoRefKey),
     });
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-900/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "Modifier un signalement" : "Nouveau signalement"}
@@ -137,7 +196,7 @@ export function SignalementFormModal({
               maxLength={64}
               value={matricule}
               onChange={(event) => setMatricule(event.target.value)}
-              placeholder="Ex. 12345-A-1"
+              placeholder="Ex. 48021|ب|6"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-slate-500 focus:outline-none"
             />
           </div>
@@ -192,7 +251,7 @@ export function SignalementFormModal({
                 maxLength={32}
                 value={couleur}
                 onChange={(event) => setCouleur(event.target.value)}
-                placeholder="Ex. blanc"
+                placeholder="Ex. BLANC"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-slate-500 focus:outline-none"
               />
             </div>
@@ -210,7 +269,7 @@ export function SignalementFormModal({
                 maxLength={32}
                 value={categorie}
                 onChange={(event) => setCategorie(event.target.value)}
-                placeholder="Ex. car, truck, bus"
+                placeholder="Ex. VOITURE"
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-slate-500 focus:outline-none"
               />
             </div>
@@ -237,20 +296,60 @@ export function SignalementFormModal({
 
           <div>
             <label
-              htmlFor="sig-photo-key"
+              htmlFor="sig-photo-file"
               className="block font-semibold text-slate-700"
             >
-              Clé photo de référence MinIO (optionnel)
+              Photo de référence du véhicule (optionnel — JPEG, PNG, WEBP, 5 Mo max)
             </label>
-            <input
-              id="sig-photo-key"
-              type="text"
-              maxLength={255}
-              value={photoRefKey}
-              onChange={(event) => setPhotoRefKey(event.target.value)}
-              placeholder="Ex. references/12345-A-1.jpg"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-slate-900 focus:border-slate-500 focus:outline-none"
-            />
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <label
+                htmlFor="sig-photo-file"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-medium text-slate-700 hover:bg-slate-100"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {selectedFile ? "Changer d'image" : "Choisir une image"}
+              </label>
+              <input
+                id="sig-photo-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+              {(selectedFile !== null || existingPhotoKey !== null) && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-medium text-rose-700 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Retirer
+                </button>
+              )}
+            </div>
+
+            {selectedFile !== null && (
+              <p className="mt-1 text-slate-600">
+                Fichier sélectionné : <strong>{selectedFile.name}</strong> (
+                {(selectedFile.size / 1024).toFixed(1)} Ko)
+              </p>
+            )}
+
+            {selectedFile === null && existingPhotoKey !== null && (
+              <p className="mt-1 text-slate-600">
+                Photo existante conservée : <code>{existingPhotoKey}</code>
+              </p>
+            )}
+
+            {previewUrl !== null && (
+              <div className="mt-2 overflow-hidden rounded-lg border border-slate-200 bg-slate-950">
+                <img
+                  src={previewUrl}
+                  alt="Aperçu de la photo de référence"
+                  className="max-h-40 w-full object-contain"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
@@ -267,7 +366,11 @@ export function SignalementFormModal({
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              {isEditing ? "Enregistrer" : "Créer"}
+              {mutation.isPending
+                ? "Enregistrement..."
+                : isEditing
+                  ? "Enregistrer"
+                  : "Créer"}
             </button>
           </div>
         </form>
