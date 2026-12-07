@@ -1,5 +1,6 @@
 package com.smartroad.domain;
 
+import com.smartroad.exception.SignalementAlreadyClosedException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,11 +17,13 @@ import java.time.Instant;
 @Table(name = "signalements")
 public class Signalement {
 
+    public static final int MAX_MATRICULE_LENGTH = 32;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "matricule", nullable = false, length = 32)
+    @Column(name = "matricule", nullable = false, length = MAX_MATRICULE_LENGTH)
     private String matricule;
 
     @Column(name = "marque", length = 64)
@@ -63,6 +66,27 @@ public class Signalement {
         this.statut = statut != null ? statut : SignalementStatus.ACTIF;
     }
 
+    public Signalement(
+            String matricule,
+            String marque,
+            String modele,
+            String couleur,
+            String categorie,
+            String motif,
+            String photoRefKey,
+            Long createdBy
+    ) {
+        this.matricule = requireValidMatricule(matricule);
+        this.marque = normalizeOptionalText(marque);
+        this.modele = normalizeOptionalText(modele);
+        this.couleur = normalizeOptionalText(couleur);
+        this.categorie = normalizeOptionalText(categorie);
+        this.motif = requireNonBlankMotif(motif);
+        this.statut = SignalementStatus.ACTIF;
+        this.photoRefKey = normalizeOptionalText(photoRefKey);
+        this.createdBy = createdBy;
+    }
+
     @PrePersist
     void onCreate() {
         if (this.statut == null) {
@@ -71,6 +95,61 @@ public class Signalement {
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
         }
+    }
+
+    public void updateDetails(
+            String matricule,
+            String marque,
+            String modele,
+            String couleur,
+            String categorie,
+            String motif,
+            String photoRefKey
+    ) {
+        if (this.statut == SignalementStatus.CLOS) {
+            throw new SignalementAlreadyClosedException(this.id);
+        }
+        String validatedMatricule = requireValidMatricule(matricule);
+        String validatedMotif = requireNonBlankMotif(motif);
+        this.matricule = validatedMatricule;
+        this.marque = normalizeOptionalText(marque);
+        this.modele = normalizeOptionalText(modele);
+        this.couleur = normalizeOptionalText(couleur);
+        this.categorie = normalizeOptionalText(categorie);
+        this.motif = validatedMotif;
+        this.photoRefKey = normalizeOptionalText(photoRefKey);
+    }
+
+    public void close(Instant closedAt) {
+        if (this.statut == SignalementStatus.CLOS) {
+            throw new SignalementAlreadyClosedException(this.id);
+        }
+        this.statut = SignalementStatus.CLOS;
+        this.closedAt = closedAt != null ? closedAt : Instant.now();
+    }
+
+    private static String normalizeOptionalText(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String requireValidMatricule(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Le matricule est obligatoire");
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > MAX_MATRICULE_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Le matricule ne peut pas dépasser " + MAX_MATRICULE_LENGTH + " caractères"
+            );
+        }
+        return trimmed;
+    }
+
+    private static String requireNonBlankMotif(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Le motif est obligatoire");
+        }
+        return value.trim();
     }
 
     public Long getId() {

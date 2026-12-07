@@ -8,6 +8,7 @@ import com.smartroad.security.SmartRoadSecurityProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -88,6 +89,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/internal/**").hasRole(SmartRoadRole.DETECTION_WRITE.name())
                 .requestMatchers("/api/v1/alerts/**").hasAnyRole(SmartRoadRole.OPERATOR.name(), SmartRoadRole.ADMIN.name())
                 .requestMatchers("/api/v1/admin/**").hasRole(SmartRoadRole.ADMIN.name())
+                .requestMatchers(HttpMethod.GET, "/api/v1/signalements/**")
+                    .hasAnyRole(SmartRoadRole.REPORT_MANAGER.name(), SmartRoadRole.ADMIN.name(), SmartRoadRole.OPERATOR.name())
+                .requestMatchers("/api/v1/signalements/**")
+                    .hasAnyRole(SmartRoadRole.REPORT_MANAGER.name(), SmartRoadRole.ADMIN.name())
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
