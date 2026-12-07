@@ -1,5 +1,6 @@
 package com.smartroad.service;
 
+import com.smartroad.config.SmartRoadOcrProperties;
 import com.smartroad.domain.AlertStatus;
 import com.smartroad.domain.AlertType;
 import com.smartroad.domain.Alerte;
@@ -65,7 +66,7 @@ class DetectionIngestionServiceTest {
     void setUp() {
         persistenceService = new DetectionPersistenceService(
                 cameraRepository,
-                signalementRepository,
+                new AlertEvaluationService(signalementRepository, new SmartRoadOcrProperties(0.75)),
                 detectionRepository,
                 alerteRepository,
                 new PlateNormalizer()

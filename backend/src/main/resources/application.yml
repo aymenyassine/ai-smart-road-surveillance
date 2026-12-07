@@ -41,3 +41,5 @@ smartroad:
     client-id: smartroad-backend
     topic-commands: smartroad/commands
     topic-status: smartroad/status
+  ocr:
+    confidence-threshold: ${OCR_CONFIDENCE_THRESHOLD:0.75}

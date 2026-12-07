@@ -86,6 +86,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/health", "/actuator/health", "/ws/**").permitAll()
                 .requestMatchers("/api/v1/internal/**").hasRole(SmartRoadRole.DETECTION_WRITE.name())
+                .requestMatchers("/api/v1/alerts/**").hasAnyRole(SmartRoadRole.OPERATOR.name(), SmartRoadRole.ADMIN.name())
                 .requestMatchers("/api/v1/admin/**").hasRole(SmartRoadRole.ADMIN.name())
                 .anyRequest().authenticated()
             )

@@ -1,5 +1,6 @@
 package com.smartroad.domain;
 
+import com.smartroad.exception.InvalidAlertTransitionException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +15,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "alertes")
@@ -69,6 +71,32 @@ public class Alerte {
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
         }
+    }
+
+    public void startReview() {
+        if (this.statut != AlertStatus.NEW) {
+            throw new InvalidAlertTransitionException(this.id, this.statut, AlertStatus.UNDER_REVIEW);
+        }
+        this.statut = AlertStatus.UNDER_REVIEW;
+    }
+
+    public void applyDecision(AlertDecision decision, String motif, Long decidedBy, Instant decidedAt) {
+        Objects.requireNonNull(decision, "decision must not be null");
+        AlertStatus target = decision.toAlertStatus();
+        if (this.statut != AlertStatus.NEW && this.statut != AlertStatus.UNDER_REVIEW) {
+            throw new InvalidAlertTransitionException(this.id, this.statut, target);
+        }
+        this.statut = target;
+        this.decisionMotif = normalizeMotif(motif);
+        this.decidedBy = decidedBy;
+        this.decidedAt = decidedAt != null ? decidedAt : Instant.now();
+    }
+
+    private static String normalizeMotif(String motif) {
+        if (motif == null || motif.isBlank()) {
+            return null;
+        }
+        return motif.trim();
     }
 
     public Long getId() {

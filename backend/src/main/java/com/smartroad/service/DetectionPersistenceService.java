@@ -1,11 +1,9 @@
 package com.smartroad.service;
 
 import com.smartroad.domain.AlertStatus;
-import com.smartroad.domain.AlertType;
 import com.smartroad.domain.Alerte;
 import com.smartroad.domain.Camera;
 import com.smartroad.domain.Detection;
-import com.smartroad.domain.SignalementStatus;
 import com.smartroad.dto.AlertSummaryResponse;
 import com.smartroad.dto.DetectionIngestionRequest;
 import com.smartroad.dto.DetectionIngestionResponse;
@@ -13,7 +11,6 @@ import com.smartroad.exception.CameraNotFoundException;
 import com.smartroad.repository.AlerteRepository;
 import com.smartroad.repository.CameraRepository;
 import com.smartroad.repository.DetectionRepository;
-import com.smartroad.repository.SignalementRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,20 +20,20 @@ import java.util.Optional;
 public class DetectionPersistenceService {
 
     private final CameraRepository cameraRepository;
-    private final SignalementRepository signalementRepository;
+    private final AlertEvaluationService alertEvaluationService;
     private final DetectionRepository detectionRepository;
     private final AlerteRepository alerteRepository;
     private final PlateNormalizer plateNormalizer;
 
     public DetectionPersistenceService(
             CameraRepository cameraRepository,
-            SignalementRepository signalementRepository,
+            AlertEvaluationService alertEvaluationService,
             DetectionRepository detectionRepository,
             AlerteRepository alerteRepository,
             PlateNormalizer plateNormalizer
     ) {
         this.cameraRepository = cameraRepository;
-        this.signalementRepository = signalementRepository;
+        this.alertEvaluationService = alertEvaluationService;
         this.detectionRepository = detectionRepository;
         this.alerteRepository = alerteRepository;
         this.plateNormalizer = plateNormalizer;
@@ -67,7 +64,7 @@ public class DetectionPersistenceService {
                 request.imageS3Key()
         );
         Detection savedDetection = detectionRepository.saveAndFlush(detection);
-        Alerte createdAlert = createMatchingAlertIfPresent(savedDetection, normalizedPlate);
+        Alerte createdAlert = createAlertIfEvaluated(savedDetection);
 
         return toResponse(savedDetection, createdAlert, false);
     }
@@ -82,24 +79,20 @@ public class DetectionPersistenceService {
                 ));
     }
 
-    private Alerte createMatchingAlertIfPresent(Detection savedDetection, String normalizedPlate) {
-        if (normalizedPlate == null) {
-            return null;
-        }
-
-        return signalementRepository
-                .findFirstByMatriculeAndStatutOrderByCreatedAtDesc(normalizedPlate, SignalementStatus.ACTIF)
-                .map(signalement -> alerteRepository.save(
-                        new Alerte(savedDetection, signalement, AlertType.VEHICLE_MATCH, AlertStatus.NEW)
+    private Alerte createAlertIfEvaluated(Detection savedDetection) {
+        return alertEvaluationService.evaluate(savedDetection)
+                .map(result -> alerteRepository.save(
+                        new Alerte(savedDetection, result.signalement(), result.typeAlerte(), AlertStatus.NEW)
                 ))
                 .orElse(null);
     }
 
     private DetectionIngestionResponse toResponse(Detection detection, Alerte alerte, boolean duplicate) {
+        String cameraId = detection.getCamera() != null ? detection.getCamera().getId() : null;
         return new DetectionIngestionResponse(
                 detection.getId(),
                 detection.getEventId(),
-                detection.getCamera().getId(),
+                cameraId,
                 detection.getCapturedAt(),
                 detection.getMatriculeLu(),
                 duplicate,
