@@ -34,7 +34,7 @@ ai-worker/models/*.pt
 .DS_Store
 
 rapport
-
+docs
 
 *.md
 
@@ -45,3 +45,6 @@ rapport
 
 env/godot/
 *.tsbuildinfo
+# Postman local workspace
+.postman/
+postman/
