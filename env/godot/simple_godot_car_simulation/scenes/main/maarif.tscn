@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sumo/maarif.gd" id="1_bridge"]
+[ext_resource type="Script" path="res://scripts/iot/uploader.gd" id="2_uploader"]
+
+[sub_resource type="StandardMaterial3D" id="RoadMaterial"]
+cull_mode = 2
+albedo_color = Color(0.16, 0.17, 0.19, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="GroundMaterial"]
+albedo_color = Color(0.42, 0.44, 0.39, 1)
+roughness = 1.0
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 1
+background_color = Color(0.57, 0.71, 0.82, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.95, 0.96, 0.98, 1)
+ambient_light_energy = 0.70
+
+[node name="Maarif" type="Node3D"]
+script = ExtResource("1_bridge")
+camera_lane = "-176157393#4_0"
+camera_fraction = 0.626
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.65, 2.54, 0)
+light_energy = 1.25
+shadow_enabled = true
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.45, -0.6, 0)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 0.55
+shadow_enabled = false
+
+[node name="Roads" type="MeshInstance3D" parent="."]
+material_override = SubResource("RoadMaterial")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.025, 0)
+material_override = SubResource("GroundMaterial")
+
+[node name="Vehicles" type="Node3D" parent="."]
+
+[node name="Overview" type="Camera3D" parent="."]
+position = Vector3(15, 26, 22)
+rotation = Vector3(-0.8, 0.6, 0)
+current = true
+fov = 60.0
+
+[node name="SimulationRequest" type="HTTPRequest" parent="."]
+timeout = 2.0
+body_size_limit = 8388608
+
+[node name="Uploader" type="HTTPRequest" parent="." groups=["capture_uploader"]]
+script = ExtResource("2_uploader")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 18.0
+offset_top = 14.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+text = "Connexion à SUMO…"

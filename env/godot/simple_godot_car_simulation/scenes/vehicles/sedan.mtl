@@ -1,0 +1,23 @@
+newmtl Paint
+Kd 0.64 0.075 0.035
+
+newmtl Trim
+Kd 0.055 0.061 0.07
+
+newmtl Glass
+Kd 0.13 0.25 0.32
+
+newmtl Lamp
+Kd 0.97 0.92 0.76
+
+newmtl Rear
+Kd 0.85 0.018 0.015
+
+newmtl Tire
+Kd 0.029 0.031 0.035
+
+newmtl Alloy
+Kd 0.59 0.62 0.64
+
+newmtl Plate
+Kd 0.87 0.87 0.83

@@ -1,0 +1,81 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/license_plate.gd" id="1_plate"]
+
+[sub_resource type="StandardMaterial3D" id="White"]
+shading_mode = 0
+albedo_color = Color(0.94, 0.94, 0.92, 1)
+
+[sub_resource type="BoxMesh" id="Plate"]
+material = SubResource("White")
+size = Vector3(0.56, 0.15, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="Black"]
+shading_mode = 0
+albedo_color = Color(0.018, 0.018, 0.018, 1)
+
+[sub_resource type="BoxMesh" id="FrameMesh"]
+material = SubResource("Black")
+size = Vector3(0.574, 0.164, 0.02)
+
+[sub_resource type="BoxMesh" id="Divider"]
+material = SubResource("Black")
+size = Vector3(0.006, 0.125, 0.002)
+
+[sub_resource type="SystemFont" id="PlateFont"]
+font_names = PackedStringArray("DejaVu Sans", "Noto Sans Arabic", "Arial")
+font_weight = 700
+
+[node name="LicensePlate" type="MeshInstance3D"]
+mesh = SubResource("Plate")
+script = ExtResource("1_plate")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.002)
+mesh = SubResource("FrameMesh")
+
+[node name="Number" type="Label3D" parent="."]
+position = Vector3(0, 0, 0.013)
+modulate = Color(0.018, 0.018, 0.018, 1)
+pixel_size = 0.002
+font_size = 54
+outline_size = 0
+double_sided = false
+
+[node name="MoroccanLayout" type="Node3D" parent="."]
+visible = false
+
+[node name="Serial" type="Label3D" parent="MoroccanLayout"]
+position = Vector3(-0.11, 0, 0.013)
+modulate = Color(0.018, 0.018, 0.018, 1)
+pixel_size = 0.00165
+font = SubResource("PlateFont")
+font_size = 52
+outline_size = 0
+double_sided = false
+
+[node name="Series" type="Label3D" parent="MoroccanLayout"]
+position = Vector3(0.105, 0, 0.013)
+modulate = Color(0.018, 0.018, 0.018, 1)
+pixel_size = 0.00185
+font = SubResource("PlateFont")
+font_size = 56
+outline_size = 0
+double_sided = false
+
+[node name="District" type="Label3D" parent="MoroccanLayout"]
+position = Vector3(0.22, 0, 0.013)
+modulate = Color(0.018, 0.018, 0.018, 1)
+pixel_size = 0.00165
+font = SubResource("PlateFont")
+font_size = 52
+outline_size = 0
+double_sided = false
+
+[node name="SerialDivider" type="MeshInstance3D" parent="MoroccanLayout"]
+position = Vector3(0.041, 0, 0.0115)
+mesh = SubResource("Divider")
+
+[node name="DistrictDivider" type="MeshInstance3D" parent="MoroccanLayout"]
+position = Vector3(0.169, 0, 0.0115)
+mesh = SubResource("Divider")

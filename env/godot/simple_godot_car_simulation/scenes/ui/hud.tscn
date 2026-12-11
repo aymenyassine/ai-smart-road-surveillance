@@ -1,0 +1,175 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/camera_panel.tscn" id="1_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/speedometer.tscn" id="2_speed"]
+[ext_resource type="Script" path="res://scripts/ui/hud_controller.gd" id="3_hud"]
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_hud")
+
+[node name="RootLayout" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+
+[node name="MainArea" type="Control" parent="RootLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="MainFeedPanel" parent="RootLayout/MainArea" instance=ExtResource("1_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+custom_minimum_size = Vector2(0, 0)
+mouse_filter = 2
+
+[node name="QuadGrid" type="PanelContainer" parent="RootLayout/MainArea"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Grid" type="GridContainer" parent="RootLayout/MainArea/QuadGrid"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="QuadFront" parent="RootLayout/MainArea/QuadGrid/Grid" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="QuadRear" parent="RootLayout/MainArea/QuadGrid/Grid" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="QuadLeft" parent="RootLayout/MainArea/QuadGrid/Grid" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="QuadRight" parent="RootLayout/MainArea/QuadGrid/Grid" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="MinimapPanel" parent="RootLayout/MainArea" instance=ExtResource("1_panel")]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 228.0
+offset_bottom = 158.0
+
+[node name="FpsPanel" type="PanelContainer" parent="RootLayout/MainArea"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -128.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 38.0
+
+[node name="FpsLabel" type="Label" parent="RootLayout/MainArea/FpsPanel"]
+layout_mode = 2
+horizontal_alignment = 2
+text = "FPS: 0"
+
+[node name="InfoBar" type="PanelContainer" parent="RootLayout/MainArea"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -56.0
+offset_right = -8.0
+offset_bottom = -8.0
+
+[node name="InfoContent" type="HBoxContainer" parent="RootLayout/MainArea/InfoBar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Speedometer" parent="RootLayout/MainArea/InfoBar/InfoContent" instance=ExtResource("2_speed")]
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="StatusLabel" type="Label" parent="RootLayout/MainArea/InfoBar/InfoContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Camera: Front"
+
+[node name="DriverViewButton" type="Button" parent="RootLayout/MainArea/InfoBar/InfoContent"]
+layout_mode = 2
+focus_mode = 0
+text = "Driver View"
+
+[node name="QuadViewButton" type="Button" parent="RootLayout/MainArea/InfoBar/InfoContent"]
+layout_mode = 2
+focus_mode = 0
+text = "Quad View"
+
+[node name="HelpText" type="Label" parent="RootLayout/MainArea/InfoBar/InfoContent"]
+layout_mode = 2
+text = "Click panel to switch | Tab: cycle | Driver View + mouse look | Scroll map: zoom"
+
+[node name="SecretDebugButton" type="Button" parent="RootLayout/MainArea/InfoBar/InfoContent"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+modulate = Color(1, 1, 1, 0.08)
+flat = true
+text = ""
+
+[node name="SidePanelContainer" type="VBoxContainer" parent="RootLayout"]
+layout_mode = 2
+custom_minimum_size = Vector2(260, 0)
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="FrontPanel" parent="RootLayout/SidePanelContainer" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RearPanel" parent="RootLayout/SidePanelContainer" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeftPanel" parent="RootLayout/SidePanelContainer" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RightPanel" parent="RootLayout/SidePanelContainer" instance=ExtResource("1_panel")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PauseOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.35)

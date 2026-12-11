@@ -47,7 +47,8 @@ docs
 ai-worker/*.md
 
 
-env/godot/
+env/godot/*
+!env/godot/simple_godot_car_simulation/
 *.tsbuildinfo
 # Postman local workspace
 .postman/

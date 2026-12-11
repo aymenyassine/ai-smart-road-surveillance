@@ -84,6 +84,22 @@ npm run dev
 - Interface Web disponible sur `http://localhost:5173`
 - Le proxy Vite redirige automatiquement `/api` et `/ws` vers Spring Boot (`:8080`), et `/ai` vers le Worker IA (`:8001`).
 
+## Lancer la simulation Maârif avec Godot 4.7
+
+Après avoir démarré le Compose principal, Spring Boot et le frontend, lance SUMO
+depuis la racine du dépôt, puis ouvre la scène Maârif avec Godot :
+
+```bash
+SUMO_START_DELAY=10 docker compose -f docker-compose.sumo.yml up --build -d sumo-service
+"${GODOT:-godot}" --editor --path env/godot/simple_godot_car_simulation res://scenes/main/maarif.tscn
+```
+
+Attends la fin de l’import des ressources, puis appuie sur **F6** pour jouer la
+scène Maârif. `GODOT` peut désigner le chemin du binaire Godot. Avec les ports
+par défaut, la scène lit SUMO sur `127.0.0.1:8090` et envoie les captures au
+récepteur du Compose principal sur `127.0.0.1:8017`. Si tu changes ces ports,
+configure `SMARTROAD_SUMO_URL` et `SMARTROAD_CAPTURE_URL` avant de lancer Godot.
+
 ## Arrêter l'infrastructure Docker
 
 ```bash

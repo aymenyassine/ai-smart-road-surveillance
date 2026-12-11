@@ -1,0 +1,39 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/camera_panel.gd" id="1_script"]
+
+[node name="CameraPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(280, 180)
+script = ExtResource("1_script")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TopRow" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SelectButton" type="Button" parent="VBoxContainer/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Feed"
+
+[node name="LockToggle" type="CheckButton" parent="VBoxContainer/TopRow"]
+layout_mode = 2
+focus_mode = 0
+text = "Lock"
+button_pressed = true
+
+[node name="FovValueLabel" type="Label" parent="VBoxContainer/TopRow"]
+layout_mode = 2
+horizontal_alignment = 2
+text = "FOV: 70"
+
+[node name="TextureRect" type="TextureRect" parent="VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_horizontal = 3
+expand_mode = 1
+stretch_mode = 5
