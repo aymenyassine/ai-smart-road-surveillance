@@ -238,6 +238,49 @@ class ColorEstimatorTests(unittest.TestCase):
                 img = Image.new("RGB", (40, 40), color=rgb)
                 self.assertEqual(estimator.estimate(img), expected)
 
+    def test_classify_hsv_pixel_calibrated_thresholds_and_bounded_blue(self) -> None:
+        # BLACK_VALUE_MAX = 45
+        self.assertEqual(classify_hsv_pixel(115, 220, 45), "NOIR")
+        self.assertEqual(classify_hsv_pixel(0, 20, 46), "GRIS")
+
+        # LOW_SATURATION_MAX = 55 filters weakly saturated sky reflections on gray/white cars
+        self.assertEqual(classify_hsv_pixel(115, 55, 140), "GRIS")
+        self.assertEqual(classify_hsv_pixel(115, 55, 210), "BLANC")
+        self.assertEqual(classify_hsv_pixel(115, 56, 140), "BLEU")
+
+        # BLUE strictly bounded to H in [90, 135]; other hues reclassified cleanly
+        self.assertEqual(classify_hsv_pixel(89, 200, 180), "VERT")
+        self.assertEqual(classify_hsv_pixel(90, 200, 180), "BLEU")
+        self.assertEqual(classify_hsv_pixel(135, 200, 180), "BLEU")
+        self.assertEqual(classify_hsv_pixel(136, 200, 180), "GRIS")
+        self.assertEqual(classify_hsv_pixel(145, 200, 210), "BLANC")
+        self.assertEqual(classify_hsv_pixel(155, 200, 180), "ROUGE")
+
+    def test_estimate_dominant_color_prioritizes_chromatic_at_25_percent(self) -> None:
+        # 70% dark/gray + 30% red -> chromatic >= 25% wins over achromatic majority
+        mostly_dark_with_red = [(0, 0, 20)] * 7 + [(5, 220, 200)] * 3
+        self.assertEqual(estimate_dominant_color_from_hsv(mostly_dark_with_red), "ROUGE")
+
+        # Boundary: exactly 25% chromatic -> chromatic wins
+        exact_threshold = [(0, 10, 120)] * 3 + [(60, 220, 200)] * 1
+        self.assertEqual(estimate_dominant_color_from_hsv(exact_threshold), "VERT")
+
+        # 80% white + 20% blue -> chromatic < 25% falls back to achromatic majority
+        mostly_white_with_blue = [(0, 10, 240)] * 4 + [(115, 220, 200)] * 1
+        self.assertEqual(estimate_dominant_color_from_hsv(mostly_white_with_blue), "BLANC")
+
+    def test_estimate_dominant_color_uses_hood_body_roi(self) -> None:
+        # 100x100 car crop: dark windshield (Y < 42), black grille (Y >= 72),
+        # blue side margins (X < 20 or X >= 80), red hood/body in Y in [42, 71], X in [20, 79].
+        img = Image.new("RGB", (100, 100), color=(15, 15, 15))
+        for y in range(100):
+            for x in range(100):
+                if 42 <= y < 72 and 20 <= x < 80:
+                    img.putpixel((x, y), (225, 25, 25))
+                elif 42 <= y < 72:
+                    img.putpixel((x, y), (20, 40, 225))
+        self.assertEqual(ColorEstimator().estimate(img), "ROUGE")
+
 
 class DetectorTests(unittest.TestCase):
     def test_compute_letterbox_params_landscape_and_validation(self) -> None:

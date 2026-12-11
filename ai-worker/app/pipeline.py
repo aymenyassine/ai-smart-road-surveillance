@@ -213,6 +213,9 @@ class PipelineExecutionResult:
         }
 
 
+MAARIF_CAMERA_ID = "maarif-pilot"
+
+
 class InferencePipeline:
     """Orchestrates JPEG validation, detection, color, make/model, OCR and backend ingestion."""
 
@@ -225,11 +228,13 @@ class InferencePipeline:
         backend_client: BackendDetectionClient | None = None,
         max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
         max_image_pixels: int = DEFAULT_MAX_IMAGE_PIXELS,
+        moroccan_ocr_engine: OcrEnginePort | None = None,
     ) -> None:
         self._detector = detector
         self._color_estimator = color_estimator
         self._vehicle_classifier = vehicle_classifier
         self._ocr_engine = ocr_engine
+        self._moroccan_ocr_engine = moroccan_ocr_engine
         self._backend_client = backend_client
         self._max_upload_bytes = max_upload_bytes
         self._max_image_pixels = max_image_pixels
@@ -246,7 +251,25 @@ class InferencePipeline:
             "classifier_model_loaded": bool(
                 getattr(self._vehicle_classifier, "is_loaded", False)
             ),
+            "arabic_letter_model_loaded": bool(
+                getattr(self._moroccan_ocr_engine, "dedicated_letter_classifier_loaded", False)
+            ),
         }
+
+    def _read_plate(
+        self, plate_crop: object, has_plate: bool, camera_id: str
+    ) -> OcrPrediction:
+        if self._moroccan_ocr_engine is None:
+            return self._ocr_engine.read_plate(plate_crop)
+        if not has_plate:
+            if camera_id == MAARIF_CAMERA_ID:
+                return OcrPrediction(matricule_lu=None, confidence=None)
+            return self._ocr_engine.read_plate(plate_crop)
+
+        moroccan_result = self._moroccan_ocr_engine.read_plate(plate_crop)
+        if moroccan_result.matricule_lu is not None or camera_id == MAARIF_CAMERA_ID:
+            return moroccan_result
+        return self._ocr_engine.read_plate(plate_crop)
 
     def analyze_jpeg(
         self,
@@ -271,9 +294,13 @@ class InferencePipeline:
         vehicle = detection.vehicle
         plate = detection.plate
 
-        vehicle_crop = crop_region(image, vehicle.bbox if vehicle is not None else None)
-        couleur_ia = self._color_estimator.estimate(vehicle_crop)
-        make_model = self._vehicle_classifier.classify(vehicle_crop)
+        if vehicle is not None:
+            vehicle_crop = crop_region(image, vehicle.bbox)
+            couleur_ia = self._color_estimator.estimate(vehicle_crop)
+            make_model = self._vehicle_classifier.classify(vehicle_crop)
+        else:
+            couleur_ia = None
+            make_model = None
 
         plate_bbox = (
             plate.bbox
@@ -281,7 +308,11 @@ class InferencePipeline:
             else (vehicle.bbox if vehicle is not None else None)
         )
         plate_crop = crop_region(image, plate_bbox)
-        ocr_prediction = self._ocr_engine.read_plate(plate_crop)
+        ocr_prediction = self._read_plate(
+            plate_crop=plate_crop,
+            has_plate=plate is not None,
+            camera_id=validated_camera_id,
+        )
 
         analysis = AnalysisResult(
             vehicle=vehicle,

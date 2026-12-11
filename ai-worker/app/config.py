@@ -28,9 +28,13 @@ DEFAULT_VEHICLE_MODEL_FILENAME = "vehicle_detector.onnx"
 DEFAULT_PLATE_MODEL_FILENAME = "plate_detector.onnx"
 DEFAULT_CLASSIFIER_MODEL_FILENAME = "vehicle_classifier.onnx"
 DEFAULT_CLASSIFIER_LABELS_FILENAME = "vehicle_classifier_labels.json"
+DEFAULT_ARABIC_LETTER_MODEL_FILENAME = "arabic_letter_classifier.onnx"
+DEFAULT_ARABIC_LETTER_LABELS_FILENAME = "arabic_letter_classifier_labels.json"
+DEFAULT_ARABIC_FALLBACK_MODEL_FILENAME = "arabic_PP-OCRv5_rec_mobile.onnx"
 DEFAULT_VEHICLE_CONFIDENCE_THRESHOLD = 0.35
 DEFAULT_PLATE_CONFIDENCE_THRESHOLD = 0.35
 DEFAULT_CLASSIFIER_CONFIDENCE_THRESHOLD = 0.60
+DEFAULT_ARABIC_LETTER_CONFIDENCE_THRESHOLD = 0.60
 DEFAULT_BACKEND_BASE_URL = "http://host.docker.internal:8080"
 DEFAULT_KEYCLOAK_TOKEN_URL = (
     "http://host.docker.internal:8180/realms/smartroad/protocol/openid-connect/token"
@@ -160,9 +164,13 @@ try:
         plate_model_filename: str = DEFAULT_PLATE_MODEL_FILENAME
         classifier_model_filename: str = DEFAULT_CLASSIFIER_MODEL_FILENAME
         classifier_labels_filename: str = DEFAULT_CLASSIFIER_LABELS_FILENAME
+        arabic_letter_model_filename: str = DEFAULT_ARABIC_LETTER_MODEL_FILENAME
+        arabic_letter_labels_filename: str = DEFAULT_ARABIC_LETTER_LABELS_FILENAME
+        arabic_fallback_model_filename: str = DEFAULT_ARABIC_FALLBACK_MODEL_FILENAME
         vehicle_confidence_threshold: float = DEFAULT_VEHICLE_CONFIDENCE_THRESHOLD
         plate_confidence_threshold: float = DEFAULT_PLATE_CONFIDENCE_THRESHOLD
         classifier_confidence_threshold: float = DEFAULT_CLASSIFIER_CONFIDENCE_THRESHOLD
+        arabic_letter_confidence_threshold: float = DEFAULT_ARABIC_LETTER_CONFIDENCE_THRESHOLD
 
         backend_base_url: str = DEFAULT_BACKEND_BASE_URL
         keycloak_token_url: str = DEFAULT_KEYCLOAK_TOKEN_URL
@@ -290,6 +298,21 @@ except ImportError:
                 "CLASSIFIER_LABELS_FILENAME", DEFAULT_CLASSIFIER_LABELS_FILENAME
             )
         )
+        arabic_letter_model_filename: str = field(
+            default_factory=lambda: _env_str(
+                "ARABIC_LETTER_MODEL_FILENAME", DEFAULT_ARABIC_LETTER_MODEL_FILENAME
+            )
+        )
+        arabic_letter_labels_filename: str = field(
+            default_factory=lambda: _env_str(
+                "ARABIC_LETTER_LABELS_FILENAME", DEFAULT_ARABIC_LETTER_LABELS_FILENAME
+            )
+        )
+        arabic_fallback_model_filename: str = field(
+            default_factory=lambda: _env_str(
+                "ARABIC_FALLBACK_MODEL_FILENAME", DEFAULT_ARABIC_FALLBACK_MODEL_FILENAME
+            )
+        )
         vehicle_confidence_threshold: float = field(
             default_factory=lambda: _env_float(
                 "VEHICLE_CONFIDENCE_THRESHOLD",
@@ -306,6 +329,12 @@ except ImportError:
             default_factory=lambda: _env_float(
                 "CLASSIFIER_CONFIDENCE_THRESHOLD",
                 DEFAULT_CLASSIFIER_CONFIDENCE_THRESHOLD,
+            )
+        )
+        arabic_letter_confidence_threshold: float = field(
+            default_factory=lambda: _env_float(
+                "ARABIC_LETTER_CONFIDENCE_THRESHOLD",
+                DEFAULT_ARABIC_LETTER_CONFIDENCE_THRESHOLD,
             )
         )
 

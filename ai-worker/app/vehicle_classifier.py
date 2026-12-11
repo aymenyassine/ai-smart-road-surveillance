@@ -9,14 +9,15 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 from app.models import MakeModelPrediction
+from app.onnx_runtime import create_onnx_session
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_CONF_THRESHOLD = 0.60
 DEFAULT_INPUT_SIZE = 224
+MIN_VEHICLE_CROP_EDGE_PX = 140
 PROBABILITY_SUM_TOLERANCE = 1e-3
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
+PIXEL_SCALE_MAX = 255.0
 
 
 def _parse_label_entry(entry: object) -> tuple[str, str] | None:
@@ -127,8 +128,16 @@ def select_make_model(
     )
 
 
+def _center_crop_square_bounds(width: int, height: int) -> tuple[int, int, int, int]:
+    """Compute (left, top, right, bottom) for the largest centered square."""
+    side = min(width, height)
+    left = (width - side) // 2
+    top = (height - side) // 2
+    return left, top, left + side, top + side
+
+
 def _preprocess_vehicle_image(vehicle_image: object, input_size: int) -> object | None:
-    """Resize to input_size x input_size, apply ImageNet normalization, return NCHW float32."""
+    """Center-crop to square, resize to input_size, scale to [0, 1], return NCHW float32."""
     try:
         import numpy as np
     except ImportError:
@@ -139,47 +148,73 @@ def _preprocess_vehicle_image(vehicle_image: object, input_size: int) -> object 
     if rgb_array is None:
         return None
 
-    mean = np.array(IMAGENET_MEAN, dtype=np.float32)
-    std = np.array(IMAGENET_STD, dtype=np.float32)
-    normalized = (rgb_array.astype(np.float32) / 255.0 - mean) / std
+    normalized = rgb_array.astype(np.float32) / PIXEL_SCALE_MAX
     chw = np.transpose(normalized, (2, 0, 1))
     return np.ascontiguousarray(chw[None, ...], dtype=np.float32)
 
 
+def _resize_pil_square(vehicle_image: object, input_size: int, np: object) -> object | None:
+    rgb_image = vehicle_image.convert("RGB")
+    width, height = rgb_image.size
+    if width <= 0 or height <= 0:
+        return None
+    cropped = rgb_image.crop(_center_crop_square_bounds(width, height))
+    return np.asarray(cropped.resize((input_size, input_size)), dtype=np.float32)
+
+
+def _resize_array_with_cv2(array: object, input_size: int) -> object | None:
+    try:
+        import cv2
+    except ImportError:
+        return None
+
+    height, width = array.shape[:2]
+    if width <= 0 or height <= 0:
+        return None
+    if array.ndim == 2:
+        rgb = cv2.cvtColor(array, cv2.COLOR_GRAY2RGB)
+    elif array.shape[2] == 4:
+        rgb = cv2.cvtColor(array, cv2.COLOR_BGRA2RGB)
+    else:
+        rgb = cv2.cvtColor(array, cv2.COLOR_BGR2RGB)
+    left, top, right, bottom = _center_crop_square_bounds(width, height)
+    cropped = rgb[top:bottom, left:right]
+    return cv2.resize(cropped, (input_size, input_size), interpolation=cv2.INTER_LINEAR)
+
+
+def _resize_array_with_pil(array: object, input_size: int, np: object) -> object | None:
+    try:
+        from PIL import Image
+    except ImportError:
+        logger.warning("Neither cv2 nor Pillow is available for vehicle crop resizing.")
+        return None
+
+    height, width = array.shape[:2]
+    if width <= 0 or height <= 0:
+        return None
+    rgb_source = array[:, :, 2::-1] if array.ndim == 3 and array.shape[2] >= 3 else array
+    left, top, right, bottom = _center_crop_square_bounds(width, height)
+    cropped = rgb_source[top:bottom, left:right]
+    pil_img = Image.fromarray(cropped.astype(np.uint8)).convert("RGB")
+    return np.asarray(pil_img.resize((input_size, input_size)), dtype=np.float32)
+
+
 def _to_resized_rgb_array(vehicle_image: object, input_size: int, np: object) -> object | None:
-    if hasattr(vehicle_image, "convert") and hasattr(vehicle_image, "resize"):
-        resized = vehicle_image.convert("RGB").resize((input_size, input_size))
-        return np.asarray(resized, dtype=np.float32)
+    if (
+        hasattr(vehicle_image, "convert")
+        and hasattr(vehicle_image, "crop")
+        and hasattr(vehicle_image, "resize")
+    ):
+        return _resize_pil_square(vehicle_image, input_size, np)
 
     array = np.asarray(vehicle_image)
     if array.size == 0 or array.ndim < 2:
         return None
 
-    try:
-        import cv2
-
-        if array.ndim == 2:
-            rgb = cv2.cvtColor(array, cv2.COLOR_GRAY2RGB)
-        elif array.shape[2] == 4:
-            rgb = cv2.cvtColor(array, cv2.COLOR_BGRA2RGB)
-        else:
-            rgb = cv2.cvtColor(array, cv2.COLOR_BGR2RGB)
-        return cv2.resize(rgb, (input_size, input_size), interpolation=cv2.INTER_LINEAR)
-    except ImportError:
-        pass
-
-    try:
-        from PIL import Image
-
-        if array.ndim == 3 and array.shape[2] >= 3:
-            rgb_source = array[:, :, 2::-1]
-        else:
-            rgb_source = array
-        pil_img = Image.fromarray(rgb_source.astype(np.uint8)).convert("RGB")
-        return np.asarray(pil_img.resize((input_size, input_size)), dtype=np.float32)
-    except ImportError:
-        logger.warning("Neither cv2 nor Pillow is available for vehicle crop resizing.")
-        return None
+    resized = _resize_array_with_cv2(array, input_size)
+    if resized is not None:
+        return resized
+    return _resize_array_with_pil(array, input_size, np)
 
 
 def _extract_scores(outputs: object) -> Sequence[float] | None:
@@ -198,6 +233,29 @@ def _extract_scores(outputs: object) -> Sequence[float] | None:
     return raw
 
 
+def _extract_image_dimensions(vehicle_image: object) -> tuple[int, int] | None:
+    size = getattr(vehicle_image, "size", None)
+    if isinstance(size, tuple) and len(size) == 2:
+        return int(size[0]), int(size[1])
+
+    shape = getattr(vehicle_image, "shape", None)
+    if isinstance(shape, tuple) and len(shape) >= 2:
+        return int(shape[1]), int(shape[0])
+
+    return None
+
+
+def _is_crop_large_enough(
+    vehicle_image: object, min_edge_px: int = MIN_VEHICLE_CROP_EDGE_PX
+) -> bool:
+    """Return True when the crop's shortest edge meets the minimum reliable pixel size."""
+    dims = _extract_image_dimensions(vehicle_image)
+    if dims is None:
+        return True
+    width, height = dims
+    return min(width, height) >= min_edge_px
+
+
 def _resolve_confined_path(base_dir: Path, filename: str, label: str) -> Path:
     if not isinstance(filename, str) or not filename.strip():
         raise ValueError(f"{label} must be a non-empty relative path.")
@@ -208,7 +266,7 @@ def _resolve_confined_path(base_dir: Path, filename: str, label: str) -> Path:
 
 
 class VehicleClassifier:
-    """Lazy-loaded ONNX classifier predicting vehicle make and model on CPU."""
+    """Lazy-loaded ONNX classifier predicting vehicle make and model."""
 
     def __init__(
         self,
@@ -248,12 +306,7 @@ class VehicleClassifier:
             if self._session_factory is not None:
                 self._session = self._session_factory(self._model_path)
             else:
-                import onnxruntime as ort
-
-                self._session = ort.InferenceSession(
-                    str(self._model_path),
-                    providers=["CPUExecutionProvider"],
-                )
+                self._session = create_onnx_session(self._model_path)
         except Exception as exc:
             logger.warning("Vehicle classifier ONNX load failed: %s", exc)
             self._session = None
@@ -266,7 +319,12 @@ class VehicleClassifier:
         return self._ensure_loaded()
 
     def classify(self, vehicle_image: object) -> MakeModelPrediction | None:
-        if vehicle_image is None or not self.is_loaded or self._session is None:
+        if (
+            vehicle_image is None
+            or not _is_crop_large_enough(vehicle_image)
+            or not self.is_loaded
+            or self._session is None
+        ):
             return None
 
         tensor = _preprocess_vehicle_image(vehicle_image, self._input_size)

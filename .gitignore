@@ -19,6 +19,9 @@ frontend/.vite/
 ai-worker/models/*.onnx
 ai-worker/models/*.pt
 
+
+
+colab_training/
 # LaTeX temporaires
 *.aux
 *.log

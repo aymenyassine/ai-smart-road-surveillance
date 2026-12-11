@@ -25,7 +25,12 @@ from app.ocr_engine import (
     parse_rapidocr_result,
 )
 from app.vehicle_classifier import (
+    MIN_VEHICLE_CROP_EDGE_PX,
+    PIXEL_SCALE_MAX,
     VehicleClassifier,
+    _center_crop_square_bounds,
+    _is_crop_large_enough,
+    _preprocess_vehicle_image,
     load_classifier_labels,
     select_make_model,
     softmax,
@@ -155,6 +160,147 @@ class VehicleClassifierTests(unittest.TestCase):
                 with self.subTest(labels_filename=bad_name):
                     with self.assertRaises(ValueError):
                         VehicleClassifier(models_dir=base, labels_filename=bad_name)
+
+    def test_center_crop_square_bounds_preserves_aspect_ratio(self) -> None:
+        self.assertEqual(_center_crop_square_bounds(200, 100), (50, 0, 150, 100))
+        self.assertEqual(_center_crop_square_bounds(100, 200), (0, 50, 100, 150))
+        self.assertEqual(_center_crop_square_bounds(128, 128), (0, 0, 128, 128))
+
+    def test_preprocess_vehicle_image_unit_range_and_square_center_crop(self) -> None:
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy is not installed in this environment")
+
+        # 1) Normalization strictly in [0.0, 1.0] via pixel / 255.0 (no ImageNet mean/std).
+        uniform = Image.new("RGB", (64, 64), color=(255, 128, 0))
+        tensor = _preprocess_vehicle_image(uniform, input_size=32)
+        self.assertIsNotNone(tensor)
+        self.assertEqual(tensor.shape, (1, 3, 32, 32))
+        self.assertEqual(tensor.dtype, np.float32)
+        self.assertGreaterEqual(float(tensor.min()), 0.0)
+        self.assertLessEqual(float(tensor.max()), 1.0)
+        self.assertAlmostEqual(float(tensor[0, 0, 0, 0]), 1.0, places=5)
+        self.assertAlmostEqual(float(tensor[0, 1, 0, 0]), 128.0 / PIXEL_SCALE_MAX, places=5)
+        self.assertAlmostEqual(float(tensor[0, 2, 0, 0]), 0.0, places=5)
+
+        # 2) Landscape center-crop excludes red outer margins and retains central green square.
+        landscape = Image.new("RGB", (200, 100), color=(255, 0, 0))
+        landscape.paste(Image.new("RGB", (100, 100), color=(0, 255, 0)), (50, 0))
+        land_tensor = _preprocess_vehicle_image(landscape, input_size=32)
+        self.assertIsNotNone(land_tensor)
+        self.assertAlmostEqual(float(land_tensor[0, 0].mean()), 0.0, places=4)
+        self.assertAlmostEqual(float(land_tensor[0, 1].mean()), 1.0, places=4)
+        self.assertAlmostEqual(float(land_tensor[0, 2].mean()), 0.0, places=4)
+
+        # 3) Portrait center-crop excludes red top/bottom margins and retains central blue square.
+        portrait = Image.new("RGB", (100, 200), color=(255, 0, 0))
+        portrait.paste(Image.new("RGB", (100, 100), color=(0, 0, 255)), (0, 50))
+        port_tensor = _preprocess_vehicle_image(portrait, input_size=32)
+        self.assertIsNotNone(port_tensor)
+        self.assertAlmostEqual(float(port_tensor[0, 0].mean()), 0.0, places=4)
+        self.assertAlmostEqual(float(port_tensor[0, 1].mean()), 0.0, places=4)
+        self.assertAlmostEqual(float(port_tensor[0, 2].mean()), 1.0, places=4)
+
+        # 4) BGR numpy array also uses center-crop + [0, 1] scaling.
+        bgr = np.zeros((100, 200, 3), dtype=np.uint8)
+        bgr[:, :, 2] = 255  # Red margins in BGR
+        bgr[:, 50:150, :] = (255, 0, 0)  # Blue central square in BGR -> channel 2 in RGB
+        bgr_tensor = _preprocess_vehicle_image(bgr, input_size=32)
+        self.assertIsNotNone(bgr_tensor)
+        self.assertAlmostEqual(float(bgr_tensor[0, 0].mean()), 0.0, places=4)
+        self.assertAlmostEqual(float(bgr_tensor[0, 1].mean()), 0.0, places=4)
+        self.assertAlmostEqual(float(bgr_tensor[0, 2].mean()), 1.0, places=4)
+
+    def test_vehicle_classifier_passes_unit_scaled_tensor_to_onnx_session(self) -> None:
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy is not installed in this environment")
+
+        captured: list[object] = []
+
+        class _FakeInput:
+            name = "images"
+
+        class _FakeSession:
+            def get_inputs(self) -> list[_FakeInput]:
+                return [_FakeInput()]
+
+            def run(self, _outputs: object, feeds: dict[str, object]) -> list[object]:
+                captured.append(feeds["images"])
+                return [np.array([[0.10, 0.90]], dtype=np.float32)]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            (base / "vehicle_classifier.onnx").write_bytes(b"fake-onnx")
+            (base / "vehicle_classifier_labels.json").write_text(
+                json.dumps({"0": "Dacia|Logan", "1": "Renault|Clio"}),
+                encoding="utf-8",
+            )
+            classifier = VehicleClassifier(
+                models_dir=base,
+                session_factory=lambda _path: _FakeSession(),
+            )
+            prediction = classifier.classify(Image.new("RGB", (320, 180), color=(204, 102, 51)))
+            self.assertEqual(
+                prediction,
+                MakeModelPrediction(marque_ia="Renault", modele_ia="Clio", confidence=0.9),
+            )
+            self.assertEqual(len(captured), 1)
+            tensor = captured[0]
+            self.assertEqual(tensor.shape, (1, 3, 224, 224))
+            self.assertGreaterEqual(float(tensor.min()), 0.0)
+            self.assertLessEqual(float(tensor.max()), 1.0)
+            self.assertAlmostEqual(float(tensor[0, 0, 0, 0]), 204.0 / 255.0, places=5)
+
+    def test_vehicle_classifier_skips_tiny_vehicle_crops_below_min_edge(self) -> None:
+        self.assertEqual(MIN_VEHICLE_CROP_EDGE_PX, 140)
+        self.assertFalse(_is_crop_large_enough(Image.new("RGB", (100, 85))))
+        self.assertFalse(_is_crop_large_enough(Image.new("RGB", (200, 139))))
+        self.assertTrue(_is_crop_large_enough(Image.new("RGB", (140, 140))))
+
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy is not installed in this environment")
+
+        self.assertFalse(_is_crop_large_enough(np.zeros((85, 100, 3), dtype=np.uint8)))
+        self.assertTrue(_is_crop_large_enough(np.zeros((140, 180, 3), dtype=np.uint8)))
+
+        calls: list[object] = []
+
+        class _FakeInput:
+            name = "images"
+
+        class _FakeSession:
+            def get_inputs(self) -> list[_FakeInput]:
+                return [_FakeInput()]
+
+            def run(self, _outputs: object, feeds: dict[str, object]) -> list[object]:
+                calls.append(feeds["images"])
+                return [np.array([[0.05, 0.95]], dtype=np.float32)]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            (base / "vehicle_classifier.onnx").write_bytes(b"fake-onnx")
+            (base / "vehicle_classifier_labels.json").write_text(
+                json.dumps({"0": "Dacia|Logan", "1": "AM General|Hummer"}),
+                encoding="utf-8",
+            )
+            classifier = VehicleClassifier(
+                models_dir=base,
+                session_factory=lambda _path: _FakeSession(),
+            )
+            self.assertIsNone(classifier.classify(Image.new("RGB", (100, 85))))
+            self.assertEqual(len(calls), 0)
+
+            valid = classifier.classify(Image.new("RGB", (140, 140)))
+            self.assertEqual(
+                valid,
+                MakeModelPrediction(marque_ia="AM General", modele_ia="Hummer", confidence=0.95),
+            )
+            self.assertEqual(len(calls), 1)
 
 
 class OcrEngineTests(unittest.TestCase):

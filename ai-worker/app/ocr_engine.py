@@ -6,9 +6,14 @@ import logging
 import math
 import re
 import unicodedata
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 from app.models import OcrPrediction
+from app.onnx_runtime import CUDA_PROVIDER
+
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
 
 logger = logging.getLogger(__name__)
 
@@ -135,13 +140,32 @@ class RapidOcrEngine:
 
         self._load_attempted = True
         try:
+            from onnxruntime import get_available_providers
             from rapidocr_onnxruntime import RapidOCR
 
-            self._recognizer = RapidOCR()
+            if CUDA_PROVIDER in get_available_providers():
+                try:
+                    self._recognizer = RapidOCR(
+                        det_use_cuda=True, cls_use_cuda=True, rec_use_cuda=True
+                    )
+                except Exception as exc:
+                    logger.warning("RapidOCR CUDA initialization failed; trying CPU: %s", exc)
+            if self._recognizer is None:
+                self._recognizer = RapidOCR()
         except Exception as exc:
             logger.warning("RapidOCR initialization failed: %s", exc)
             self._recognizer = None
         return self._recognizer
+
+    def recognize_regions(
+        self, crops: list[NDArray[np.uint8]]
+    ) -> tuple[list[tuple[str, float]], float]:
+        """Read pre-segmented crops with the existing recognition model."""
+        recognizer = self._get_recognizer()
+        recognize_text = getattr(recognizer, "text_rec", None)
+        if not callable(recognize_text):
+            return [], 0.0
+        return recognize_text(crops)
 
     def read_plate(self, plate_image: object) -> OcrPrediction:
         if plate_image is None:

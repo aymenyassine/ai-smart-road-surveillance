@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from .models import BoundingBox, DetectorResult, PlateDetection, VehicleDetection
+from .onnx_runtime import create_onnx_session
 
 logger = logging.getLogger(__name__)
 
@@ -335,12 +336,10 @@ class YoloOnnxDetector:
                 logger.warning("Failed to create custom ONNX session for %s: %s", model_path.name, exc)
                 return None
         try:
-            import onnxruntime as ort
+            return create_onnx_session(model_path)
         except ImportError:
             logger.info("onnxruntime is not installed; skipping ONNX model %s.", model_path.name)
             return None
-        try:
-            return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
         except Exception as exc:
             logger.warning("Failed to load ONNX model %s: %s", model_path.name, exc)
             return None
@@ -406,7 +405,7 @@ class YoloOnnxDetector:
         )
         if not hits:
             return None
-        class_id, confidence, bbox = hits[0]
+        class_id, confidence, bbox = max(hits, key=lambda item: (item[2].area, item[1]))
         return VehicleDetection(
             categorie_ia=COCO_VEHICLE_CLASSES[class_id],
             confidence=float(confidence),

@@ -14,6 +14,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from app.arabic_letter_classifier import (
+    ArabicLetterClassifier,
+    resolve_confined_model_path,
+)
 from app.backend_client import (
     AuthenticationError,
     BackendClientConfig,
@@ -29,10 +33,12 @@ from app.minio_storage import (
     CaptureStoragePort,
     MinioCaptureStorage,
 )
+from app.moroccan_ocr import MoroccanPlateOcr
 from app.ocr_engine import RapidOcrEngine
 from app.pipeline import (
     BackendNotConfiguredError,
     InferencePipeline,
+    MAARIF_CAMERA_ID,
     InvalidJpegError,
     PipelineExecutionResult,
     resolve_captured_at,
@@ -70,6 +76,7 @@ class HealthResponse(BaseModel):
     vehicle_model_loaded: bool
     plate_model_loaded: bool
     classifier_model_loaded: bool
+    arabic_letter_model_loaded: bool = False
     mqtt_bridge_enabled: bool = False
     ingestion_worker_enabled: bool = False
 
@@ -144,6 +151,28 @@ def _build_optional_backend_client(
     return BackendDetectionClient(config)
 
 
+def _build_moroccan_ocr_engine(
+    app_settings: Settings, ocr_engine: RapidOcrEngine
+) -> MoroccanPlateOcr | None:
+    letter_classifier = ArabicLetterClassifier(
+        models_dir=app_settings.models_path,
+        model_filename=app_settings.arabic_letter_model_filename,
+        labels_filename=app_settings.arabic_letter_labels_filename,
+        conf_threshold=app_settings.arabic_letter_confidence_threshold,
+    )
+    arabic_model = resolve_confined_model_path(
+        app_settings.models_path, app_settings.arabic_fallback_model_filename
+    )
+    fallback_model = arabic_model if arabic_model is not None and arabic_model.is_file() else None
+    if not letter_classifier.is_loaded and fallback_model is None:
+        return None
+    return MoroccanPlateOcr(
+        arabic_model_path=fallback_model,
+        recognize_digits=ocr_engine.recognize_regions,
+        letter_classifier=letter_classifier if letter_classifier.is_loaded else None,
+    )
+
+
 def _build_default_pipeline(app_settings: Settings) -> InferencePipeline:
     detector = YoloOnnxDetector(
         models_dir=app_settings.models_path,
@@ -152,7 +181,6 @@ def _build_default_pipeline(app_settings: Settings) -> InferencePipeline:
         vehicle_conf_threshold=app_settings.vehicle_confidence_threshold,
         plate_conf_threshold=app_settings.plate_confidence_threshold,
     )
-    color_estimator = ColorEstimator()
     vehicle_classifier = VehicleClassifier(
         models_dir=app_settings.models_path,
         model_filename=app_settings.classifier_model_filename,
@@ -160,13 +188,13 @@ def _build_default_pipeline(app_settings: Settings) -> InferencePipeline:
         conf_threshold=app_settings.classifier_confidence_threshold,
     )
     ocr_engine = RapidOcrEngine()
-    backend_client = _build_optional_backend_client(app_settings)
     return InferencePipeline(
         detector=detector,
-        color_estimator=color_estimator,
+        color_estimator=ColorEstimator(),
         vehicle_classifier=vehicle_classifier,
         ocr_engine=ocr_engine,
-        backend_client=backend_client,
+        moroccan_ocr_engine=_build_moroccan_ocr_engine(app_settings, ocr_engine),
+        backend_client=_build_optional_backend_client(app_settings),
         max_upload_bytes=app_settings.max_upload_bytes,
         max_image_pixels=app_settings.max_image_pixels,
     )
@@ -376,6 +404,7 @@ def create_app(
             vehicle_model_loaded=status["vehicle_model_loaded"],
             plate_model_loaded=status["plate_model_loaded"],
             classifier_model_loaded=status["classifier_model_loaded"],
+            arabic_letter_model_loaded=status.get("arabic_letter_model_loaded", False),
             mqtt_bridge_enabled=mqtt_bridge_enabled,
             ingestion_worker_enabled=ingestion_worker_enabled,
         )
@@ -384,7 +413,7 @@ def create_app(
     async def analyze_capture(
         request: Request,
         file: UploadFile = File(...),
-        camera_id: str = Form("maarif-pilot"),
+        camera_id: str = Form(MAARIF_CAMERA_ID),
         event_id: str | None = Form(None),
         captured_at: str | None = Form(None),
         send_to_backend: bool = Form(True),

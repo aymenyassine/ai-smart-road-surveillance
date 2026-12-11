@@ -11,7 +11,27 @@ cp .env.example .env
 
 ## 1. Démarrer l'infrastructure Docker (PostgreSQL 18, MinIO, Mosquitto, Redis, Worker IA)
 
-Depuis la racine `PFA/` :
+Depuis la racine `PFA/`, lance le démarrage automatique :
+
+```bash
+./start-smartroad.sh
+```
+
+Le script utilise CUDA si le pilote NVIDIA et le NVIDIA Container Toolkit permettent à Docker d’accéder au GPU. Sinon, il lance la configuration CPU. Si CUDA est disponible dans le conteneur mais échoue à l’initialisation, le worker charge les modèles sur CPU.
+
+Pour vérifier le fournisseur choisi pour les modèles installés, charge-les depuis le worker :
+
+```bash
+docker compose exec -T ai-worker python - <<'PYTHON'
+from pathlib import Path
+from app.onnx_runtime import create_onnx_session
+
+for model in sorted(Path("/app/models").glob("*.onnx")):
+    print(model.name, create_onnx_session(model).get_providers()[0])
+PYTHON
+```
+
+Pour lancer directement la configuration CPU :
 
 ```bash
 docker compose up -d --build
@@ -23,6 +43,25 @@ Services disponibles :
 - **Eclipse Mosquitto (MQTT)** : `localhost:1883`
 - **Redis Streams** : `localhost:6379`
 - **Worker IA (FastAPI + ONNX Runtime)** : `http://localhost:8001/health` (flux live MJPEG : `GET /api/v1/stream/{camera_id}`)
+
+### OCR des plaques marocaines du Maârif
+
+Le worker utilise RapidOCR pour les chiffres et le modèle arabe PP-OCRv5 mobile pour la lettre centrale de la caméra `maarif-pilot`. Installe une fois le modèle officiel [RapidAI](https://github.com/RapidAI/RapidOCR/blob/v3.10.0/python/rapidocr/default_models.yaml) depuis la racine du projet :
+
+```bash
+model_tmp=$(mktemp)
+curl -fL --max-time 120 \
+  https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile.onnx \
+  -o "$model_tmp" &&
+printf '%s  %s\n' c1192e632d0baa9146ae5b756a0e635e3dc63c1733737ebfd1629e87144e9295 "$model_tmp" |
+  sha256sum -c - &&
+install -m 0644 "$model_tmp" ai-worker/models/arabic_PP-OCRv5_rec_mobile.onnx
+rm -f "$model_tmp"
+```
+
+Lance ensuite `./start-smartroad.sh ai-worker`. Les traitements s’exécutent localement. Une plaque partielle ou ambiguë est enregistrée sans matricule exploitable.
+
+Poids PaddleOCR, conversion ONNX RapidOCR. [Licence Apache-2.0 et attribution du modèle](https://github.com/RapidAI/RapidOCR/blob/main/python/MODEL_LICENSES.md).
 
 ## 2. Démarrer le Backend Spring Boot 3.5 (Java 21)
 
