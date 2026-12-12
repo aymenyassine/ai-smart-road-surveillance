@@ -4,7 +4,7 @@
 
 [sub_resource type="StandardMaterial3D" id="White"]
 shading_mode = 0
-albedo_color = Color(0.94, 0.94, 0.92, 1)
+albedo_color = Color(0.97, 0.97, 0.96, 1)
 
 [sub_resource type="BoxMesh" id="Plate"]
 material = SubResource("White")
@@ -20,7 +20,7 @@ size = Vector3(0.574, 0.164, 0.02)
 
 [sub_resource type="BoxMesh" id="Divider"]
 material = SubResource("Black")
-size = Vector3(0.006, 0.125, 0.002)
+size = Vector3(0.005, 0.125, 0.002)
 
 [sub_resource type="SystemFont" id="PlateFont"]
 font_names = PackedStringArray("DejaVu Sans", "Noto Sans Arabic", "Arial")
