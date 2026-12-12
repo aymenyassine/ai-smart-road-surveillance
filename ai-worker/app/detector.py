@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+from threading import Lock
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -317,6 +318,7 @@ class YoloOnnxDetector:
         self._plate_session: object | None = None
         self._vehicle_load_attempted = False
         self._plate_load_attempted = False
+        self._load_lock = Lock()
 
     @property
     def vehicle_model_loaded(self) -> bool:
@@ -345,15 +347,17 @@ class YoloOnnxDetector:
             return None
 
     def _get_vehicle_session(self) -> object | None:
-        if not self._vehicle_load_attempted:
-            self._vehicle_load_attempted = True
-            self._vehicle_session = self._load_session(self._vehicle_model_path)
+        with self._load_lock:
+            if not self._vehicle_load_attempted:
+                self._vehicle_session = self._load_session(self._vehicle_model_path)
+                self._vehicle_load_attempted = True
         return self._vehicle_session
 
     def _get_plate_session(self) -> object | None:
-        if not self._plate_load_attempted:
-            self._plate_load_attempted = True
-            self._plate_session = self._load_session(self._plate_model_path)
+        with self._load_lock:
+            if not self._plate_load_attempted:
+                self._plate_session = self._load_session(self._plate_model_path)
+                self._plate_load_attempted = True
         return self._plate_session
 
     def _run_yolo_session(

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import logging
@@ -34,6 +35,7 @@ DEFAULT_MAX_DELIVERY_ATTEMPTS = 5
 DEFAULT_BATCH_SIZE = 10
 DEFAULT_BLOCK_MS = 1000
 DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+DEFAULT_PARALLELISM = 4
 
 _DEFAULT_SOCKET_TIMEOUT_SECONDS = 5.0
 _BLOCK_TIMEOUT_MARGIN_SECONDS = 3.0
@@ -92,6 +94,7 @@ class RedisStreamConsumerPort(Protocol):
         *,
         min_idle_ms: int,
         count: int,
+        exclude_entry_ids: Collection[str] = (),
     ) -> list[StreamEntry]:
         ...
 
@@ -259,22 +262,33 @@ class RedisStreamConsumer:
         *,
         min_idle_ms: int,
         count: int,
+        exclude_entry_ids: Collection[str] = (),
     ) -> list[StreamEntry]:
         client = self._get_client()
-        raw_response = client.xautoclaim(
-            stream_key,
-            group_name,
-            consumer_name,
-            min_idle_time=min_idle_ms,
-            start_id="0-0",
-            count=count,
-        )
-        if not raw_response or len(raw_response) < 2:
-            return []
+        if exclude_entry_ids:
+            # XAUTOCLAIM increments delivery counts even for entries discarded locally.
+            pending = client.xpending_range(
+                stream_key, group_name, "-", "+", count + len(exclude_entry_ids),
+                idle=min_idle_ms,
+            )
+            claim_ids = [
+                message_id
+                for pending_entry in pending
+                if (message_id := _decode_str(pending_entry["message_id"])) not in exclude_entry_ids
+            ][:count]
+            if not claim_ids:
+                return []
+            raw_messages = client.xclaim(
+                stream_key, group_name, consumer_name, min_idle_ms, claim_ids
+            )
+        else:
+            response = client.xautoclaim(
+                stream_key, group_name, consumer_name, min_idle_ms, start_id="0-0", count=count
+            )
+            raw_messages = response[1] if response and len(response) >= 2 else []
 
-        raw_messages = raw_response[1] or []
         entries: list[StreamEntry] = []
-        for item in raw_messages:
+        for item in raw_messages or []:
             if not isinstance(item, (tuple, list)) or len(item) < 2:
                 continue
             raw_entry_id, raw_fields = item[0], item[1]
@@ -367,6 +381,7 @@ class IngestionWorker:
         block_ms: int = DEFAULT_BLOCK_MS,
         dlq_stream_key: str | None = None,
         inference_lock: threading.Lock | None = None,
+        parallelism: int = DEFAULT_PARALLELISM,
     ) -> None:
         if not isinstance(group_name, str) or not group_name.strip():
             raise ValueError("group_name must be a non-empty string.")
@@ -390,6 +405,7 @@ class IngestionWorker:
         )
         self._batch_size = _validate_positive_int(batch_size, "batch_size", minimum=1)
         self._block_ms = _validate_positive_int(block_ms, "block_ms", minimum=0)
+        self._parallelism = _validate_positive_int(parallelism, "parallelism")
         resolved_dlq = (
             f"{self._stream_key}:dlq" if dlq_stream_key is None else dlq_stream_key
         )
@@ -524,16 +540,15 @@ class IngestionWorker:
         return self._process_entry_outcome(entry) == _OUTCOME_ACKED
 
     def _apply_batch(self, entries: list[StreamEntry], stats: WorkerBatchStats) -> None:
-        for entry in entries:
-            stats.processed += 1
-            outcome = self._process_entry_outcome(entry)
-            if outcome == _OUTCOME_ACKED:
-                stats.acked += 1
-            elif outcome == _OUTCOME_DEAD_LETTERED:
-                stats.dead_lettered += 1
-                stats.failed += 1
-            else:
-                stats.failed += 1
+        with ThreadPoolExecutor(max_workers=self._parallelism) as executor:
+            for outcome in executor.map(self._process_entry_outcome, entries):
+                stats.processed += 1
+                if outcome == _OUTCOME_ACKED:
+                    stats.acked += 1
+                else:
+                    stats.failed += 1
+                    if outcome == _OUTCOME_DEAD_LETTERED:
+                        stats.dead_lettered += 1
 
     def run_once(self, include_reclaim: bool = True) -> WorkerBatchStats:
         """Run one reclaim (optional) and one read cycle, returning batch statistics."""
@@ -561,16 +576,66 @@ class IngestionWorker:
 
     def run_forever(self, stop_event: threading.Event) -> None:
         """Continuously consume Redis Streams entries until stop_event is set."""
+        in_flight: dict[str, Future[str]] = {}
         group_ready = False
-        while not stop_event.is_set():
+        with ThreadPoolExecutor(max_workers=self._parallelism) as executor:
+            while not stop_event.is_set():
+                try:
+                    if not group_ready:
+                        self.ensure_ready()
+                        group_ready = True
+                    self._poll_into(executor, in_flight)
+                except Exception as exc:
+                    logger.error("Ingestion worker loop error: %s", exc)
+                    stop_event.wait(_ERROR_LOOP_SLEEP_SECONDS)
+
+    def _poll_into(
+        self,
+        executor: ThreadPoolExecutor,
+        in_flight: dict[str, Future[str]],
+    ) -> None:
+        for entry_id, future in tuple(in_flight.items()):
+            if not future.done():
+                continue
+            del in_flight[entry_id]
             try:
-                if not group_ready:
-                    self.ensure_ready()
-                    group_ready = True
-                self.run_once(include_reclaim=True)
-            except Exception as exc:
-                logger.error("Ingestion worker loop error: %s", exc)
-                stop_event.wait(_ERROR_LOOP_SLEEP_SECONDS)
+                future.result()
+            except Exception:
+                logger.exception("Could not finalize stream entry '%s'.", entry_id)
+
+        free_slots = min(self._batch_size, self._parallelism - len(in_flight))
+        if free_slots == 0:
+            wait(
+                in_flight.values(),
+                timeout=_ERROR_LOOP_SLEEP_SECONDS,
+                return_when=FIRST_COMPLETED,
+            )
+            return
+
+        reclaimed = self._consumer.autoclaim_stale(
+            self._stream_key,
+            self._group_name,
+            self._consumer_name,
+            min_idle_ms=self._claim_min_idle_ms,
+            count=free_slots,
+            exclude_entry_ids=in_flight.keys(),
+        )
+        for entry in reclaimed:
+            if entry.entry_id not in in_flight:
+                in_flight[entry.entry_id] = executor.submit(self._process_entry_outcome, entry)
+
+        free_slots = min(self._batch_size, self._parallelism - len(in_flight))
+        if free_slots:
+            entries = self._consumer.read_new(
+                self._stream_key,
+                self._group_name,
+                self._consumer_name,
+                count=free_slots,
+                block_ms=self._block_ms or DEFAULT_BLOCK_MS,
+            )
+            for entry in entries:
+                if entry.entry_id not in in_flight:
+                    in_flight[entry.entry_id] = executor.submit(self._process_entry_outcome, entry)
 
     def start(self) -> None:
         """Start the ingestion worker in a background daemon thread (idempotent)."""

@@ -6,6 +6,7 @@ import json
 import logging
 import math
 from pathlib import Path
+from threading import Lock
 from typing import Callable, Mapping, Sequence
 
 from app.models import MakeModelPrediction
@@ -291,6 +292,7 @@ class VehicleClassifier:
         self._labels: dict[int, tuple[str, str]] = load_classifier_labels(self._labels_path)
         self._session: object | None = None
         self._load_attempted = False
+        self._load_lock = Lock()
 
     def _ensure_loaded(self) -> bool:
         if self._session is not None:
@@ -316,7 +318,8 @@ class VehicleClassifier:
 
     @property
     def is_loaded(self) -> bool:
-        return self._ensure_loaded()
+        with self._load_lock:
+            return self._ensure_loaded()
 
     def classify(self, vehicle_image: object) -> MakeModelPrediction | None:
         if (

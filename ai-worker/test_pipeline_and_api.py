@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import unittest
+from unittest import mock
 
 from PIL import Image
 
@@ -265,6 +266,41 @@ class PipelineHelpersAndOrchestrationTests(unittest.TestCase):
                 event_id="evt-local",
                 send_to_backend=True,
             )
+
+    def test_pipeline_retries_empty_ocr_once_and_sends_only_the_final_detection(self) -> None:
+        no_plate = OcrPrediction(matricule_lu=None, confidence=None)
+        recovered = OcrPrediction(matricule_lu="48021|ب|6", confidence=0.95)
+        for retry_result in (recovered, no_plate):
+            with self.subTest(retry_result=retry_result):
+                backend_client = _FakeBackendClient()
+                ocr = mock.Mock(spec=_FakeOcrEngine)
+                ocr.read_plate.side_effect = [no_plate, retry_result]
+                pipeline = InferencePipeline(
+                    detector=_FakeDetector(),
+                    color_estimator=_FakeColorEstimator(),
+                    vehicle_classifier=_FakeVehicleClassifier(),
+                    ocr_engine=ocr,
+                    moroccan_ocr_engine=ocr,
+                    backend_client=backend_client,
+                )
+                result = pipeline.analyze_jpeg(
+                    jpeg_bytes=_make_jpeg_bytes(),
+                    camera_id="maarif-pilot",
+                    image_s3_key="captures/maarif-pilot/evt-ocr-retry.jpg",
+                    event_id="evt-ocr-retry",
+                    send_to_backend=True,
+                )
+                self.assertEqual(result.analysis.matricule_lu, retry_result.matricule_lu)
+                self.assertEqual(ocr.read_plate.call_count, 2)
+                first_crop, second_crop = (
+                    call.args[0] for call in ocr.read_plate.call_args_list
+                )
+                self.assertNotEqual(first_crop.size, second_crop.size)
+                self.assertEqual(len(backend_client.payloads), 1)
+                self.assertEqual(backend_client.payloads[0].event_id, "evt-ocr-retry")
+                self.assertEqual(
+                    backend_client.payloads[0].matricule_lu, retry_result.matricule_lu
+                )
 
 
 @unittest.skipUnless(HAS_FASTAPI, "fastapi non installé sur l'hôte")

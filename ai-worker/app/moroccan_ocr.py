@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from threading import local
 from typing import Protocol, Sequence
 import unicodedata
 
@@ -278,24 +279,26 @@ class MoroccanPlateOcr:
         self._arabic_model_path = arabic_model_path
         self._recognize_digits = recognize_digits
         self._letter_classifier = letter_classifier
-        self._recognize_arabic: CropRecognizer | None = None
-        self._arabic_load_attempted = False
+        self._thread_state = local()
 
     @property
     def dedicated_letter_classifier_loaded(self) -> bool:
         return bool(self._letter_classifier is not None and self._letter_classifier.is_loaded)
 
     def _get_arabic_recognizer(self) -> CropRecognizer | None:
-        if not self._arabic_load_attempted:
-            self._arabic_load_attempted = True
-            if self._arabic_model_path is None or not self._arabic_model_path.is_file():
-                logger.warning("Fallback Arabic OCR model is missing.")
-                return None
-            try:
-                self._recognize_arabic = _build_arabic_recognizer(self._arabic_model_path)
-            except Exception as exc:
-                logger.warning("Arabic OCR initialization failed: %s", exc)
-        return self._recognize_arabic
+        if not hasattr(self._thread_state, "recognizer"):
+            self._thread_state.recognizer = self._load_arabic_recognizer()
+        return self._thread_state.recognizer
+
+    def _load_arabic_recognizer(self) -> CropRecognizer | None:
+        if self._arabic_model_path is None or not self._arabic_model_path.is_file():
+            logger.warning("Fallback Arabic OCR model is missing.")
+            return None
+        try:
+            return _build_arabic_recognizer(self._arabic_model_path)
+        except Exception as exc:
+            logger.warning("Arabic OCR initialization failed: %s", exc)
+            return None
 
     def _classify_letter(
         self, plate: Image.Image, letter_crop: Image.Image
