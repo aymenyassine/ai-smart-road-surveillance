@@ -3,6 +3,9 @@ extends Node3D
 const VEHICLE_SCENE := preload("res://scenes/vehicles/npc_car.tscn")
 const STATION_SCENE := preload("res://scenes/iot/station.tscn")
 const MODEL_LENGTH := 3.86
+const CAPTURE_DISTANCE := 4.5
+const CAMERA_POSITION := Vector3(0.0, 1.4, 4.6)
+const CAMERA_AIM := Vector3(0.0, 0.85, 0.0)
 
 @export var service_url := "http://127.0.0.1:8090"
 @export var camera_lane := ""
@@ -157,11 +160,12 @@ func _place_camera(shape: PackedVector2Array) -> void:
 			var direction := lane_segment.normalized()
 			var station := STATION_SCENE.instantiate() as Node3D
 			station.set("station_id", "maarif-pilot")
+			station.set("capture_distance", CAPTURE_DISTANCE)
 			station.position = start + direction * distance
 			station.rotation.y = atan2(direction.x, direction.z)
 			var mount := station.get_node("Mount") as Marker3D
-			mount.position = Vector3(1.10, 1.75, 4.6)
-			mount.basis = Basis.looking_at(Vector3(0.0, 0.55, 0.0) - mount.position)
+			mount.position = CAMERA_POSITION
+			mount.basis = Basis.looking_at(CAMERA_AIM - CAMERA_POSITION)
 			# The station's _ready copies the mount's global transform into its capture viewport.
 			add_child(station)
 			var camera_offset := Vector3(15.0, 26.0, 22.0)

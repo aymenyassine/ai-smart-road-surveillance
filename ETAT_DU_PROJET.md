@@ -10,6 +10,10 @@ Quand l’OCR renvoie une lecture vide et qu’une zone de plaque est disponible
 
 La vérification dans l’environnement Docker du worker a exécuté 141 tests, dont 140 réussis et un ignoré. Un test de concurrence vérifie qu’un troisième passage peut être traité pendant que deux autres attendent. Le worker a aussi lu correctement les cinq JPEG fictifs Godot lors d’analyses parallèles. Le déploiement et le rejeu de cette branche en circulation dans Maârif restent à vérifier.
 
+À Maârif, la caméra de capture est centrée sur la voie à 1,40 m du sol. Le capteur repère l’arrivée du véhicule et le franchissement du seuil de 4,50 m de profondeur optique par sa plaque avant déclenche un JPEG. La profondeur visible dans l’image dépend du pas de simulation et du moment du rendu.
+
+Le test graphique du capteur a produit un JPEG unique à 4,475 m pour chacun des quatre passages contrôlés d’une compacte et d’un utilitaire. Un essai isolé avec SUMO en circulation a fourni cinq JPEG `maarif-pilot` et le worker a lu les cinq matricules exactement. Cet essai n’a pas écrit dans l’historique applicatif.
+
 ## 1. Objectif du PFA
 
 AI Smart Road Surveillance est un prototype académique de surveillance routière. Le projet simule le passage de véhicules équipés de plaques fictives devant des caméras virtuelles. L’IA doit détecter le véhicule et sa plaque sur l’image, lire le matricule par OCR et transmettre le résultat au backend. Le backend rapproche cette lecture des signalements actifs. Une alerte éventuelle est soumise à un opérateur, qui consulte les images et décide de la confirmer ou de la rejeter.
