@@ -14,6 +14,8 @@ La vérification dans l’environnement Docker du worker a exécuté 141 tests, 
 
 Le test graphique du capteur a produit un JPEG unique à 4,475 m pour chacun des quatre passages contrôlés d’une compacte et d’un utilitaire. Un essai isolé avec SUMO en circulation a fourni cinq JPEG `maarif-pilot` et le worker a lu les cinq matricules exactement. Cet essai n’a pas écrit dans l’historique applicatif.
 
+Les vitres et les pneus du Sprinter ont reçu des matériaux plus sombres pour rendre sa silhouette lisible sur les captures.
+
 ## 1. Objectif du PFA
 
 AI Smart Road Surveillance est un prototype académique de surveillance routière. Le projet simule le passage de véhicules équipés de plaques fictives devant des caméras virtuelles. L’IA doit détecter le véhicule et sa plaque sur l’image, lire le matricule par OCR et transmettre le résultat au backend. Le backend rapproche cette lecture des signalements actifs. Une alerte éventuelle est soumise à un opérateur, qui consulte les images et décide de la confirmer ou de la rejeter.

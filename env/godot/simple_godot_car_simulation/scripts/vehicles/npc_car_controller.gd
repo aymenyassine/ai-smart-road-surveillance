@@ -7,6 +7,8 @@ const MIN_PLATE_HEIGHT := 0.35
 const MAX_PLATE_HEIGHT := 0.65
 const MAX_GLB_METALLIC := 0.25
 const MIN_GLB_ROUGHNESS := 0.35
+const SPRINTER_GLASS_COLOR := Color("18212b")
+const SPRINTER_TIRE_COLOR := Color("191919")
 const AUTO_ROTATE_ASPECT_RATIO := 1.1
 const MIN_EXTENT := 0.001
 const FLAT_PLANE_THICKNESS_RATIO := 0.002
@@ -56,6 +58,15 @@ const SUMO_VARIANTS := {
 		"plate_y_ratio": 0.28,
 		"plate_z_extra": 0.05,
 		"albedo_scale": 0.72,
+		"surface_colors": {
+			# The GLB's generically named materials belong to the cab window meshes.
+			"Material.001": SPRINTER_GLASS_COLOR,
+			"Material.002": SPRINTER_GLASS_COLOR,
+			"Material.003": SPRINTER_GLASS_COLOR,
+			"Material.004": SPRINTER_GLASS_COLOR,
+			"Translucent_Glass_Gray_1": SPRINTER_GLASS_COLOR,
+			"Color_B02": SPRINTER_TIRE_COLOR,
+		},
 	},
 	"break": {
 		"size": Vector3(1.83, 1.51, 4.72),
@@ -126,7 +137,9 @@ func _try_apply_glb_model(vtype: String, variant: Dictionary) -> Vector3:
 		model.queue_free()
 		return Vector3.ZERO
 
-	_clamp_standard_materials(model, float(variant.get("albedo_scale", 1.0)))
+	_clamp_standard_materials(
+		model, float(variant.get("albedo_scale", 1.0)), variant.get("surface_colors", {})
+	)
 	($VisualRoot/BodyMesh as MeshInstance3D).visible = false
 	return scaled_size
 
@@ -394,20 +407,22 @@ static func _detach_node(node: Node) -> void:
 		parent.remove_child(node)
 	node.queue_free()
 
-static func _clamp_standard_materials(node: Node, albedo_scale: float = 1.0) -> void:
+static func _clamp_standard_materials(node: Node, albedo_scale: float, surface_colors: Dictionary) -> void:
 	if node is MeshInstance3D:
-		_clamp_mesh_materials(node as MeshInstance3D, albedo_scale)
+		_clamp_mesh_materials(node as MeshInstance3D, albedo_scale, surface_colors)
 	for child in node.get_children():
-		_clamp_standard_materials(child, albedo_scale)
+		_clamp_standard_materials(child, albedo_scale, surface_colors)
 
-static func _clamp_mesh_materials(mesh_instance: MeshInstance3D, albedo_scale: float) -> void:
+static func _clamp_mesh_materials(
+	mesh_instance: MeshInstance3D, albedo_scale: float, surface_colors: Dictionary
+) -> void:
 	if mesh_instance.mesh == null:
 		return
 	for surface_idx in mesh_instance.mesh.get_surface_count():
-		_clamp_surface_material(mesh_instance, surface_idx, albedo_scale)
+		_clamp_surface_material(mesh_instance, surface_idx, albedo_scale, surface_colors)
 
 static func _clamp_surface_material(
-	mesh_instance: MeshInstance3D, surface_idx: int, albedo_scale: float
+	mesh_instance: MeshInstance3D, surface_idx: int, albedo_scale: float, surface_colors: Dictionary
 ) -> void:
 	var material := mesh_instance.get_surface_override_material(surface_idx)
 	if material == null:
@@ -415,14 +430,17 @@ static func _clamp_surface_material(
 	if not material is StandardMaterial3D:
 		return
 	var std_mat := material as StandardMaterial3D
+	var has_surface_color := surface_colors.has(std_mat.resource_name)
 	var needs_albedo := albedo_scale < 0.999
 	var needs_pbr := std_mat.metallic > MAX_GLB_METALLIC or std_mat.roughness < MIN_GLB_ROUGHNESS
-	if not needs_albedo and not needs_pbr:
+	if not has_surface_color and not needs_albedo and not needs_pbr:
 		return
 	var adjusted := std_mat.duplicate() as StandardMaterial3D
 	adjusted.metallic = minf(adjusted.metallic, MAX_GLB_METALLIC)
 	adjusted.roughness = maxf(adjusted.roughness, MIN_GLB_ROUGHNESS)
-	if needs_albedo:
+	if has_surface_color:
+		adjusted.albedo_color = surface_colors[std_mat.resource_name]
+	elif needs_albedo:
 		var c := adjusted.albedo_color
 		adjusted.albedo_color = Color(c.r * albedo_scale, c.g * albedo_scale, c.b * albedo_scale, c.a)
 	mesh_instance.set_surface_override_material(surface_idx, adjusted)
