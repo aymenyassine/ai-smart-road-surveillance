@@ -8,7 +8,7 @@ albedo_color = Color(0.97, 0.97, 0.96, 1)
 
 [sub_resource type="BoxMesh" id="Plate"]
 material = SubResource("White")
-size = Vector3(0.56, 0.15, 0.02)
+size = Vector3(0.644, 0.1725, 0.02)
 
 [sub_resource type="StandardMaterial3D" id="Black"]
 shading_mode = 0
@@ -16,7 +16,7 @@ albedo_color = Color(0.018, 0.018, 0.018, 1)
 
 [sub_resource type="BoxMesh" id="FrameMesh"]
 material = SubResource("Black")
-size = Vector3(0.574, 0.164, 0.02)
+size = Vector3(0.6601, 0.1886, 0.02)
 
 [sub_resource type="BoxMesh" id="Divider"]
 material = SubResource("Black")
@@ -43,6 +43,7 @@ outline_size = 0
 double_sided = false
 
 [node name="MoroccanLayout" type="Node3D" parent="."]
+scale = Vector3(1.15, 1.15, 1)
 visible = false
 
 [node name="Serial" type="Label3D" parent="MoroccanLayout"]
