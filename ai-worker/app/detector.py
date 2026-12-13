@@ -417,6 +417,33 @@ class YoloOnnxDetector:
         image: object,
         vehicle_bbox: BoundingBox | None = None,
     ) -> PlateDetection | None:
+        """Use YOLO to propose a plate, then fit its printed face for OCR."""
+        from PIL import Image
+        from .plate_geometry import locate_segmented_plate
+
+        proposal = self._propose_plate(image, vehicle_bbox)
+        if not isinstance(image, Image.Image):
+            return proposal
+        search_regions = []
+        if proposal is not None:
+            b = proposal.bbox
+            dx, dy = max(4, b.width // 5), max(4, b.height // 2)
+            search_regions.append(BoundingBox(b.x1 - dx, b.y1 - dy, b.x2 + dx, b.y2 + dy))
+        search_regions.append(vehicle_bbox or BoundingBox(0, 0, *image.size))
+        for index, region in enumerate(search_regions):
+            match = locate_segmented_plate(image, region)
+            if match is not None:
+                bbox, rectified = match
+                confidence = (proposal.confidence if proposal is not None and index == 0
+                              else OPENCV_PLATE_FALLBACK_CONFIDENCE)
+                return PlateDetection(confidence, bbox, rectified)
+        return proposal
+
+    def _propose_plate(
+        self,
+        image: object,
+        vehicle_bbox: BoundingBox | None = None,
+    ) -> PlateDetection | None:
         """Detect the license plate via YOLO ONNX or fallback OpenCV contour heuristic."""
         if image is None:
             return None
@@ -444,7 +471,10 @@ class YoloOnnxDetector:
             conf_threshold=self._plate_conf_threshold,
         )
         if not hits:
-            return None
+            # The ONNX plate model is trained on real plates and can miss
+            # synthetic/Godot plates. Try the local bright-contour fallback
+            # before giving up, even when the ONNX model itself is available.
+            return self._detect_plate_opencv(image, vehicle_bbox)
         _, confidence, local_bbox = hits[0]
         full_bbox = _translate_bbox(
             local_bbox,

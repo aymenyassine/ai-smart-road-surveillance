@@ -31,8 +31,8 @@ monitorable = false
 shape = SubResource("Loop")
 
 [node name="Mount" type="Marker3D" parent="."]
-position = Vector3(2.9, 2.3, 7)
-rotation = Vector3(-0.16, 0.39, 0)
+position = Vector3(0, 1.45, 3.8)
+rotation = Vector3(-0.08, 0, 0)
 
 [node name="Housing" type="MeshInstance3D" parent="Mount"]
 position = Vector3(0, 0, 0.26)
@@ -48,4 +48,4 @@ render_target_update_mode = 0
 
 [node name="Camera3D" type="Camera3D" parent="CaptureView"]
 current = true
-fov = 44
+fov = 52

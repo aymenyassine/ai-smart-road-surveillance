@@ -13,6 +13,12 @@ func _ready() -> void:
 func _on_passage(target: Area3D) -> void:
 	if not target.is_in_group("iot_vehicles"):
 		return
+	# Reframe every capture on the actual vehicle that crossed the loop.
+	# This keeps the plate centered and avoids the oblique fixed-camera view.
+	var camera := $CaptureView/Camera3D as Camera3D
+	var target_position := target.global_position + Vector3.UP * 0.85
+	camera.global_position = $Mount.global_position
+	camera.look_at(target_position, Vector3.UP)
 	pending.append({
 		"id": Crypto.new().generate_random_bytes(16).hex_encode(),
 		"camera": station_id,

@@ -35,6 +35,8 @@ public class SimulationService {
     private final SimulationMapper simulationMapper;
     private final CurrentUserService currentUserService;
     private final AuditLogService auditLogService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private GodotProcessService godotProcessService;
 
     public SimulationService(
             SimulationRunRepository simulationRunRepository,
@@ -75,6 +77,7 @@ public class SimulationService {
                     );
                 });
 
+        if (godotProcessService != null) godotProcessService.start(request.scenario());
         Utilisateur user = currentUserService.resolveOrCreate(authentication);
         SimulationRun saved = simulationRunRepository.save(new SimulationRun(request.scenario(), user.getId()));
         auditLogService.record(
@@ -104,6 +107,7 @@ public class SimulationService {
     public SimulationRunResponse stop(Authentication authentication) {
         SimulationRun run = loadActiveRun("Aucune simulation active à arrêter");
         run.stop(Instant.now());
+        if (godotProcessService != null) godotProcessService.stop();
         return persistAndAudit(run, authentication, AuditAction.SIMULATION_STOPPED, "Arrêt de la simulation");
     }
 

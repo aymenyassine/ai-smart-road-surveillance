@@ -302,12 +302,10 @@ class InferencePipeline:
             couleur_ia = None
             make_model = None
 
-        plate_bbox = (
-            plate.bbox
-            if plate is not None
-            else (vehicle.bbox if vehicle is not None else None)
-        )
-        plate_crop = crop_region(image, plate_bbox)
+        if plate is not None:
+            plate_crop = plate.rectified if plate.rectified is not None else crop_region(image, plate.bbox)
+        else:
+            plate_crop = crop_region(image, vehicle.bbox if vehicle is not None else None)
         ocr_prediction = self._read_plate(
             plate_crop=plate_crop,
             has_plate=plate is not None,

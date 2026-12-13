@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Protocol, Sequence
 import unicodedata
 
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 from app.models import OcrPrediction
 from app.ocr_engine import clamp_confidence, normalize_plate
@@ -40,8 +40,8 @@ MIN_PLATE_WIDTH = 24
 MIN_PLATE_HEIGHT = 8
 MAX_SERIAL_DIGITS = 5
 MAX_REGION_DIGITS = 2
-MIN_DIGIT_CONFIDENCE = 0.70
-MIN_LETTER_CONFIDENCE = 0.60
+MIN_DIGIT_CONFIDENCE = 0.60
+MIN_LETTER_CONFIDENCE = 0.50
 MIN_LETTER_VOTES = 2
 LETTER_MAX_TOP_BORDER_PX = 3
 LETTER_MAX_BOTTOM_BORDER_PX = 2
@@ -312,9 +312,19 @@ class MoroccanPlateOcr:
         return _read_arabic_letter_from_ocr(letters)
 
     def _read_compartments(
-        self, plate: Image.Image
+        self, plate: Image.Image, *, inset: bool = False
     ) -> tuple[tuple[str, float], tuple[str, float], tuple[str, float]] | None:
-        serial_crop, letter_crop, region_crop = segment_moroccan_plate(plate)
+        if inset:
+            # Inside the printed face, exclude the frame and both divider
+            # strokes. In particular, a divider can look like a digit "1".
+            width, height = plate.size
+            serial_crop, letter_crop, region_crop = [
+                plate.crop((round(width * left), round(height * 0.09),
+                            round(width * right), round(height * 0.91)))
+                for left, right in ((0.02, 0.55), (0.60, 0.78), (0.82, 0.99))
+            ]
+        else:
+            serial_crop, letter_crop, region_crop = segment_moroccan_plate(plate)
         digits, _ = self._recognize_digits(
             [_to_crop_array(serial_crop), _to_crop_array(region_crop)]
         )
@@ -336,7 +346,19 @@ class MoroccanPlateOcr:
             return UNCERTAIN
 
         try:
-            parsed = self._read_compartments(plate_image.convert("RGB"))
+            original = plate_image.convert("RGB")
+            # Read native pixels first: sharpening thin Arabic dots can
+            # erase them or merge them with the strokes of the letter.
+            parsed = self._read_compartments(original, inset=True)
+            if parsed is None:
+                parsed = self._read_compartments(original)
+            if parsed is None:
+                scale = min(4.0, 360 / original.width, 100 / original.height)
+                size = (max(1, round(original.width * scale)), max(1, round(original.height * scale)))
+                enlarged = original.resize(size, Image.Resampling.LANCZOS)
+                enhanced = ImageEnhance.Contrast(enlarged).enhance(1.35)
+                enhanced = enhanced.filter(ImageFilter.UnsharpMask(radius=1.2, percent=140, threshold=3))
+                parsed = self._read_compartments(enhanced)
         except Exception as exc:
             logger.warning("Moroccan plate OCR inference failed: %s", exc)
             return UNCERTAIN

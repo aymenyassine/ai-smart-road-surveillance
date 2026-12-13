@@ -160,8 +160,9 @@ func _place_camera(shape: PackedVector2Array) -> void:
 			station.position = start + direction * distance
 			station.rotation.y = atan2(direction.x, direction.z)
 			var mount := station.get_node("Mount") as Marker3D
-			mount.position = Vector3(1.10, 1.75, 4.6)
-			mount.basis = Basis.looking_at(Vector3(0.0, 0.55, 0.0) - mount.position)
+			# Close, centered and frontal capture point for the license plate.
+			mount.position = Vector3(0.0, 1.45, 3.8)
+			mount.basis = Basis.looking_at(Vector3(0.0, 0.85, 0.0) - mount.position)
 			# The station's _ready copies the mount's global transform into its capture viewport.
 			add_child(station)
 			var camera_offset := Vector3(15.0, 26.0, 22.0)

@@ -212,7 +212,7 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
                       {ALERT_STATUS_LABELS[alert.statut]}
                     </span>
                   </td>
-                  <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">
+                  <td className="py-2.5 pr-3 plate">
                     {alert.matriculeLu ?? "—"}
                   </td>
                   <td className="py-2.5 pr-3">

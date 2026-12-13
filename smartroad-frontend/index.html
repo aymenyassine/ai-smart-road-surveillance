@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Smart Road Surveillance</title>
+    <style>
+      /* Splash screen affiché avant que React monte */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: #0d1218;
+        color: #edf4f7;
+        font-family: Inter, "Segoe UI", sans-serif;
+      }
+      #splash .s-mark {
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(110deg, #4a9cf4, #3bd8ad);
+        border-radius: 14px;
+        font-size: 26px;
+        font-weight: 900;
+        color: #0e2835;
+        animation: splashPulse 1.4s ease-in-out infinite;
+      }
+      #splash p {
+        margin: 0;
+        font-size: 13px;
+        color: #98a9b4;
+        letter-spacing: 0.08em;
+      }
+      #splash .s-spinner {
+        width: 28px;
+        height: 28px;
+        border: 3px solid #283642;
+        border-top-color: #42d7b2;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes splashPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.75; transform: scale(0.96); }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Splash affiché pendant le chargement initial JS + Keycloak -->
+    <div id="splash">
+      <div class="s-mark">S</div>
+      <p>AI SMART ROAD SURVEILLANCE</p>
+      <div class="s-spinner"></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

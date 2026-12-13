@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drulwg6l3y4m2"
-path="res://.godot/imported/2013_jeep_grand_cherokee_srt8_5.png-b9c5e5a94fdeedf2b40e8d2a5cc76f63.ctex"
+path.s3tc="res://.godot/imported/2013_jeep_grand_cherokee_srt8_5.png-b9c5e5a94fdeedf2b40e8d2a5cc76f63.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "620f0b67a91f7f74151bc5be745b7110"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/2013_jeep_grand_cherokee_srt8_5.png"
-dest_files=["res://.godot/imported/2013_jeep_grand_cherokee_srt8_5.png-b9c5e5a94fdeedf2b40e8d2a5cc76f63.ctex"]
+dest_files=["res://.godot/imported/2013_jeep_grand_cherokee_srt8_5.png-b9c5e5a94fdeedf2b40e8d2a5cc76f63.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -184,7 +184,7 @@ export function SignalementsPanel() {
               <tbody className="divide-y divide-slate-100">
                 {items.map((sig) => (
                   <tr key={sig.id} className="text-slate-700">
-                    <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">
+                    <td className="py-2.5 pr-3 plate">
                       {sig.matricule}
                     </td>
                     <td className="py-2.5 pr-3">
