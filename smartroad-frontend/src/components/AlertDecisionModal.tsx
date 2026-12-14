@@ -8,6 +8,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { PlateDisplay } from "./PlateDisplay";
 import {
   decideAlert,
   fetchAlertDetail,

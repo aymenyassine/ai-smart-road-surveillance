@@ -1,7 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, lazy, Suspense } from "react";
 import { AlertsLivePanel } from "../../components/AlertsLivePanel";
 import { CameraMap } from "../../components/CameraMap";
-import { UrgentAlertPopup } from "../../components/UrgentAlertPopup";
 import { AlertDecisionModal } from "../../components/AlertDecisionModal";
 import { useAlertStream } from "../../hooks/useAlertStream";
 import {
@@ -9,6 +8,10 @@ import {
   type AlertListItemResponse,
   type AlertDetailResponse,
 } from "../../types/domain";
+
+const UrgentAlertPopup = lazy(() =>
+  import("../../components/UrgentAlertPopup").then((m) => ({ default: m.UrgentAlertPopup }))
+);
 
 export function AdminSupervisionPage() {
   const [urgentAlert, setUrgentAlert] = useState<AlertListItemResponse | null>(null);
@@ -45,14 +48,16 @@ export function AdminSupervisionPage() {
       </div>
 
       {urgentAlert !== null && (
-        <UrgentAlertPopup
-          alert={urgentAlert}
-          onDismiss={() => setUrgentAlert(null)}
-          onExamine={(id) => {
-            setUrgentAlert(null);
-            setExamineAlertId(id);
-          }}
-        />
+        <Suspense fallback={null}>
+          <UrgentAlertPopup
+            alert={urgentAlert}
+            onDismiss={() => setUrgentAlert(null)}
+            onExamine={(id) => {
+              setUrgentAlert(null);
+              setExamineAlertId(id);
+            }}
+          />
+        </Suspense>
       )}
 
       {examineAlertId !== null && (
