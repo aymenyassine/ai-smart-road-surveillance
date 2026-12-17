@@ -33,7 +33,7 @@ export function AdminSupervisionPage() {
     <>
       <header className="page-heading">
         <div>
-          <span className="eyebrow">ADMINISTRATEUR · MAÂRIF</span>
+          <span className="eyebrow">ADMINISTRATEUR · SUPERVISION</span>
           <h1>Supervision et alertes</h1>
           <p>Carte des caméras et traitement des alertes reçues en temps réel.</p>
         </div>

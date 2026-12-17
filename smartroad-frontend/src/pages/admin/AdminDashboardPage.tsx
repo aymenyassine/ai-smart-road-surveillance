@@ -19,7 +19,7 @@ export function AdminDashboardPage() {
   const data = stats.data;
 
   return <>
-    <header className="page-heading"><div><span className="eyebrow">ADMINISTRATEUR · VUE GÉNÉRALE</span><h1>Tableau de bord</h1><p>État des services et activité de surveillance de Maârif.</p></div><span className="muted">Actualisation automatique · 30 s</span></header>
+    <header className="page-heading"><div><span className="eyebrow">ADMINISTRATEUR · VUE GÉNÉRALE</span><h1>Tableau de bord</h1><p>État des services et activité de surveillance.</p></div><span className="muted">Actualisation automatique · 30 s</span></header>
     <div className="metric-grid">
       <MetricCard label="Détections" value={data ? String(data.totalDetections) : "—"} detail="Total enregistré" />
       <MetricCard label="Alertes" value={data ? String(data.totalAlertes) : "—"} detail={data ? `${data.alertesByStatus.newAlerts} nouvelles · ${data.alertesByStatus.underReview} en examen` : "Statistiques en chargement"} />

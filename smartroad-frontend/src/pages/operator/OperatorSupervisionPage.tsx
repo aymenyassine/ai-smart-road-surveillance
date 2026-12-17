@@ -30,7 +30,7 @@ export function OperatorSupervisionPage() {
     <>
       <header className="page-heading">
         <div>
-          <span className="eyebrow">OPÉRATEUR · MAÂRIF</span>
+          <span className="eyebrow">OPÉRATEUR · SUPERVISION</span>
           <h1>Supervision et alertes</h1>
           <p>
             Carte des caméras actives et traitement des alertes reçues en temps

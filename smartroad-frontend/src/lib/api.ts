@@ -3,6 +3,7 @@ import { keycloak } from "../auth/keycloak";
 
 export const apiClient = axios.create({
   baseURL: "/api/v1",
+  timeout: 15_000,
 });
 
 apiClient.interceptors.request.use(async (config) => {

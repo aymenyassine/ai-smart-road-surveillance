@@ -1,0 +1,718 @@
+\documentclass[11pt,a4paper]{article}
+
+% ==============================================================================
+% ENCODAGE, POLICES & LANGUE (XeLaTeX pour support parfait Français + Arabe)
+% ==============================================================================
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}[Scale=0.95]
+\setsansfont{DejaVu Sans}[Scale=0.95]
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+
+\newcommand{\ar}[1]{{\fontspec{DejaVu Sans}#1}}
+
+% ==============================================================================
+% MISE EN PAGE & PACKAGES
+% ==============================================================================
+\usepackage[top=2.2cm, bottom=2.2cm, left=2.2cm, right=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\frenchspacing
+\renewcommand{\contentsname}{Sommaire du Discours de Soutenance}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ==============================================================================
+% PALETTE DE COULEURS (HARMONISÉE AVEC LA PRÉSENTATION & EMSI)
+% ==============================================================================
+\definecolor{emsigreen}{RGB}{0, 145, 78}
+\definecolor{emsidark}{RGB}{7, 45, 30}
+\definecolor{navy}{RGB}{15, 23, 42}
+\definecolor{slate}{RGB}{51, 65, 85}
+\definecolor{muted}{RGB}{100, 116, 139}
+\definecolor{cyanaccent}{RGB}{2, 132, 199}
+\definecolor{purpleaccent}{RGB}{109, 40, 217}
+\definecolor{amberaccent}{RGB}{180, 83, 9}
+\definecolor{burgundy}{RGB}{159, 18, 57}
+\definecolor{softbg}{RGB}{248, 250, 252}
+\definecolor{softgreen}{RGB}{236, 253, 245}
+\definecolor{softblue}{RGB}{240, 249, 255}
+\definecolor{softpurple}{RGB}{245, 243, 255}
+\definecolor{softamber}{RGB}{255, 251, 235}
+\definecolor{softrose}{RGB}{255, 241, 242}
+\definecolor{bordergray}{RGB}{203, 213, 225}
+
+% ==============================================================================
+% HYPERLIENS & EN-TÊTES / PIEDS DE PAGE
+% ==============================================================================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=emsigreen,
+    urlcolor=cyanaccent,
+    pdftitle={Discours de Soutenance PFA — AI Smart Road Surveillance},
+    pdfauthor={Ayman Yassine, Islam Chaachaa}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\textcolor{muted}{AI Smart Road Surveillance — Script de Soutenance PFA}}
+\fancyhead[R]{\small\sffamily\textcolor{emsigreen}{\textbf{EMSI Casablanca Centre}}}
+\fancyfoot[L]{\footnotesize\sffamily\textcolor{muted}{Ayman Yassine \& Islam Chaachaa · 5\textsuperscript{e} Année DDSI (2026--2027)}}
+\fancyfoot[R]{\footnotesize\sffamily\textcolor{navy}{\textbf{Page \thepage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ==============================================================================
+% STYLES DES TITRES & BOÎTES PÉDAGOGIQUES
+% ==============================================================================
+\titleformat{\section}
+  {\Large\sffamily\bfseries\color{navy}}
+  {\colorbox{emsigreen}{\textcolor{white}{\small\sffamily\bfseries\ \thesection\ }}\ }
+  {0.4em}
+  {}
+  [\vspace{2pt}\textcolor{emsigreen}{\titlerule[1.2pt]}]
+
+\titleformat{\subsection}
+  {\large\sffamily\bfseries\color{cyanaccent}}
+  {\thesubsection\ }
+  {0.3em}
+  {}
+
+% Boîte : Discours oral à prononcer
+\newtcolorbox{speechbox}[1][Discours à prononcer]{
+    enhanced, breakable,
+    colback=softbg,
+    colframe=emsigreen,
+    colbacktitle=emsigreen,
+    coltitle=white,
+    fonttitle=\sffamily\bfseries\small,
+    title={#1},
+    boxrule=0.8pt,
+    leftrule=3.5pt,
+    arc=3pt,
+    top=8pt, bottom=8pt, left=10pt, right=10pt
+}
+
+% Boîte : Repère d'animation / action à l'écran
+\newtcolorbox{cuebox}[1][Repère scène \& interaction]{
+    enhanced, breakable,
+    colback=softamber,
+    colframe=amberaccent,
+    fonttitle=\sffamily\bfseries\footnotesize,
+    coltitle=amberaccent,
+    title={#1},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=white, colframe=amberaccent, boxrule=0.6pt, arc=2pt},
+    boxrule=0.6pt,
+    arc=3pt,
+    top=9pt, bottom=6pt, left=10pt, right=10pt,
+    fontupper=\small\sffamily\color{slate}
+}
+
+% Boîte : Focus Architecture & Technologies (explication approfondie)
+\newtcolorbox{techdeepbox}[1][Explication technique approfondie]{
+    enhanced, breakable,
+    colback=softblue,
+    colframe=cyanaccent,
+    colbacktitle=cyanaccent,
+    coltitle=white,
+    fonttitle=\sffamily\bfseries\small,
+    title={#1},
+    boxrule=0.8pt,
+    leftrule=3.5pt,
+    arc=3pt,
+    top=8pt, bottom=8pt, left=10pt, right=10pt
+}
+
+% Boîte : Focus IA / Deep Learning
+\newtcolorbox{aibox}[1][Zoom Pipeline IA]{
+    enhanced, breakable,
+    colback=softpurple,
+    colframe=purpleaccent,
+    colbacktitle=purpleaccent,
+    coltitle=white,
+    fonttitle=\sffamily\bfseries\small,
+    title={#1},
+    boxrule=0.8pt,
+    leftrule=3.5pt,
+    arc=3pt,
+    top=8pt, bottom=8pt, left=10pt, right=10pt
+}
+
+% Boîte : Question du jury
+\newtcolorbox{jurybox}[1]{
+    enhanced, breakable,
+    colback=softrose,
+    colframe=burgundy,
+    fonttitle=\sffamily\bfseries\small,
+    coltitle=white,
+    colbacktitle=burgundy,
+    title={Question jury : #1},
+    boxrule=0.7pt,
+    arc=3pt,
+    top=7pt, bottom=7pt, left=10pt, right=10pt
+}
+
+\newcommand{\slidemeta}[3]{%
+  \begin{tcolorbox}[
+    enhanced, colback=softbg, colframe=bordergray, boxrule=0.5pt, arc=2pt,
+    top=4pt, bottom=4pt, left=6pt, right=6pt, before skip=2pt, after skip=6pt
+  ]
+    \sffamily\footnotesize
+    \colorbox{navy}{\textcolor{white}{\bfseries\ SLIDE #1\ }}%
+    \hspace{5pt}\colorbox{softgreen}{\textcolor{emsidark}{\bfseries\ Durée : #2\ }}%
+    \hspace{6pt}\textcolor{cyanaccent}{\textbf{Objectif :}} \textcolor{slate}{#3}
+  \end{tcolorbox}%
+}
+
+\newcommand{\code}[1]{\texttt{\textcolor{navy}{#1}}}
+
+% ==============================================================================
+% DÉBUT DU DOCUMENT
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% PAGE DE TITRE
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        \vspace*{0.1cm}
+        {\sffamily\bfseries\large\textcolor{emsigreen}{ÉCOLE MAROCAINE DES SCIENCES DE L'INGÉNIEUR (EMSI)}}\\[3pt]
+        {\sffamily\normalsize\textcolor{slate}{EMSI Casablanca Centre — Membre du réseau Honoris United Universities}}\\[2pt]
+        {\sffamily\small\textcolor{muted}{5\textsuperscript{e} Année — Développement Digital des Systèmes d'Information (DDSI) · 2026--2027}}
+
+        \vspace{0.7cm}
+        \rule{\textwidth}{1.5pt}\\[0.35cm]
+        {\sffamily\bfseries\Huge\textcolor{navy}{AI Smart Road Surveillance}}\\[0.25cm]
+        {\sffamily\Large\textcolor{emsigreen}{Discours Complet de Soutenance (Speech)}}\\[0.18cm]
+        {\sffamily\normalsize\textcolor{slate}{\textit{Script oral diapositive par diapositive avec explication détaillée de l'architecture et des choix technologiques}}}
+        \\[0.35cm]
+        \rule{\textwidth}{1.5pt}
+    \end{center}
+
+    \vspace{0.55cm}
+
+    \begin{tcolorbox}[
+        enhanced, colback=softbg, colframe=bordergray, boxrule=0.8pt, arc=4pt,
+        top=9pt, bottom=9pt, left=12pt, right=12pt
+    ]
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+            \sffamily\bfseries\textcolor{navy}{Présenté par :} & \sffamily Ayman Yassine \& Islam Chaachaa \\
+            \sffamily\bfseries\textcolor{navy}{Encadré par :} & \sffamily M. EL BOUZIRI ADIL (Encadrant pédagogique — EMSI Casablanca) \\
+            \sffamily\bfseries\textcolor{navy}{Support couvert :} & \sffamily Présentation interactive HTML/SVG (12 diapositives) \\
+            \sffamily\bfseries\textcolor{navy}{Durée totale cible :} & \sffamily 15 à 18 minutes (hors démonstration en direct et questions du jury) \\
+            \sffamily\bfseries\textcolor{navy}{Focus renforcé :} & \sffamily Slides 7, 8, 9 et 10 — Architecture événementielle, Pipeline IA ONNX et justification complète de chaque technologie \\
+        \end{tabularx}
+    \end{tcolorbox}
+
+    \vspace{0.45cm}
+
+    \begin{tcolorbox}[
+        enhanced, colback=softgreen, colframe=emsigreen, boxrule=0.8pt, leftrule=3.5pt, arc=4pt,
+        title={\sffamily\bfseries Guide de répartition du temps (Chronométrage conseillé)},
+        colbacktitle=emsigreen, coltitle=white, top=6pt, bottom=6pt
+    ]
+        \footnotesize\sffamily
+        \renewcommand{\arraystretch}{1.22}
+        \begin{tabularx}{\textwidth}{@{}c l >{\raggedright\arraybackslash}X c@{}}
+            \toprule
+            \textbf{Slide} & \textbf{Section} & \textbf{Idée forte à transmettre au jury} & \textbf{Durée} \\
+            \midrule
+            1--2 & Accueil \& Plan & Cadrage PFA, équipe et fil conducteur & 1 min 00 \\
+            3--4 & Intro \& Problématique & Jumeau virtuel Maârif (100 \% fictif) et 6 verrous techniques & 2 min 30 \\
+            5 & Solution Proposée & 4 piliers, 3 règles métier et arbitrage humain tracé & 1 min 30 \\
+            6 & Conception (Use Case) & Cloisonnement RBAC des 3 rôles (Keycloak) & 1 min 15 \\
+            \rowcolor{softblue}
+            \textbf{7} & \textbf{Architecture \& Flux} & \textbf{Chaîne complète événementielle (5 flux animés)} & \textbf{3 min 00} \\
+            \rowcolor{softpurple}
+            \textbf{8} & \textbf{Pipeline IA (ALPR)} & \textbf{4 modèles ONNX, ~261,5 ms CUDA, OCR marocain} & \textbf{2 min 15} \\
+            \rowcolor{softblue}
+            \textbf{9--10} & \textbf{Composants \& Techs} & \textbf{Besoin métier et justification de toute la stack} & \textbf{3 min 30} \\
+            11 & Tests \& Validation & Métriques réelles (+400 tests) \& simulateur interactif & 1 min 45 \\
+            12 & Conclusion \& Perspectives & Bilan, axes d'évolution et ouverture vers la démo & 1 min 00 \\
+            \bottomrule
+        \end{tabularx}
+    \end{tcolorbox}
+
+    \vfill
+    \begin{center}
+        \footnotesize\sffamily\textcolor{muted}{Conseil de présentation : parler posément, regarder le jury, utiliser les animations des slides 6, 7, 8 et 11 pour rythmer le discours.}
+    \end{center}
+\end{titlepage}
+
+% ------------------------------------------------------------------------------
+% TABLE DES MATIÈRES
+% ------------------------------------------------------------------------------
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% SLIDE 1 — PAGE DE GARDE
+% ==============================================================================
+\section{Slide 1 — Page de garde \& Ouverture}
+\slidemeta{01 / 12}{40 secondes}{Capter l'attention, présenter l'équipe et poser le sujet}
+
+\begin{cuebox}
+Rester debout face au jury, sourire, laisser la slide 1 affichée en plein écran (touche \code{F}). Si vous présentez en binôme, le premier intervenant salue le jury et présente son binôme.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 1]
+« Bonjour Mesdames et Messieurs les membres du jury. Bonjour Monsieur notre encadrant.
+
+Nous sommes ravis de vous présenter aujourd'hui notre Projet de Fin d'Année, réalisé en cinquième année d'ingénierie, filière Développement Digital des Systèmes d'Information, ici à l'EMSI Casablanca Centre.
+
+Ce projet, intitulé \textbf{AI Smart Road Surveillance}, a été conçu et développé par \textbf{Ayman Yassine} et \textbf{Islam Chaachaa}, sous l'encadrement pédagogique de \textbf{Monsieur El Bouziri Adil}, que nous tenons à remercier vivement pour son suivi et ses conseils tout au long de cette réalisation.
+
+En une phrase, notre projet consiste à concevoir et déployer un \textbf{système intelligent de surveillance routière virtuelle}, capable de simuler un trafic réaliste, de détecter automatiquement des véhicules et de reconnaître des \textbf{plaques d'immatriculation marocaines (ALPR)}, afin de déclencher et d'arbitrer des alertes en temps réel dans une console de supervision sécurisée. »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 2 — PLAN
+% ==============================================================================
+\section{Slide 2 — Plan de la Présentation}
+\slidemeta{02 / 12}{30 secondes}{Donner une vue claire de la structure de la soutenance}
+
+\begin{cuebox}
+Passer à la slide 2 (flèche droite). Parcourir rapidement les 8 blocs sans tout relire mot pour mot.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 2]
+« Pour structurer notre présentation, nous suivrons le plan affiché à l'écran :
+
+Nous commencerons par l'\textbf{introduction et le contexte} des systèmes de transport intelligents, avant de formuler notre \textbf{problématique} et les verrous techniques que nous avons dû lever.
+
+Nous exposerons ensuite la \textbf{solution proposée}, puis la \textbf{conception fonctionnelle} à travers le diagramme de cas d'utilisation et le cloisonnement des rôles.
+
+Nous consacrerons le cœur de notre soutenance à la \textbf{partie technique} : d'abord l'\textbf{architecture globale événementielle} et ses flux de données en direct, puis le \textbf{pipeline d'inférence IA multi-modèles}, et enfin la justification détaillée de chacun de nos \textbf{composants et choix technologiques}.
+
+Nous terminerons par les \textbf{tests, métriques réelles et une simulation interactive}, suivis de notre \textbf{conclusion et perspectives}. »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 3 — INTRODUCTION & CONTEXTE
+% ==============================================================================
+\section{Slide 3 — Introduction \& Contexte du Projet}
+\slidemeta{03 / 12}{1 min 15}{Expliquer pourquoi une simulation 3D sur Maârif avec 100 \% de données fictives}
+
+\begin{cuebox}
+Mettre l'accent sur deux points clés qui rassurent immédiatement un jury : le \textbf{cadre éthique (100 \% fictif)} et l'\textbf{ancrage géographique réel (quartier Maârif, Casablanca)}.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 3]
+« Aujourd'hui, avec la densification du trafic urbain, la sécurisation des infrastructures routières repose de moins en moins sur une surveillance visuelle purement humaine. Un opérateur face à des dizaines d'écrans subit inévitablement la fatigue, des coûts opérationnels élevés et un risque d'erreur.
+
+Toutefois, lorsqu'on souhaite développer et expérimenter un système de vision par ordinateur sur une chaussée réelle, on se heurte rapidement à trois obstacles majeurs : les contraintes légales de \textbf{confidentialité et de protection des données personnelles}, la rareté de jeux de données annotés sur des plaques marocaines, et les risques matériels sur le terrain.
+
+Notre réponse à ce constat est de construire un \textbf{jumeau virtuel contrôlable}. Nous avons couplé une simulation de trafic microscopique avec \textbf{SUMO} et un rendu 3D sous \textbf{Godot 4}, ancrés sur la vraie topographie routière du quartier \textbf{Maârif à Casablanca} importée depuis OpenStreetMap, tout en utilisant \textbf{100 \% de véhicules et de plaques fictives}.
+
+Notre plateforme repose sur quatre piliers complémentaires : ce jumeau virtuel contrôlable, un moteur de vision par ordinateur ALPR, une architecture asynchrone résiliente pour ne perdre aucune capture, et enfin une supervision humaine assistée où l'opérateur garde toujours la décision finale. »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 4 — PROBLÉMATIQUE
+% ==============================================================================
+\section{Slide 4 — Problématique \& Verrous Techniques}
+\slidemeta{04 / 12}{1 min 15}{Formuler la question centrale et montrer la richesse technique du projet}
+
+\begin{cuebox}
+Lire la citation de problématique de manière posée, puis résumer les 6 verrous (V1 à V6) de façon fluide sans faire une liste monotone.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 4]
+« Ce contexte nous amène à la problématique centrale de notre PFA :
+
+\textit{Comment concevoir un système de surveillance routière virtuel capable de simuler la circulation, de détecter automatiquement les véhicules et leurs plaques d'immatriculation à partir d'images, de comparer les informations reconnues avec une base de signalements fictifs et de générer des alertes exploitables en temps réel par un opérateur ?}
+
+Pour y répondre sérieusement, nous avons identifié et résolu \textbf{six verrous techniques majeurs} :
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{V1 — Réalisme et contrôle 3D :} synchroniser le trafic issu de SUMO avec la scène 3D Godot, positionner des caméras virtuelles et déclencher des captures JPEG au bon instant.
+    \item \textbf{V2 — Détection et latence IA :} localiser véhicules et plaques malgré les angles et la distance, tout en maintenant une inférence rapide sur GPU CUDA avec repli CPU.
+    \item \textbf{V3 — OCR des plaques marocaines :} lire un format composite bien particulier — \textit{chiffres, barre verticale, lettre arabe, barre verticale, code région}, par exemple \code{48021|\ar{ب}|6} — avec un score de confiance exploitable.
+    \item \textbf{V4 — Absorption des pics :} éviter qu'un afflux simultané de véhicules ne sature le serveur ou ne fasse perdre des clichés.
+    \item \textbf{V5 — Idempotence et règles métier :} garantir qu'un rejeu réseau portant le même identifiant d'événement \code{event\_id} ne crée jamais de doublon, et distinguer clairement une correspondance exacte d'une anomalie visuelle ou d'un doute OCR.
+    \item \textbf{V6 — Sécurité et temps réel :} cloisonner strictement les rôles utilisateurs, protéger les clichés dans un stockage privé et pousser les alertes sans latence vers le navigateur.
+\end{itemize} »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 5 — SOLUTION PROPOSÉE
+% ==============================================================================
+\section{Slide 5 — Solution Proposée}
+\slidemeta{05 / 12}{1 min 30}{Présenter les 4 piliers, les 3 règles métier et le cycle de vie des alertes}
+
+\begin{cuebox}
+Montrer la progression de gauche à droite sur les 4 piliers, puis pointer les 3 badges de règles métier et la bande verte du cycle de vie en bas.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 5]
+« Face à ces six verrous, nous avons conçu une plateforme modulaire de bout en bout articulée autour de quatre piliers :
+
+\textbf{Premièrement, la Simulation et la Capture} : depuis la carte web, on choisit un secteur OpenStreetMap — comme le Maârif —, SUMO génère le trafic via TraCI, Godot 4 restitue la scène 3D et déclenche la capture JPEG en attribuant immédiatement un \code{event\_id} unique.
+
+\textbf{Deuxièmement, le Transport et la Résilience} : l'image lourde est déposée dans un bucket privé MinIO S3, tandis que seules les métadonnées légères circulent sur MQTT Mosquitto puis sont pontées vers Redis Streams, avec reprise automatique sur panne grâce à \code{XAUTOCLAIM} et une file de lettres mortes (DLQ).
+
+\textbf{Troisièmement, l'Analyse IA (ALPR)} : notre worker enchaîne la détection véhicule et plaque par YOLO11n ONNX, la classification marque/modèle sur 196 classes, l'estimation de couleur en espace HSV, la rectification de la plaque et notre OCR marocain hybride.
+
+\textbf{Quatrièmement, la Décision et la Supervision} : Spring Boot ingère la détection de façon idempotente dans PostgreSQL, normalise le matricule via \code{PlateNormalizer}, évalue nos règles métier et pousse l'alerte sur WebSocket STOMP uniquement après validation de la transaction (\code{AFTER\_COMMIT}).
+
+Côté métier, trois règles gouvernent la génération d'alertes :
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{\code{VEHICLE\_MATCH}} : le matricule normalisé correspond à un signalement actif $\rightarrow$ alerte critique immédiate.
+    \item \textbf{\code{ATTRIBUTE\_MISMATCH}} : la plaque est signalée, mais la couleur, la marque ou le modèle détecté diverge de la fiche de référence $\rightarrow$ alerte d'anomalie visuelle, typique d'un soupçon de fausse plaque.
+    \item \textbf{\code{LOW\_CONFIDENCE}} : le score OCR est sous le seuil calibré $\rightarrow$ le cliché est tout de même conservé pour vérification humaine.
+\end{itemize}
+
+Enfin, l'IA ne décide jamais seule : chaque alerte suit une machine à états stricte — \code{NEW $\rightarrow$ UNDER\_REVIEW $\rightarrow$ CONFIRMED} ou \code{DISMISSED} — et chaque décision humaine ainsi que son auteur sont tracés dans la table \code{audit\_logs}. »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 6 — CONCEPTION (USE CASE)
+% ==============================================================================
+\section{Slide 6 — Conception : Diagramme de Cas d'Utilisation}
+\slidemeta{06 / 12}{1 min 15}{Expliquer la séparation des responsabilités et démontrer le filtrage interactif}
+
+\begin{cuebox}
+\textbf{Action interactive :} cliquer successivement sur les boutons \textbf{Administrateur}, \textbf{Gestionnaire}, puis \textbf{Opérateur} (ou directement sur les acteurs du SVG) pendant que vous décrivez chaque rôle, puis revenir sur \textbf{Tous les rôles}.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 6]
+« Avant d'entrer dans l'architecture technique, voici la conception fonctionnelle traduite par notre diagramme de cas d'utilisation.
+
+Pour répondre au principe de moindre privilège, nous avons strictement cloisonné l'application autour de \textbf{trois rôles humains}, gérés dans Keycloak et contrôlés côté backend par l'énumération \code{SmartRoadRole} :
+
+\textit{[Cliquer sur Administrateur]} — L'\textbf{Administrateur (\code{ADMIN})} gère les utilisateurs, les rôles et les caméras virtuelles, configure et pilote la simulation OSM/3D, et dispose d'un accès à l'historique, aux KPIs et au journal d'audit.
+
+\textit{[Cliquer sur Gestionnaire]} — Le \textbf{Gestionnaire (\code{REPORT\_MANAGER})} est le seul habilité à alimenter le registre des véhicules recherchés : il crée, modifie et clôture les signalements, en y joignant une photo de référence stockée de façon sécurisée.
+
+\textit{[Cliquer sur Opérateur]} — L'\textbf{Opérateur (\code{OPERATOR})} se concentre sur la salle de contrôle : il visualise la carte, les flux et les caméras en direct, examine et qualifie les alertes temps réel, puis arbitre en confirmant ou en rejetant chaque alerte, tout en pouvant consulter l'historique.
+
+\textit{[Revenir sur Tous les rôles]} — Ce cloisonnement garantit par exemple qu'un opérateur ne peut pas altérer un signalement, et qu'un gestionnaire ne peut pas arbitrer ses propres alertes. »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 7 — ARCHITECTURE GLOBALE & FLUX DE DONNÉES ANIMÉS (FOCUS MAJEUR)
+% ==============================================================================
+\section{Slide 7 — Architecture Globale \& Flux de Données Animés}
+\slidemeta{07 / 12}{3 min 00}{Expliquer de bout en bout l'architecture événementielle, le rôle de chaque liaison et le « pourquoi »}
+
+\begin{cuebox}
+\textbf{Action interactive essentielle :} C'est la diapositive maîtresse de votre soutenance !
+Commencez 15 secondes en mode \textbf{Flux Complet (Auto)}, puis cliquez \textbf{un par un} sur les 4 boutons de filtrage :
+\code{1. Simulation \& Capture} $\rightarrow$ \code{2. Stockage \& File IoT} $\rightarrow$ \code{3. Inférence IA \& Auth} $\rightarrow$ \code{4. Métier, WS \& Médias}.
+À chaque clic, les nœuds concernés s'illuminent et la barre de télémétrie en bas affiche le payload réel.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 7 — Vue d'ensemble et parcours des 5 flux]
+« Nous arrivons maintenant au cœur technique du projet : notre \textbf{architecture globale événementielle et découplée}.
+
+Pourquoi n'avons-nous pas simplement relié Godot directement au worker IA, puis à Spring Boot par de simples appels HTTP synchrones ?
+Parce que dans un système de surveillance routière, l'inférence Deep Learning prend quelques centaines de millisecondes, alors que plusieurs véhicules peuvent franchir des caméras au même instant. Un couplage synchrone bloquerait la simulation, saturerait les threads HTTP et provoquerait la perte de captures en cas de pic ou de redémarrage d'un service.
+
+Nous avons donc conçu une \textbf{architecture asynchrone en 4 grandes étapes}, que nous allons parcourir en suivant le trajet réel d'un véhicule portant l'identifiant unique \code{event\_id = evt-94f2a8c1}.
+
+\medskip
+\textbf{1. Simulation \& Capture} \textit{[Cliquer sur « 1. Simulation \& Capture »]} :
+Tout démarre à gauche avec \textbf{SUMO + OpenStreetMap}, qui calcule en continu la position, la vitesse et le cap de chaque véhicule sur le réseau du Maârif. Ces positions sont transmises en \code{HTTP/TraCI} au moteur 3D \textbf{Godot Engine 4}.
+Dans Godot, chaque caméra virtuelle dispose d'un capteur de passage calibré — ici à 4,475 mètres devant la caméra \code{CAM-MAARIF-01}. Dès qu'un véhicule traverse la zone de déclenchement, Godot capture une image JPEG haute netteté et l'envoie en \code{POST} à notre \textbf{Récepteur IoT}.
+
+\medskip
+\textbf{2. Stockage S3 \& File IoT} \textit{[Cliquer sur « 2. Stockage \& File IoT »]} :
+C'est ici que s'opère le découplage fondamental, inspiré du patron \textit{Claim Check} :
+Le \textbf{Récepteur IoT} génère et fige l'\code{event\_id} unique, journalise le passage localement dans \textbf{SQLite}, et dépose immédiatement le fichier binaire JPEG dans un bucket privé \textbf{MinIO (compatible S3)} via un \code{S3 PUT}, ce qui lui retourne une clé d'objet \code{s3\_key}.
+Ensuite, il ne fait \textbf{jamais} transiter d'image dans les brokers de messages : il publie sur \textbf{Mosquitto MQTT} un événement JSON ultra-léger contenant uniquement \code{event\_id}, \code{camera\_code}, \code{s3\_key} et l'horodatage.
+Un pont (\textit{Bridge}) consomme ce topic MQTT et l'injecte via \code{XADD} dans \textbf{Redis Streams}. Pourquoi Redis Streams en complément de MQTT ? Parce que MQTT est excellent pour la collecte IoT légère, mais Redis Streams nous apporte la \textbf{persistance en file}, les \textbf{Consumer Groups} pour paralléliser les workers, la \textit{Pending Entries List} (\code{PEL}), l'acquittement explicite \code{XACK}, et surtout la reprise automatique \code{XAUTOCLAIM} si un worker tombe en panne en plein traitement.
+
+\medskip
+\textbf{3. Inférence IA \& Authentification} \textit{[Cliquer sur « 3. Inférence IA \& Auth »]} :
+Notre \textbf{AI Worker FastAPI} consomme la file Redis Streams par \code{XREADGROUP} — jusqu'à 4 captures en parallèle. Il récupère le cliché JPEG depuis MinIO (\code{S3 GET}), exécute son pipeline de 4 modèles ONNX, puis prépare un résultat structuré contenant la plaque lue (\code{48021|\ar{ب}|6}), le score de confiance, la marque, le modèle et la couleur.
+Pour transmettre cette détection au backend, le worker ne passe pas par une route ouverte : il s'authentifie auprès de \textbf{Keycloak} (flux OAuth2 \textit{Client Credentials} via un compte de service) pour obtenir un jeton JWT portant l'autorité \code{DETECTION\_WRITE}, et appelle \code{POST /api/v1/internal/detections}.
+Côté \textbf{Spring Boot 3}, chaque jeton est validé cryptographiquement grâce aux clés publiques \code{JWKS} de Keycloak : on vérifie la signature, l'émetteur (\code{iss}), l'audience \code{smartroad-api} et le rôle.
+
+\medskip
+\textbf{4. Cœur Métier, WebSocket \& Médias sécurisés} \textit{[Cliquer sur « 4. Métier, WS \& Médias »]} :
+Spring Boot exécute toute la logique métier dans une transaction \textbf{PostgreSQL 18} :
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item D'abord, il vérifie l'\textbf{idempotence} sur \code{event\_id}. Si Redis Streams rejoue un message après une coupure réseau, Spring Boot détecte le doublon et renvoie une réponse idempotente sans recréer ni détection ni alerte.
+    \item Ensuite, il normalise la plaque avec \code{PlateNormalizer}, la compare aux signalements actifs et applique nos règles (\code{VEHICLE\_MATCH}, \code{ATTRIBUTE\_MISMATCH}, \code{LOW\_CONFIDENCE}).
+    \item Seulement \textbf{après le \code{COMMIT} PostgreSQL} (\code{AFTER\_COMMIT}), Spring Boot diffuse l'alerte sur \textbf{WebSocket STOMP} (\code{/topic/alerts}) vers la console \textbf{React 19}. Cela évite toute condition de course où le frontend recevrait une alerte non encore visible en base.
+    \item Enfin, pour afficher le cliché du véhicule à l'opérateur, le bucket MinIO reste \textbf{strictement privé} : Spring Boot vérifie les droits de l'utilisateur connecté, puis génère une \textbf{URL présignée temporaire} permettant à React de charger l'image directement depuis MinIO en toute sécurité.
+\end{itemize} »
+\end{speechbox}
+
+\begin{techdeepbox}[Points techniques clés à retenir pour briller sur la Slide 7]
+\small\sffamily
+\begin{itemize}[leftmargin=1.2em, itemsep=3pt]
+    \item \textbf{Patron Claim Check (MinIO + MQTT/Redis) :} Les images (centaines de Ko) vont dans le stockage objet S3, seules les références (\code{s3\_key}, quelques centaines d'octets) circulent dans les files. Résultat : bande passante broker minimale et zéro saturation mémoire.
+    \item \textbf{Chaîne d'idempotence de bout en bout :} Le même \code{event\_id} est propagé depuis la capture IoT jusqu'à la contrainte d'unicité en base PostgreSQL. Même en sémantique \textit{at-least-once} (avec \code{XAUTOCLAIM}), le résultat métier est \textit{effectively-once}.
+    \item \textbf{Sécurité Zero-Trust interne et externe :} Les utilisateurs humains utilisent OIDC + PKCE \code{S256} (jetons conservés uniquement en mémoire, jamais en \code{localStorage}), tandis que le worker IA utilise un compte de service dédié limité à \code{/api/v1/internal/**} avec le rôle \code{DETECTION\_WRITE}.
+    \item \textbf{Séparation vérité terrain vs lecture IA :} Le matricule connu par SUMO sert uniquement de vérité terrain pour évaluer la précision de l'OCR ; la plaque transmise au backend provient exclusivement de l'analyse du JPEG par le worker IA.
+\end{itemize}
+\end{techdeepbox}
+
+\begin{techdeepbox}[Fiche Express — Chaque composant de l'architecture en 2 phrases (Action \& Rôle)]
+\small\sffamily
+\begin{enumerate}[leftmargin=1.4em, itemsep=4pt]
+    \item \textbf{SUMO + OpenStreetMap (OSM) :} Il importe la carte routière réelle du quartier Maârif et calcule en continu les déplacements, vitesses et trajectoires des véhicules fictifs via l'interface TraCI. Son rôle est de fournir un trafic urbain réaliste et reproductible servant de source de mouvement et de vérité terrain pour évaluer l'OCR.
+    \item \textbf{Godot Engine 4 :} Il reçoit les positions de SUMO pour animer la scène 3D en temps réel et déclenche une capture d'image JPEG dès qu'un véhicule franchit la zone d'une caméra virtuelle. Son rôle est d'agir comme un jumeau numérique visuel générant des clichés réalistes dans un cadre 100 \% éthique et fictif.
+    \item \textbf{Récepteur IoT (Passerelle Edge) :} Il réceptionne les clichés envoyés par Godot, attribue un identifiant unique \code{event\_id}, journalise le passage dans SQLite, dépose l'image dans MinIO puis publie les métadonnées sur MQTT. Son rôle est d'assurer le point d'entrée fiable côté terrain et d'initier la traçabilité de bout en bout.
+    \item \textbf{MinIO Privé (Stockage Objet S3) :} Il stocke de manière sécurisée et durable tous les clichés JPEG de passage ainsi que les photos de référence des signalements dans des buckets privés compatibles S3. Son rôle est d'isoler les fichiers binaires lourds des brokers et de la base SQL, tout en permettant un accès contrôlé par URLs présignées.
+    \item \textbf{Mosquitto MQTT :} Il reçoit et achemine en mode Pub/Sub les messages JSON ultra-légers contenant uniquement l'\code{event\_id}, le code caméra et la clé \code{s3\_key} de l'image. Son rôle est d'offrir un bus de collecte IoT à très faible latence et faible surcharge réseau entre les capteurs et le cœur du système.
+    \item \textbf{Redis Streams :} Il absorbe les événements pontés depuis MQTT dans une file persistante consommée en parallèle par groupes de workers (\code{XREADGROUP}) avec acquittement \code{XACK} et reprise \code{XAUTOCLAIM}. Son rôle est de découpler la capture de l'inférence IA pour absorber les pics de trafic et garantir zéro perte en cas de panne.
+    \item \textbf{AI Worker FastAPI :} Il lit les événements dans Redis Streams, télécharge le cliché depuis MinIO et exécute en ~261,5 ms (GPU CUDA) ses 4 modèles ONNX pour détecter le véhicule, sa couleur, sa marque/modèle et lire la plaque marocaine. Son rôle est de transformer une image brute en une détection structurée transmise de façon authentifiée au backend.
+    \item \textbf{Spring Boot 3 (Java 21) :} Il expose les API REST sécurisées, vérifie l'idempotence sur \code{event\_id}, normalise les plaques (\code{PlateNormalizer}), applique les trois règles métier d'alertes et pousse les notifications WebSocket STOMP en \code{AFTER\_COMMIT}. Son rôle est de constituer le cœur décisionnel et transactionnel qui orchestre l'ensemble des règles métier et de sécurité.
+    \item \textbf{PostgreSQL 18 :} Il persiste avec intégrité transactionnelle ACID les signalements, les détections dédupliquées, les alertes, les caméras et le journal d'audit (\code{audit\_logs}), avec un schéma versionné par Flyway. Son rôle est d'être la source de vérité fiable, durable et auditable de toute la plateforme.
+    \item \textbf{Keycloak (Realm \code{smartroad}) :} Il gère l'authentification OIDC/PKCE \code{S256} des utilisateurs, délivre les jetons JWT aux comptes de service (\code{DETECTION\_WRITE}) et fournit les clés publiques JWKS au backend. Son rôle est de centraliser la gestion des identités et le contrôle d'accès par rôles (RBAC) sur toute l'architecture.
+    \item \textbf{React 19 + TypeScript :} Il affiche la console web temps réel avec la carte Leaflet, les flux caméras, les clichés via URLs présignées et les alertes reçues en WebSocket STOMP. Son rôle est de fournir à chaque profil (\code{ADMIN}, \code{REPORT\_MANAGER}, \code{OPERATOR}) une interface dédiée pour superviser le trafic et arbitrer humainement les alertes.
+\end{enumerate}
+\end{techdeepbox}
+
+% ==============================================================================
+% SLIDE 8 — PIPELINE D'INFÉRENCE IA (FOCUS MAJEUR)
+% ==============================================================================
+\section{Slide 8 — Animation du Pipeline d'Inférence IA (ALPR)}
+\slidemeta{08 / 12}{2 min 15}{Expliquer clairement les 5 étapes IA, les 4 modèles ONNX et l'OCR marocain hybride}
+
+\begin{cuebox}
+\textbf{Action interactive :} L'animation avance automatiquement toutes les 2,2 secondes, mais vous pouvez aussi cliquer sur chaque carte d'étape (\code{ÉTAPE 01} à \code{ÉTAPE 05}) pour synchroniser exactement les boîtes englobantes (bleue pour le véhicule, verte pour la plaque) avec votre explication !
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 8]
+« Zoomons maintenant à l'intérieur du composant \textbf{AI Worker FastAPI} pour comprendre comment une simple image JPEG devient une détection structurée en \textbf{261,5 millisecondes en moyenne sur GPU CUDA}.
+
+Notre pipeline d'inférence repose sur \textbf{4 modèles au format ONNX}, exécutés via \textbf{ONNX Runtime}, et se déroule en \textbf{5 étapes séquentielles} :
+
+\begin{enumerate}[leftmargin=1.4em, itemsep=4pt]
+    \item \textbf{Étape 1 — Acquisition Image :} Dès réception du message Redis Streams, le worker télécharge l'image JPEG depuis MinIO et la décode en mémoire avec OpenCV.
+    \item \textbf{Étape 2 — Détection du Véhicule (\code{vehicle\_detector.onnx}) :} Un premier modèle \textbf{YOLO11n} localise la boîte englobante du véhicule sur la chaussée. Sur cette région recadrée, nous appliquons une analyse colorimétrique dans l'espace \textbf{HSV} (Teinte, Saturation, Valeur), beaucoup plus robuste aux variations de luminosité que le RGB, afin d'estimer la couleur dominante — ici \code{GRIS}.
+    \item \textbf{Étape 3 — Classification Marque \& Modèle (\code{vehicle\_classifier.onnx}) :} L'image recadrée du véhicule est ensuite transmise à un classifieur fin entraîné sur \textbf{196 classes} de véhicules, atteignant \textbf{84,3 \% de précision Top-5}, qui identifie ici la marque \code{Renault}. Ces attributs visuels sont essentiels pour détecter d'éventuelles fausses plaques via notre règle \code{ATTRIBUTE\_MISMATCH}.
+    \item \textbf{Étape 4 — Détection et Rectification de Plaque (\code{plate\_detector.onnx}) :} Un second détecteur YOLO11n spécialisé localise précisément la plaque d'immatriculation avec un \textbf{mAP@50 de 99,92 \%}. Nous effectuons ensuite un recadrage et une \textbf{rectification de perspective} pour remettre la plaque bien à plat avant la lecture OCR.
+    \item \textbf{Étape 5 — OCR Marocain Hybride (\code{RapidOCR} + \code{arabic\_letter\_classifier.onnx}) :} C'est l'une des grandes spécificités de notre projet. Les moteurs OCR génériques peinent souvent à lire ensemble des chiffres latins et une lettre arabe isolée sur une plaque marocaine. Nous avons donc conçu un \textbf{OCR hybride} : la plaque rectifiée est d'abord segmentée au niveau des barres verticales « \code{|} » en trois zones distinctes :
+    \begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+        \item la partie numérique principale (ex. \code{48021}) et le code région (ex. \code{6}) sont lus par \textbf{RapidOCR} ;
+        \item la zone centrale est envoyée à notre propre classifieur ONNX spécialisé sur les \textbf{28 lettres de l'alphabet arabe} (\code{arabic\_letter\_classifier.onnx}), qui reconnaît ici la lettre « \ar{ب} ».
+    \end{itemize}
+\end{enumerate}
+
+En sortie, comme vous le voyez dans le panneau JSON en bas à droite, le worker assemble le matricule marocain \code{48021|\ar{ب}|6} accompagné de son score de confiance global (\code{0.94}), de la marque et de la couleur, puis transmet ce payload sécurisé à Spring Boot. »
+\end{speechbox}
+
+\begin{aibox}[Pourquoi ONNX Runtime et ce découpage en 4 modèles ?]
+\small\sffamily
+\begin{itemize}[leftmargin=1.2em, itemsep=3pt]
+    \item \textbf{Portabilité GPU/CPU :} Exporter nos modèles entraînés vers \textbf{ONNX} découple totalement l'inférence de PyTorch. En production, ONNX Runtime exploite \textbf{CUDA} sur GPU (~261,5 ms) et bascule automatiquement sur \textbf{CPU} sans changer une ligne de code si aucun GPU n'est disponible.
+    \item \textbf{Modularité et maintenabilité :} Séparer véhicule, marque/modèle, plaque et lettre arabe permet de ré-entraîner et d'améliorer indépendamment le classifieur arabe ou le détecteur de plaques sans casser le reste du pipeline.
+\end{itemize}
+\end{aibox}
+
+% ==============================================================================
+% SLIDE 9 — COMPOSANTS & TECHNOLOGIES (1/2) (FOCUS MAJEUR)
+% ==============================================================================
+\section{Slide 9 — Composants \& Stack Technique (1/2) : Simulation, IoT \& IA}
+\slidemeta{09 / 12}{1 min 45}{Justifier clairement le besoin métier et chaque choix technologique de la moitié amont}
+
+\begin{cuebox}
+Sur les slides 9 et 10, ne vous contentez pas de lire les noms des logos : reliez toujours \textbf{Besoin $\rightarrow$ Technologie $\rightarrow$ Pourquoi ce choix}.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 9]
+« Pour bien comprendre comment chaque brique répond à un besoin concret, nous avons regroupé notre stack technique en six grands composants, répartis sur les deux prochaines diapositives.
+
+\medskip
+\textbf{Premier composant : la Simulation 3D et le Trafic.}
+Le besoin est de reproduire une circulation urbaine réaliste sur une vraie zone géographique et de produire des clichés exploitables par l'IA.
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{OpenStreetMap} fournit la carte routière réelle (voies, intersections, sens de circulation), notamment du quartier Maârif.
+    \item \textbf{SUMO} (avec son interface \textbf{TraCI}) est la référence académique en micro-simulation de trafic : il gère le routage, les feux, les distances de sécurité et les vitesses.
+    \item \textbf{Godot Engine 4.7}, moteur 3D léger et open-source piloté en \textbf{GDScript}, reçoit les positions SUMO via notre service \textbf{Python}, anime les véhicules 3D avec leurs plaques marocaines générées et déclenche les captures JPEG depuis des caméras virtuelles.
+\end{itemize}
+
+\medskip
+\textbf{Deuxième composant : l'Acquisition, le Stockage S3 et la File IoT.}
+Le besoin est d'absorber les pics de captures sans perte, de stocker les images durablement et d'assurer la reprise après panne.
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item La \textbf{Passerelle IoT} reçoit les JPEG, attribue l'\code{event\_id} et conserve une trace locale légère dans \textbf{SQLite}.
+    \item \textbf{MinIO} offre un stockage objet 100 \% compatible Amazon S3, auto-hébergeable en Docker, avec des buckets privés pour nos clichés et photos de signalements.
+    \item \textbf{Mosquitto MQTT} est le standard IoT Pub/Sub pour acheminer les métadonnées à très faible surcharge réseau.
+    \item \textbf{Redis Streams} complète MQTT en tant que file d'attente résiliente : grâce aux groupes de consommateurs, à la liste PEL et à \code{XAUTOCLAIM}, aucun message n'est perdu même si un worker IA redémarre brutalement.
+\end{itemize}
+
+\medskip
+\textbf{Troisième composant : le Worker IA (ALPR).}
+Le besoin est d'exécuter la détection et l'OCR marocain en temps réel avec un temps de réponse maîtrisé.
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{FastAPI} expose le service asynchrone Python, la supervision de santé et le flux MJPEG en direct.
+    \item \textbf{ONNX Runtime} unifie l'exécution haute performance sur GPU CUDA avec repli transparent sur CPU.
+    \item \textbf{YOLO11n / cls} fournit le meilleur compromis vitesse/précision pour nos 4 modèles ONNX embarqués.
+    \item \textbf{OpenCV} assure le prétraitement, la couleur HSV et la rectification géométrique, tandis que \textbf{RapidOCR} extrait les séquences numériques de la plaque marocaine.
+\end{itemize} »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 10 — COMPOSANTS & TECHNOLOGIES (2/2) (FOCUS MAJEUR)
+% ==============================================================================
+\section{Slide 10 — Composants \& Stack Technique (2/2) : Backend, Sécurité \& Web}
+\slidemeta{10 / 12}{1 min 45}{Justifier le cœur métier Java/Spring, la sécurité Keycloak/PKCE et la console React}
+
+\begin{speechbox}[Discours oral — Slide 10]
+« Passons maintenant aux trois composants de la moitié aval : le cœur métier, la sécurité et la console de supervision.
+
+\medskip
+\textbf{Quatrième composant : le Backend et la Persistance.}
+Le besoin est de centraliser les règles métier critiques, de comparer les détections aux signalements actifs, de garantir l'idempotence et de diffuser les alertes en temps réel.
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{Spring Boot 3} avec \textbf{Java 21} offre un écosystème robuste, fortement typé et éprouvé pour les architectures critiques. Nous gardons des contrôleurs fins, des transactions strictement encapsulées dans les services, et tous nos contrats HTTP d'entrée/sortie sont modélisés en \textbf{DTOs \code{record} Java 21} immuables.
+    \item \textbf{PostgreSQL 18} assure l'intégrité transactionnelle ACID pour les signalements, les détections, les alertes et le journal d'audit, avec un schéma entièrement versionné par migrations \textbf{Flyway}.
+    \item \textbf{WebSocket STOMP} assure le push temps réel vers les opérateurs, déclenché exclusivement via un événement \code{AFTER\_COMMIT} pour garantir que toute alerte notifiée existe bel et bien en base.
+\end{itemize}
+
+\medskip
+\textbf{Cinquième composant : la Sécurité et l'Infrastructure.}
+Le besoin est d'authentifier aussi bien les utilisateurs humains que le worker IA, de protéger les médias privés et de rendre toute la plateforme reproductible.
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{Keycloak} centralise la gestion des identités et des accès (IAM) dans le realm dédié \code{smartroad}.
+    \item Nous appliquons les standards \textbf{OIDC et PKCE \code{S256}} pour le navigateur — avec conservation des jetons JWT uniquement en mémoire vive pour se prémunir contre le vol par XSS — et un contrôle RBAC strict côté API.
+    \item Les \textbf{URLs présignées S3} permettent au backend de délivrer un accès temporaire et contrôlé aux clichés stockés dans MinIO sans jamais exposer publiquement le bucket.
+    \item \textbf{Docker Compose} orchestre l'ensemble de la stack — y compris l'accès GPU CUDA pour le worker IA — avec une stricte séparation des secrets dans un fichier \code{.env} non versionné.
+\end{itemize}
+
+\medskip
+\textbf{Sixième composant : la Console de Supervision Web.}
+Le besoin est d'offrir aux trois profils utilisateurs une interface réactive, claire et fiable en temps réel.
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{React 19} associé à \textbf{TypeScript en mode strict (zéro \code{any})} garantit une cohérence de typage de bout en bout avec les DTOs du backend et une maintenance sereine via des hooks dédiés.
+    \item \textbf{Leaflet} affiche la cartographie interactive OpenStreetMap, le positionnement des caméras et la sélection de zones de simulation.
+    \item \textbf{Vite} offre un démarrage instantané et un build de production optimisé.
+\end{itemize} »
+\end{speechbox}
+
+\begin{techdeepbox}[Tableau récapitulatif Architecture \& Technologies (Aide-mémoire oral)]
+\footnotesize\sffamily
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Couche} & \textbf{Technologies} & \textbf{Raison principale du choix} \\
+    \midrule
+    Simulation 3D & SUMO/TraCI, OSM, Godot 4.7 & Réseau réel (Maârif), trafic réaliste et rendu 3D contrôlable 100 \% fictif \\
+    Stockage média & MinIO (S3 privé), URLs présignées & Découplage des binaires lourds + sécurité des clichés par expiration temporaire \\
+    Messagerie & Mosquitto MQTT + Redis Streams & Collecte IoT légère (MQTT) + résilience, Consumer Groups et \code{XAUTOCLAIM} (Redis) \\
+    Vision \& ALPR & FastAPI, ONNX Runtime, YOLO11n, OpenCV, RapidOCR & Inférence rapide GPU/CPU (~261,5 ms), pipeline modulaire, OCR marocain hybride \\
+    Backend métier & Spring Boot 3, Java 21, PostgreSQL 18, Flyway, STOMP & Rigueur transactionnelle, DTOs \code{record}, idempotence, push \code{AFTER\_COMMIT} \\
+    Sécurité \& Ops & Keycloak, OIDC/PKCE S256, Docker Compose & IAM standardisé, RBAC strict, zéro secret dans Git, déploiement reproductible \\
+    Frontend & React 19, TypeScript strict, Leaflet, Vite & UI temps réel typée (0 \code{any}), cartographie OSM fluide et adaptée par rôle \\
+    \bottomrule
+\end{tabularx}
+\end{techdeepbox}
+
+% ==============================================================================
+% SLIDE 11 — TESTS, RÉSULTATS & SIMULATEUR INTERACTIF
+% ==============================================================================
+\section{Slide 11 — Tests, Résultats \& Simulateur du Pipeline}
+\slidemeta{11 / 12}{1 min 45}{Prouver la fiabilité par des chiffres réels et montrer les 4 scénarios en direct}
+
+\begin{cuebox}
+\textbf{Action interactive :} Commenter les 4 cartes métriques à gauche, puis cliquer sur les boutons du banc de test à droite dans cet ordre : \textbf{1. Signalé} $\rightarrow$ \textbf{2. Rejeu même \code{event\_id}} $\rightarrow$ \textbf{3. Couleur ROUGE (Mismatch)} $\rightarrow$ \textbf{4. Non signalé}.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 11]
+« Une architecture ambitieuse n'a de valeur que si elle est rigoureusement vérifiée. Voici nos métriques réelles issues de nos campagnes de tests automatisés :
+
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item Côté backend, \textbf{238 tests Maven sur 238} passent au vert, couvrant la sécurité JWT, le RBAC, les règles métier, les transitions d'états et l'idempotence.
+    \item Sur la détection de plaques, notre modèle atteint \textbf{99,92 \% de mAP@50}, avec \textbf{14 plaques détectées sur 14} sur nos captures du scénario Maârif.
+    \item La latence moyenne du pipeline complet de 4 modèles ONNX est de \textbf{261,5 ms sur GPU CUDA}, avec \textbf{140 tests sur 141} validés sur le worker Python.
+    \item Sur l'OCR marocain exact, nous obtenons \textbf{71,4 \%} de lecture exacte complète sur les captures Maârif — notamment 3 sur 3 sur notre plaque cible \code{48021|\ar{ب}|6} et 5 sur 5 sur la lettre arabe « \ar{ب} ».
+    \item À cela s'ajoutent \textbf{22/22 tests} sur le service SUMO, une compilation TypeScript stricte sans aucune erreur ni \code{any}, et une conformité complète à nos checklists internes de sécurité et de Clean Code.
+\end{itemize}
+
+Pour illustrer concrètement le comportement du moteur métier, regardons notre simulateur à droite :
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textit{[Scénario 1]} : Le véhicule \code{48021|\ar{ب}|6} passe devant \code{CAM-MAARIF-01} $\rightarrow$ Spring Boot répond \code{HTTP 201 Created}, déclenche \code{VEHICLE\_MATCH} et pousse l'alerte en WebSocket \code{AFTER\_COMMIT}.
+    \item \textit{[Cliquer Scénario 2]} : Supposons une coupure réseau et un rejeu \code{XAUTOCLAIM} avec le \textbf{même \code{event\_id}} $\rightarrow$ Spring Boot répond \code{HTTP 200 OK} avec \code{duplicate: true} et \code{alert\_created: false}. L'idempotence est prouvée : zéro doublon.
+    \item \textit{[Cliquer Scénario 3]} : Même plaque signalée, mais la voiture captée est \textbf{ROUGE} et de marque \textbf{Peugeot} alors que la fiche indique une Renault grise $\rightarrow$ la règle \code{ATTRIBUTE\_MISMATCH} alerte immédiatement l'opérateur pour comparaison visuelle.
+    \item \textit{[Cliquer Scénario 4]} : Un véhicule normal \code{71463|\ar{ب}|6} non signalé $\rightarrow$ il est archivé proprement dans l'historique PostgreSQL sans envoyer aucune notification intrusive à l'opérateur.
+\end{itemize} »
+\end{speechbox}
+
+% ==============================================================================
+% SLIDE 12 — CONCLUSION & PERSPECTIVES
+% ==============================================================================
+\section{Slide 12 — Conclusion \& Perspectives}
+\slidemeta{12 / 12}{1 min 00}{Conclure avec assurance et ouvrir sur la démonstration et les questions}
+
+\begin{cuebox}
+Parler avec enthousiasme et assurance. Maintenir le contact visuel avec le jury sur la phrase finale de remerciement.
+\end{cuebox}
+
+\begin{speechbox}[Discours oral — Slide 12]
+« En conclusion, ce Projet de Fin d'Année nous a permis de concevoir, d'implémenter et de valider une \textbf{chaîne complète de surveillance routière intelligente}, de la simulation 3D jusqu'à l'arbitrage humain temps réel.
+
+Nous avons prouvé qu'il est possible de réunir dans une architecture découplée et sécurisée la simulation \textbf{SUMO / Godot 4}, le transport résilient \textbf{MinIO / MQTT / Redis Streams}, un pipeline Deep Learning \textbf{ONNX} dédié aux plaques marocaines en \textbf{261,5 ms}, un backend \textbf{Spring Boot / PostgreSQL} idempotent, \textbf{Keycloak} et une console \textbf{React 19} typée — le tout validé par plus de \textbf{400 tests automatisés}.
+
+Ce socle ouvre naturellement plusieurs perspectives d'évolution très concrètes :
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+    \item \textbf{Affiner encore l'OCR arabe} en enrichissant le jeu d'entraînement sur les lettres visuellement proches (comme \ar{أ}, \ar{د} et \ar{ذ}) ainsi que sur des conditions nocturnes ou pluvieuses.
+    \item \textbf{Généraliser la validation OSM multi-caméras} en direct sur n'importe quel secteur choisi depuis la carte web.
+    \item \textbf{Passer à l'échelle horizontalement} en ajoutant un verrou distribué pour plusieurs instances backend et de l'autoscaling des workers IA sur Redis Streams.
+    \item \textbf{Enrichir l'analytique routière} avec l'estimation de vitesse moyenne entre deux caméras, la détection de sens interdit et le comptage de flux.
+\end{itemize}
+
+Merci beaucoup pour votre attention. Nous sommes maintenant à votre entière disposition pour répondre à vos questions et vous présenter la démonstration en direct de la plateforme. »
+\end{speechbox}
+
+% ==============================================================================
+% ANNEXE — PRÉPARATION AUX QUESTIONS DU JURY (ARCHITECTURE & TECHNOLOGIES)
+% ==============================================================================
+\newpage
+\section{Annexe — Réponses types aux questions du jury (Architecture \& Tech)}
+
+\begin{jurybox}{Pourquoi utilisez-vous à la fois Mosquitto MQTT et Redis Streams ? Un seul ne suffisait-il pas ?}
+\small\sffamily
+\textbf{Réponse concise :} Ils jouent deux rôles complémentaires. \textbf{MQTT} est un protocole de collecte IoT très léger, idéal côté capteurs/caméras (modèle Pub/Sub). En revanche, MQTT seul ne gère pas nativement les groupes de consommateurs persistants avec reprise automatique sur crash worker. \textbf{Redis Streams} ajoute précisément cette couche de résilience : file persistante, parallélisme par \code{XREADGROUP}, suivi des messages en cours (\code{PEL}), acquittement \code{XACK} et récupération automatique \code{XAUTOCLAIM} en cas de panne d'un worker IA.
+\end{jurybox}
+
+\begin{jurybox}{Que se passe-t-il si le Worker IA plante en plein traitement d'une image ?}
+\small\sffamily
+\textbf{Réponse concise :} Le message n'ayant pas reçu de \code{XACK}, il reste dans la \textit{Pending Entries List} (PEL) de Redis Streams. Après un délai d'inactivité configuré, \code{XAUTOCLAIM} le réattribue automatiquement à un worker actif qui relance l'inférence à partir du JPEG toujours présent dans MinIO. Si un message échoue de façon répétée (image corrompue par exemple), il est isolé dans une \textit{Dead Letter Queue} (DLQ) pour ne pas bloquer la file.
+\end{jurybox}
+
+\begin{jurybox}{Et si le message est rejoué alors que Spring Boot avait déjà enregistré la détection ?}
+\small\sffamily
+\textbf{Réponse concise :} C'est exactement le rôle de notre \textbf{idempotence via \code{event\_id}}. L'identifiant unique généré dès la capture est conservé sur toute la chaîne jusqu'à une contrainte d'unicité en base PostgreSQL. Si le worker renvoie une seconde fois le même \code{event\_id}, Spring Boot détecte le doublon, renvoie \code{HTTP 200 OK} (\code{duplicate: true}) et ne crée ni deuxième détection ni deuxième alerte.
+\end{jurybox}
+
+\begin{jurybox}{Pourquoi stocker les images dans MinIO plutôt que dans PostgreSQL ou dans les messages MQTT ?}
+\small\sffamily
+\textbf{Réponse concise :} Envoyer des images JPEG dans MQTT ou Redis saturerait la mémoire RAM et la bande passante du broker, et les stocker en BLOB dans PostgreSQL alourdirait les sauvegardes et dégraderait les performances SQL. Avec \textbf{MinIO (S3)}, on applique le patron \textit{Claim Check} : stockage objet scalable pour les binaires lourds, métadonnées légères (\code{s3\_key}) dans la file et la base, et accès sécurisé côté navigateur via des \textbf{URLs présignées temporaires} générées après vérification des droits RBAC.
+\end{jurybox}
+
+\begin{jurybox}{Pourquoi publier l'alerte WebSocket en \code{AFTER\_COMMIT} et non directement dans la méthode de service ?}
+\small\sffamily
+\textbf{Réponse concise :} Si l'on poussait l'événement WebSocket avant la fin de la transaction PostgreSQL, deux bugs apparaîtraient : d'abord, le navigateur pourrait recevoir l'alerte et appeler l'API REST pour lire ses détails avant que le \code{COMMIT} ne soit visible (erreur 404) ; ensuite, en cas de \code{ROLLBACK}, une alerte fantôme s'afficherait à l'écran. Le hook \code{AFTER\_COMMIT} garantit une cohérence stricte entre la base de données et l'écran opérateur.
+\end{jurybox}
+
+\begin{jurybox}{Pourquoi avoir choisi ONNX Runtime au lieu d'exécuter directement PyTorch dans le worker ?}
+\small\sffamily
+\textbf{Réponse concise :} PyTorch est idéal pour l'entraînement, mais lourd à embarquer en production. \textbf{ONNX Runtime} offre un moteur d'exécution léger, optimisé au niveau du graphe de calcul, qui réduit la latence (261,5 ms pour 4 modèles sur GPU CUDA) et permet un basculement transparent entre accélération CUDA et exécution CPU sans modifier le code applicatif.
+\end{jurybox}
+
+\begin{jurybox}{Comment sécurisez-vous l'authentification côté Frontend React et côté Worker IA ?}
+\small\sffamily
+\textbf{Réponse concise :} Deux flux OAuth2/OIDC distincts via Keycloak :
+(1) Les utilisateurs web passent par \textbf{Authorization Code + PKCE \code{S256}}, et les jetons JWT sont conservés uniquement en \textbf{mémoire vive} (jamais dans \code{localStorage} pour éviter le vol par XSS).
+(2) Le worker IA utilise un compte de service dédié doté du seul rôle \code{DETECTION\_WRITE}, autorisé uniquement sur \code{/api/v1/internal/**}. Spring Boot vérifie systématiquement la signature JWKS, l'émetteur (\code{iss}) et l'audience \code{smartroad-api}.
+\end{jurybox}
+
+\end{document}

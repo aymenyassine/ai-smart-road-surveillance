@@ -18,6 +18,7 @@ import {
   formatDateTime,
   formatPercent,
 } from "../lib/formatters";
+import { PlateDisplay } from "./PlateDisplay";
 import {
   ALERT_STATUS_LABELS,
   ALERT_STATUS_STYLES,

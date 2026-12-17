@@ -32,6 +32,19 @@ OPENCV_PLATE_MIN_LIGHT_RATIO: float = 0.45
 OPENCV_PLATE_MAX_LIGHT_RATIO: float = 0.98
 OPENCV_PLATE_FALLBACK_CONFIDENCE: float = 0.50
 
+ZOOM_CROP_X_START: float = 0.15
+ZOOM_CROP_X_END: float = 0.85
+ZOOM_CROP_Y_START: float = 0.20
+ZOOM_CROP_Y_END: float = 1.00
+ZOOMED_VEHICLE_CONF_THRESHOLD: float = 0.22
+
+MIN_PLATE_RECTIFY_WIDTH: int = 140
+MIN_PLATE_RECTIFY_HEIGHT: int = 40
+PLATE_RECTIFY_UPSCALE_FACTOR: int = 3
+PLATE_MARGIN_MIN_PX: int = 4
+PLATE_MARGIN_X_DIVISOR: int = 5
+PLATE_MARGIN_Y_DIVISOR: int = 2
+
 
 def compute_letterbox_params(
     orig_width: int,
@@ -389,28 +402,101 @@ class YoloOnnxDetector:
             target_size=target_size,
         )
 
-    def detect_vehicle(self, image: object) -> VehicleDetection | None:
-        """Detect the primary road vehicle in the image using the YOLO ONNX model."""
-        if image is None:
-            return None
-        session = self._get_vehicle_session()
-        if session is None:
-            return None
+    @staticmethod
+    def _central_lower_roi(width: int, height: int) -> BoundingBox:
+        return BoundingBox(
+            x1=int(round(width * ZOOM_CROP_X_START)),
+            y1=int(round(height * ZOOM_CROP_Y_START)),
+            x2=int(round(width * ZOOM_CROP_X_END)),
+            y2=int(round(height * ZOOM_CROP_Y_END)),
+        ).clamp(width, height)
 
+    def _detect_vehicle_on_box(
+        self,
+        session: object,
+        image: object,
+        box: BoundingBox | None,
+        conf_threshold: float,
+        full_size: tuple[int, int],
+    ) -> VehicleDetection | None:
+        region = _crop_image(image, box) if box is not None else image
         hits = self._run_yolo_session(
             session=session,
-            image=image,
+            image=region,
             allowed_classes=set(COCO_VEHICLE_CLASSES.keys()),
-            conf_threshold=self._vehicle_conf_threshold,
+            conf_threshold=conf_threshold,
         )
         if not hits:
             return None
-        class_id, confidence, bbox = max(hits, key=lambda item: (item[2].area, item[1]))
+        class_id, confidence, local_bbox = max(hits, key=lambda item: (item[2].area, item[1]))
+        offset_x, offset_y = (box.x1, box.y1) if box is not None else (0, 0)
+        bbox = _translate_bbox(local_bbox, offset_x, offset_y, *full_size)
+        if bbox.area <= 0:
+            return None
         return VehicleDetection(
             categorie_ia=COCO_VEHICLE_CLASSES[class_id],
             confidence=float(confidence),
             bbox=bbox,
         )
+
+    def detect_vehicle(self, image: object) -> VehicleDetection | None:
+        """Detect the primary road vehicle, retrying on a zoomed central-lower ROI."""
+        if image is None:
+            return None
+        session = self._get_vehicle_session()
+        size = _extract_image_size(image)
+        if session is None or size is None:
+            return None
+
+        full_hit = self._detect_vehicle_on_box(
+            session, image, None, self._vehicle_conf_threshold, size
+        )
+        if full_hit is not None:
+            return full_hit
+
+        roi = self._central_lower_roi(*size)
+        if roi.area <= 0:
+            return None
+        return self._detect_vehicle_on_box(
+            session, image, roi, ZOOMED_VEHICLE_CONF_THRESHOLD, size
+        )
+
+    @staticmethod
+    def _locate_plate_in_region(
+        image: object,
+        region: BoundingBox,
+        upscale: bool,
+    ) -> tuple[BoundingBox, object] | None:
+        from PIL import Image
+        from .plate_geometry import locate_segmented_plate
+
+        if not isinstance(image, Image.Image):
+            return None
+        clamped = region.clamp(*image.size)
+        if clamped.area <= 0:
+            return None
+        if not upscale:
+            return locate_segmented_plate(image, clamped)
+
+        crop_img = image.crop((clamped.x1, clamped.y1, clamped.x2, clamped.y2))
+        factor = PLATE_RECTIFY_UPSCALE_FACTOR
+        upscaled = crop_img.resize(
+            (crop_img.width * factor, crop_img.height * factor),
+            Image.Resampling.LANCZOS,
+        )
+        match = locate_segmented_plate(
+            upscaled, BoundingBox(0, 0, upscaled.width, upscaled.height)
+        )
+        if match is None:
+            return None
+        local_bbox, rectified = match
+        full_bbox = BoundingBox(
+            x1=clamped.x1 + int(round(local_bbox.x1 / factor)),
+            y1=clamped.y1 + int(round(local_bbox.y1 / factor)),
+            x2=clamped.x1 + int(round(local_bbox.x2 / factor)),
+            y2=clamped.y1 + int(round(local_bbox.y2 / factor)),
+        ).clamp(*image.size)
+        return (full_bbox, rectified) if full_bbox.area > 0 else None
 
     def detect_plate(
         self,
@@ -419,25 +505,53 @@ class YoloOnnxDetector:
     ) -> PlateDetection | None:
         """Use YOLO to propose a plate, then fit its printed face for OCR."""
         from PIL import Image
-        from .plate_geometry import locate_segmented_plate
 
         proposal = self._propose_plate(image, vehicle_bbox)
         if not isinstance(image, Image.Image):
             return proposal
-        search_regions = []
+        search_regions: list[tuple[BoundingBox, bool]] = []
         if proposal is not None:
             b = proposal.bbox
-            dx, dy = max(4, b.width // 5), max(4, b.height // 2)
-            search_regions.append(BoundingBox(b.x1 - dx, b.y1 - dy, b.x2 + dx, b.y2 + dy))
-        search_regions.append(vehicle_bbox or BoundingBox(0, 0, *image.size))
-        for index, region in enumerate(search_regions):
-            match = locate_segmented_plate(image, region)
+            dx = max(PLATE_MARGIN_MIN_PX, b.width // PLATE_MARGIN_X_DIVISOR)
+            dy = max(PLATE_MARGIN_MIN_PX, b.height // PLATE_MARGIN_Y_DIVISOR)
+            expanded = BoundingBox(b.x1 - dx, b.y1 - dy, b.x2 + dx, b.y2 + dy)
+            needs_upscale = (
+                b.width < MIN_PLATE_RECTIFY_WIDTH or b.height < MIN_PLATE_RECTIFY_HEIGHT
+            )
+            search_regions.append((expanded, needs_upscale))
+        search_regions.append((vehicle_bbox or BoundingBox(0, 0, *image.size), False))
+        for index, (region, upscale) in enumerate(search_regions):
+            match = self._locate_plate_in_region(image, region, upscale=upscale)
             if match is not None:
                 bbox, rectified = match
-                confidence = (proposal.confidence if proposal is not None and index == 0
-                              else OPENCV_PLATE_FALLBACK_CONFIDENCE)
-                return PlateDetection(confidence, bbox, rectified)
+                confidence = (
+                    proposal.confidence
+                    if proposal is not None and index == 0
+                    else OPENCV_PLATE_FALLBACK_CONFIDENCE
+                )
+                return PlateDetection(confidence, bbox, rectified)  # type: ignore[arg-type]
         return proposal
+
+    def _run_plate_yolo_on_box(
+        self,
+        session: object,
+        image: object,
+        box: BoundingBox | None,
+        full_size: tuple[int, int],
+    ) -> PlateDetection | None:
+        region = _crop_image(image, box) if box is not None else image
+        hits = self._run_yolo_session(
+            session=session,
+            image=region,
+            allowed_classes={PLATE_CLASS_ID},
+            conf_threshold=self._plate_conf_threshold,
+        )
+        if not hits:
+            return None
+        _, confidence, local_bbox = hits[0]
+        offset_x, offset_y = (box.x1, box.y1) if box is not None else (0, 0)
+        full_bbox = _translate_bbox(local_bbox, offset_x, offset_y, *full_size)
+        return PlateDetection(confidence=float(confidence), bbox=full_bbox) if full_bbox.area > 0 else None
 
     def _propose_plate(
         self,
@@ -450,42 +564,25 @@ class YoloOnnxDetector:
         size = _extract_image_size(image)
         if size is None:
             return None
-        full_width, full_height = size
 
         session = self._get_plate_session()
         if session is None:
             return self._detect_plate_opencv(image, vehicle_bbox)
 
-        region = image
-        offset_x, offset_y = 0, 0
         if vehicle_bbox is not None:
-            clamped = vehicle_bbox.clamp(full_width, full_height)
-            if clamped.area > 0:
-                region = _crop_image(image, clamped)
-                offset_x, offset_y = clamped.x1, clamped.y1
+            clamped = vehicle_bbox.clamp(*size)
+            hit = self._run_plate_yolo_on_box(
+                session, image, clamped if clamped.area > 0 else None, size
+            )
+            return hit if hit is not None else self._detect_plate_opencv(image, vehicle_bbox)
 
-        hits = self._run_yolo_session(
-            session=session,
-            image=region,
-            allowed_classes={PLATE_CLASS_ID},
-            conf_threshold=self._plate_conf_threshold,
-        )
-        if not hits:
-            # The ONNX plate model is trained on real plates and can miss
-            # synthetic/Godot plates. Try the local bright-contour fallback
-            # before giving up, even when the ONNX model itself is available.
-            return self._detect_plate_opencv(image, vehicle_bbox)
-        _, confidence, local_bbox = hits[0]
-        full_bbox = _translate_bbox(
-            local_bbox,
-            offset_x=offset_x,
-            offset_y=offset_y,
-            max_width=full_width,
-            max_height=full_height,
-        )
-        if full_bbox.area <= 0:
-            return None
-        return PlateDetection(confidence=float(confidence), bbox=full_bbox)
+        roi = self._central_lower_roi(*size)
+        if roi.area > 0:
+            roi_hit = self._run_plate_yolo_on_box(session, image, roi, size)
+            if roi_hit is not None:
+                return roi_hit
+        full_hit = self._run_plate_yolo_on_box(session, image, None, size)
+        return full_hit if full_hit is not None else self._detect_plate_opencv(image, vehicle_bbox)
 
     def _detect_plate_opencv(
         self,

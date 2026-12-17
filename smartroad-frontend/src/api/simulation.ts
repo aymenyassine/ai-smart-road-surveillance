@@ -10,9 +10,33 @@ export interface FetchSimulationRunsParams {
   size?: number;
 }
 
+export interface SimulationVehicle {
+  id: string;
+  plate?: string | null;
+  latitude: number;
+  longitude: number;
+  speed?: number | null;
+  angle?: number | null;
+}
+
+export interface SimulationVehiclesResponse {
+  time?: number;
+  finished?: boolean;
+  vehicles: SimulationVehicle[];
+  count?: number;
+  running?: boolean;
+}
+
 export async function fetchSimulationStatus(): Promise<SimulationRunResponse> {
   const response = await apiClient.get<SimulationRunResponse>(
     "/simulation/status"
+  );
+  return response.data;
+}
+
+export async function fetchSimulationVehicles(): Promise<SimulationVehiclesResponse> {
+  const response = await apiClient.get<SimulationVehiclesResponse>(
+    "/simulation/vehicles"
   );
   return response.data;
 }

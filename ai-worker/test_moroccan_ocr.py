@@ -248,6 +248,34 @@ class MoroccanPlateOcrTests(unittest.TestCase):
         self.digits.assert_not_called()
         self.build_arabic.assert_not_called()
 
+    def test_upscales_small_plate_before_letter_classification(self) -> None:
+        seen_letter_sizes: list[tuple[int, int]] = []
+        letter_classifier = Mock()
+        letter_classifier.is_loaded = True
+
+        def fake_classify(crop: Image.Image) -> tuple[str, float]:
+            seen_letter_sizes.append(crop.size)
+            return ("ه", 0.96)
+
+        letter_classifier.classify.side_effect = fake_classify
+        self.digits.return_value = ([("86325", 0.98), ("6", 0.97)], 0.01)
+        engine = MoroccanPlateOcr(
+            arabic_model_path=self.model_path,
+            recognize_digits=self.digits,
+            letter_classifier=letter_classifier,
+        )
+
+        small_plate = _make_plate_with_bars(width=80, height=24, left_x=44, right_x=62)
+        result = engine.read_plate(small_plate)
+        self.assertEqual(result, OcrPrediction("86325|ه|6", 0.96))
+        self.assertGreaterEqual(seen_letter_sizes[0][0], 30)
+        self.assertGreaterEqual(seen_letter_sizes[0][1], 40)
+
+        rectified_plate = _make_plate_with_bars(width=224, height=60, left_x=125, right_x=175)
+        engine.read_plate(rectified_plate)
+        # 224x60 >= (200, 55), so it is NOT upscaled upstream
+        self.assertLess(seen_letter_sizes[1][1], 60)
+
 
 class MoroccanOcrRoutingTests(unittest.TestCase):
     def setUp(self) -> None:
