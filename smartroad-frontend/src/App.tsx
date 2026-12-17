@@ -16,7 +16,6 @@ import { OperatorHistoriquePage } from "./pages/operator/OperatorHistoriquePage"
 
 function LoginPage() {
   const { initialized, authenticated, error, login, logout, user } = useAuth();
-  if (!initialized) return <main className="auth-screen"><section className="auth-card"><span className="brand-mark">S</span><h1>Connexion à SmartRoad</h1><p>Vérification de la session Keycloak…</p></section></main>;
 
   if (authenticated) {
     if (user?.roles.includes(SmartRoadRole.ADMIN)) return <Navigate to="/admin/dashboard" replace />;
@@ -24,16 +23,210 @@ function LoginPage() {
     if (user?.roles.includes(SmartRoadRole.OPERATOR)) return <Navigate to="/operator/supervision" replace />;
   }
 
-  return <main className="auth-screen"><section className="auth-card">
-    <span className="brand-mark">S</span><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><h1>Connexion</h1>
-    <p>Connecte-toi avec Keycloak avec un compte ayant le rôle <code>ADMIN</code>, <code>REPORT_MANAGER</code> ou <code>OPERATOR</code>.</p>
-    {error && <p className="inline-error">Keycloak ne répond pas : {error}</p>}
-    {authenticated && <p className="inline-error">Le compte {user?.username} ne possède pas un rôle autorisé.</p>}
-    {authenticated
-      ? <button className="button primary auth-button" onClick={() => void logout()}>Se déconnecter</button>
-      : <button className="button primary auth-button" onClick={() => void login()}>Connexion Keycloak</button>}
-    <small>Authentification via le realm SmartRoad.</small>
-  </section></main>;
+  return (
+    <main className="login-split" style={{
+      minHeight: "100vh",
+      display: "grid",
+      gridTemplateColumns: "1fr 480px",
+      background: "#050a12",
+      fontFamily: "Inter, 'Segoe UI', sans-serif",
+    }}>
+      {/* LEFT — hero */}
+      <div className="login-hero" style={{
+        position: "relative",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        padding: "60px 64px",
+        background: "linear-gradient(135deg, #030810 0%, #071428 50%, #030c1a 100%)",
+      }}>
+        {/* réseau de lignes SVG en arrière-plan */}
+        <svg style={{ position:"absolute", inset:0, width:"100%", height:"100%", opacity:0.18 }} viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+          <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#00d4ff" stopOpacity="0.6"/><stop offset="100%" stopColor="#00d4ff" stopOpacity="0"/></radialGradient></defs>
+          {/* nodes */}
+          {[[120,80],[300,40],[500,120],[680,60],[760,200],[600,280],[420,340],[200,300],[60,200],[340,200],[560,400],[150,440],[700,420]].map(([x,y],i) => (
+            <circle key={i} cx={x} cy={y} r="4" fill="#00d4ff" opacity="0.8"/>
+          ))}
+          {/* edges */}
+          {[[[120,80],[300,40]],[[300,40],[500,120]],[[500,120],[680,60]],[[680,60],[760,200]],[[760,200],[600,280]],[[600,280],[420,340]],[[420,340],[200,300]],[[200,300],[60,200]],[[60,200],[120,80]],[[300,40],[340,200]],[[340,200],[420,340]],[[340,200],[200,300]],[[500,120],[600,280]],[[560,400],[700,420]],[[150,440],[200,300]],[[560,400],[420,340]]].map(([[x1,y1],[x2,y2]],i) => (
+            <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#00d4ff" strokeWidth="1" opacity="0.5"/>
+          ))}
+        </svg>
+
+        {/* route gradient en bas */}
+        <div style={{
+          position: "absolute",
+          bottom: 0, left: 0, right: 0,
+          height: "45%",
+          background: "linear-gradient(to top, rgba(0,30,60,0.95) 0%, transparent 100%)",
+          pointerEvents: "none",
+        }}/>
+        {/* faux effet autoroute */}
+        <div style={{
+          position: "absolute",
+          bottom: 0, left: 0, right: 0,
+          height: "35%",
+          background: "linear-gradient(135deg, rgba(0,100,200,0.08) 0%, rgba(0,212,255,0.04) 100%)",
+          borderTop: "1px solid rgba(0,212,255,0.1)",
+        }}/>
+
+        {/* contenu hero */}
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <h1 style={{
+            margin: "0 0 16px",
+            fontSize: "clamp(2.4rem, 4vw, 3.6rem)",
+            fontWeight: 900,
+            lineHeight: 1.1,
+            letterSpacing: "-0.03em",
+            color: "#e0f4ff",
+          }}>
+            La route,<br/>
+            <span style={{
+              background: "linear-gradient(90deg, #00d4ff, #00ff9f)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}>plus intelligente.</span>
+          </h1>
+          <p style={{ margin: "0 0 40px", color: "#7a92a8", fontSize: "1.05rem", maxWidth: 420, lineHeight: 1.6 }}>
+            Surveillez le réseau routier en temps réel grâce à l'intelligence artificielle.
+          </p>
+
+          {/* feature pills */}
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            {[
+              { icon: "📷", label: "Détection en temps réel" },
+              { icon: "⚠️", label: "Alertes prioritaires" },
+              { icon: "🖥", label: "Vue centralisée" },
+            ].map(({ icon, label }) => (
+              <div key={label} style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                background: "rgba(0,212,255,0.08)",
+                border: "1px solid rgba(0,212,255,0.25)",
+                borderRadius: 10,
+                color: "#e0f4ff",
+                fontSize: "0.82rem",
+                fontWeight: 600,
+                backdropFilter: "blur(4px)",
+              }}>
+                <span>{icon}</span>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT — login card */}
+      <div className="login-panel" style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "40px 36px",
+        background: "#080f1a",
+        borderLeft: "1px solid rgba(0,212,255,0.12)",
+      }}>
+        <section style={{
+          width: "100%",
+          maxWidth: 380,
+          display: "grid",
+          gap: 0,
+        }}>
+          {/* brand */}
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 36 }}>
+            <div style={{
+              width: 44, height: 44,
+              display: "grid", placeItems: "center",
+              background: "linear-gradient(135deg, #0066ff, #00d4ff)",
+              borderRadius: 12,
+              fontWeight: 900,
+              fontSize: 18,
+              color: "#050a12",
+              boxShadow: "0 0 20px rgba(0,212,255,0.4)",
+            }}>S</div>
+            <div>
+              <div style={{ color: "#00d4ff", fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.14em" }}>AI SMART ROAD</div>
+              <div style={{ color: "#e0f4ff", fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.14em" }}>SURVEILLANCE</div>
+            </div>
+          </div>
+
+          {/* heading */}
+          <h2 style={{ margin: "0 0 8px", color: "#e0f4ff", fontSize: "1.9rem", fontWeight: 800, letterSpacing: "-0.03em" }}>
+            {!initialized ? "Chargement…" : "Connexion"}
+          </h2>
+          <p style={{ margin: "0 0 32px", color: "#7a92a8", fontSize: "0.88rem", lineHeight: 1.5 }}>
+            {!initialized
+              ? "Vérification de la session Keycloak…"
+              : "Accédez à votre espace de supervision routière."}
+          </p>
+
+          {/* errors */}
+          {error && (
+            <div style={{
+              marginBottom: 16, padding: "10px 14px",
+              background: "rgba(185,54,74,0.2)",
+              border: "1px solid rgba(215,75,94,0.4)",
+              borderRadius: 8, color: "#ffd1d5", fontSize: "0.82rem",
+            }}>
+              Keycloak ne répond pas : {error}
+            </div>
+          )}
+          {authenticated && (
+            <div style={{
+              marginBottom: 16, padding: "10px 14px",
+              background: "rgba(185,54,74,0.2)",
+              border: "1px solid rgba(215,75,94,0.4)",
+              borderRadius: 8, color: "#ffd1d5", fontSize: "0.82rem",
+            }}>
+              Le compte {user?.username} ne possède pas un rôle autorisé.
+            </div>
+          )}
+
+          {/* CTA button */}
+          <button
+            onClick={() => void (authenticated ? logout() : login())}
+            disabled={!initialized}
+            style={{
+              width: "100%",
+              padding: "14px 20px",
+              background: initialized
+                ? "linear-gradient(90deg, #0066ff, #00d4ff)"
+                : "rgba(0,212,255,0.2)",
+              border: "none",
+              borderRadius: 10,
+              color: initialized ? "#050a12" : "#7a92a8",
+              fontSize: "0.95rem",
+              fontWeight: 800,
+              cursor: initialized ? "pointer" : "default",
+              boxShadow: initialized ? "0 0 24px rgba(0,212,255,0.4)" : "none",
+              transition: "all 0.2s ease",
+              letterSpacing: "0.01em",
+            }}
+          >
+            {!initialized
+              ? "Vérification en cours…"
+              : authenticated
+                ? "Se déconnecter"
+                : "Se connecter avec Keycloak →"}
+          </button>
+
+          {/* footer note */}
+          <p style={{ marginTop: 20, color: "#4a6070", fontSize: "0.78rem", textAlign: "center" }}>
+            Accès sécurisé via le realm SmartRoad
+          </p>
+
+          {/* roles */}
+          <p style={{ marginTop: 8, color: "#2a4055", fontSize: "0.72rem", textAlign: "center", letterSpacing: "0.1em", fontWeight: 600 }}>
+            ADMIN · REPORT_MANAGER · OPERATOR
+          </p>
+        </section>
+      </div>
+    </main>
+  );
 }
 
 function RequireAdmin() {

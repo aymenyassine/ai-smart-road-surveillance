@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartRoad - Design Preview</title>
+    <style>
+        :root {
+            --canvas: #050a12;
+            --surface: #0f1621;
+            --raised: #151f2b;
+            --border: #1a3a52;
+            --text: #e0f4ff;
+            --muted: #7a92a8;
+            --accent: #00d4ff;
+            --accent-secondary: #00ff9f;
+            --success: #00ff9f;
+            --warning: #ffa800;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--canvas);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #0066ff, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        h2 {
+            font-size: 1.8em;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1.5px solid var(--accent);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15), inset 0 0 1px rgba(0, 212, 255, 0.3);
+        }
+
+        .card h3 {
+            color: var(--accent);
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .card p {
+            color: var(--muted);
+            font-size: 0.95em;
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border-radius: 7px;
+            font-weight: 700;
+            font-size: 12px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0066ff, #00d4ff);
+            color: #050a12;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.15);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.6);
+        }
+
+        .btn-secondary {
+            background: var(--raised);
+            border: 1.5px solid var(--accent);
+            color: var(--accent);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 212, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85em;
+            border: 1px solid;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.15);
+        }
+
+        .badge-success {
+            color: var(--success);
+            background: rgba(0, 255, 159, 0.1);
+            border-color: rgba(0, 255, 159, 0.3);
+            box-shadow: 0 0 10px rgba(0, 255, 159, 0.15);
+        }
+
+        .badge-warning {
+            color: var(--warning);
+            background: rgba(255, 168, 0, 0.1);
+            border-color: rgba(255, 168, 0, 0.3);
+            box-shadow: 0 0 10px rgba(255, 168, 0, 0.15);
+        }
+
+        .badge-neutral {
+            color: var(--accent);
+            background: rgba(0, 212, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        /* Metric Cards */
+        .metric {
+            background: var(--surface);
+            border: 1.5px solid var(--accent);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric:after {
+            position: absolute;
+            right: -30px;
+            bottom: -60px;
+            width: 100px;
+            height: 100px;
+            border: 1px solid rgba(0, 212, 255, 0.22);
+            border-radius: 50%;
+            content: "";
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.25);
+        }
+
+        .metric strong {
+            display: block;
+            font-size: 1.8em;
+            letter-spacing: -0.04em;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .metric small {
+            display: block;
+            color: var(--muted);
+            font-size: 0.9em;
+        }
+
+        /* Inputs */
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.9em;
+            font-weight: 650;
+            margin-bottom: 6px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 9px 10px;
+            color: var(--text);
+            background: var(--raised);
+            border: 1.5px solid rgba(0, 212, 255, 0.3);
+            border-radius: 7px;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.1);
+            font-family: inherit;
+            font-size: 1em;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.3);
+        }
+
+        /* Color Palette */
+        .palette {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .color-box {
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .color-box strong {
+            display: block;
+            margin-top: 10px;
+            font-size: 0.85em;
+        }
+
+        .color-box small {
+            display: block;
+            color: var(--muted);
+            font-size: 0.75em;
+            margin-top: 5px;
+        }
+
+        .demo-section {
+            background: var(--surface);
+            border: 1.5px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 40px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .demo-section h3 {
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .gradient-box {
+            height: 100px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0066ff, #00d4ff);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 SmartRoad Frontend Modernization</h1>
+        <p class="subtitle">Dark Tech-Futuristic Design with Luminescent Cyan Accents</p>
+
+        <!-- Color Palette -->
+        <h2>🎯 New Color Palette</h2>
+        <div class="palette">
+            <div class="color-box" style="background: #050a12; border: 1.5px solid var(--accent);">
+                <div style="width: 40px; height: 40px; background: #050a12; margin: 0 auto; border: 1px solid var(--accent); border-radius: 4px;"></div>
+                <strong>Canvas</strong>
+                <small>#050a12</small>
+            </div>
+            <div class="color-box" style="background: #0f1621;">
+                <div style="width: 40px; height: 40px; background: #0f1621; margin: 0 auto; border: 1px solid var(--accent); border-radius: 4px;"></div>
+                <strong>Surface</strong>
+                <small>#0f1621</small>
+            </div>
+            <div class="color-box" style="background: #00d4ff;">
+                <div style="width: 40px; height: 40px; background: #00d4ff; margin: 0 auto; border-radius: 4px;"></div>
+                <strong>Accent</strong>
+                <small>#00d4ff</small>
+            </div>
+            <div class="color-box" style="background: #0066ff;">
+                <div style="width: 40px; height: 40px; background: #0066ff; margin: 0 auto; border-radius: 4px;"></div>
+                <strong>Primary</strong>
+                <small>#0066ff</small>
+            </div>
+            <div class="color-box" style="background: #00ff9f;">
+                <div style="width: 40px; height: 40px; background: #00ff9f; margin: 0 auto; border-radius: 4px;"></div>
+                <strong>Success</strong>
+                <small>#00ff9f</small>
+            </div>
+            <div class="color-box" style="background: #ffa800;">
+                <div style="width: 40px; height: 40px; background: #ffa800; margin: 0 auto; border-radius: 4px;"></div>
+                <strong>Warning</strong>
+                <small>#ffa800</small>
+            </div>
+        </div>
+
+        <!-- Gradients -->
+        <h2>✨ Gradient Effects</h2>
+        <div class="grid-2">
+            <div class="demo-section">
+                <h3>Blue → Cyan</h3>
+                <div class="gradient-box">Primary Gradient</div>
+            </div>
+            <div class="demo-section">
+                <h3>Dark Gradient (Sidebar)</h3>
+                <div style="height: 100px; border-radius: 8px; background: linear-gradient(180deg, #0a1420 0%, #050a12 100%); box-shadow: 0 0 25px rgba(0, 212, 255, 0.3); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--accent);">Sidebar Gradient</div>
+            </div>
+        </div>
+
+        <!-- Buttons -->
+        <h2>🔘 Button States</h2>
+        <div class="demo-section">
+            <div class="button-group">
+                <button class="btn btn-primary">Primary Button</button>
+                <button class="btn btn-secondary">Secondary Button</button>
+                <button class="btn btn-primary" style="opacity: 0.6;">Disabled State</button>
+            </div>
+        </div>
+
+        <!-- Cards -->
+        <h2>📦 Card Components</h2>
+        <div class="grid-3">
+            <div class="card">
+                <h3>Détections</h3>
+                <strong style="color: var(--accent); font-size: 1.5em;">1,234</strong>
+                <p>Total enregistré</p>
+            </div>
+            <div class="card">
+                <h3>Alertes</h3>
+                <strong style="color: var(--accent); font-size: 1.5em;">47</strong>
+                <p>12 nouvelles · 8 en examen</p>
+            </div>
+            <div class="card">
+                <h3>Signalements</h3>
+                <strong style="color: var(--accent); font-size: 1.5em;">23</strong>
+                <p>9 clôturés</p>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <h2>📊 Metric Cards with Glow</h2>
+        <div class="grid-3">
+            <div class="metric">
+                <strong>Total Violations</strong>
+                <small>Violations detected</small>
+            </div>
+            <div class="metric">
+                <strong>Active Cameras</strong>
+                <small>Streaming live</small>
+            </div>
+            <div class="metric">
+                <strong>System Health</strong>
+                <small>All services operational</small>
+            </div>
+        </div>
+
+        <!-- Status Badges -->
+        <h2>🏷️ Status Badges</h2>
+        <div class="demo-section">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <span class="badge badge-success">✓ Online</span>
+                <span class="badge badge-warning">⚠ Warning</span>
+                <span class="badge badge-neutral">ℹ Neutral</span>
+            </div>
+        </div>
+
+        <!-- Forms -->
+        <h2>📝 Form Inputs</h2>
+        <div class="demo-section">
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Camera Name</label>
+                    <input type="text" placeholder="Enter camera name" />
+                </div>
+                <div class="input-group">
+                    <label>Select Role</label>
+                    <select>
+                        <option>Administrator</option>
+                        <option>Operator</option>
+                        <option>Viewer</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Status Cards -->
+        <h2>🔧 Service Status Cards</h2>
+        <div class="grid-3">
+            <div class="card">
+                <h3>Backend Spring Boot</h3>
+                <span class="badge badge-success">En ligne</span>
+                <p style="margin-top: 10px;">API métier · port 8080</p>
+            </div>
+            <div class="card">
+                <h3>Worker IA FastAPI</h3>
+                <span class="badge badge-success">En ligne</span>
+                <p style="margin-top: 10px;">Inférence ONNX · port 8001</p>
+            </div>
+            <div class="card">
+                <h3>Simulation</h3>
+                <span class="badge badge-neutral">En pause</span>
+                <p style="margin-top: 10px;">Aucun scénario actif</p>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <h2>🚀 Quick Action Links</h2>
+        <div class="grid-3">
+            <div style="background: var(--surface); border: 1.5px solid var(--accent); border-radius: 10px; padding: 15px; box-shadow: 0 0 15px rgba(0, 212, 255, 0.15); transition: all 0.3s ease; cursor: pointer;">
+                <small style="color: var(--muted);">ALERTES EN DIRECT</small>
+                <strong style="display: block; margin-top: 8px; color: var(--text);">Ouvrir la supervision →</strong>
+                <small style="display: block; margin-top: 8px; color: var(--muted);">Caméras, alertes et décisions</small>
+            </div>
+            <div style="background: var(--surface); border: 1.5px solid var(--accent); border-radius: 10px; padding: 15px; box-shadow: 0 0 15px rgba(0, 212, 255, 0.15); transition: all 0.3s ease; cursor: pointer;">
+                <small style="color: var(--muted);">PILOTAGE</small>
+                <strong style="display: block; margin-top: 8px; color: var(--text);">Gérer la simulation →</strong>
+                <small style="display: block; margin-top: 8px; color: var(--muted);">Démarrer, mettre en pause ou arrêter</small>
+            </div>
+            <div style="background: var(--surface); border: 1.5px solid var(--accent); border-radius: 10px; padding: 15px; box-shadow: 0 0 15px rgba(0, 212, 255, 0.15); transition: all 0.3s ease; cursor: pointer;">
+                <small style="color: var(--muted);">INTELLIGENCE ARTIFICIELLE</small>
+                <strong style="display: block; margin-top: 8px; color: var(--text);">État du worker IA →</strong>
+                <small style="display: block; margin-top: 8px; color: var(--muted);">Modèles, pipeline et flux caméra</small>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <h2>✅ Summary of Changes</h2>
+        <div class="demo-section">
+            <ul style="list-style: none; padding: 0;">
+                <li style="padding: 8px 0; color: var(--muted);">✓ Dark navy background (`#050a12`) for premium feel</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Luminescent cyan borders (1.5px) on all cards and panels</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Glowing box-shadow effects for depth perception</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Blue-to-cyan gradients for buttons and brand elements</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Color-coded status badges with matching glow</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Enhanced form inputs with cyan focus states</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Interactive hover effects with smooth transitions</li>
+                <li style="padding: 8px 0; color: var(--muted);">✓ Maintained WCAG accessibility standards</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>
