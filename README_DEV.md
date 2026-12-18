@@ -1,12 +1,13 @@
 # Guide de démarrage rapide — AI Smart Road Surveillance
 
-Ce guide permet de lancer toute l'architecture en **3 étapes** (les 3 modules `backend/`, `ai-worker/` et `frontend/` sont séparés).
+Ce guide permet de lancer l'architecture de développement : l'infrastructure Docker, le backend Spring Boot et l'interface par rôles `smartroad-frontend/`.
 
 ## 0. Préparer les secrets locaux (`.env`, ignoré par Git)
 
 ```bash
 cp .env.example .env
 # Puis éditer .env avec vos propres mots de passe et clé JWT (>= 32 caractères)
+# Générer un jeton avec « openssl rand -hex 32 », puis remplacer SUMO_SERVICE_TOKEN.
 ```
 
 ## 1. Démarrer l'infrastructure Docker (PostgreSQL 18, MinIO, Mosquitto, Redis, Worker IA)
@@ -42,7 +43,8 @@ Services disponibles :
 - **MinIO Console S3** : `http://localhost:9001` (identifiants définis dans votre `.env`) — buckets créés automatiquement : `smartroad-captures` et `smartroad-references`
 - **Eclipse Mosquitto (MQTT)** : `localhost:1883`
 - **Redis Streams** : `localhost:6379`
-- **Worker IA (FastAPI + ONNX Runtime)** : `http://localhost:8001/health` (flux live MJPEG : `GET /api/v1/stream/{camera_id}`)
+- **Worker IA (FastAPI + ONNX Runtime)** : `http://localhost:8001/health` (flux live MJPEG : `GET /api/v1/stream/{camera_id}`). Le port hôte est limité à `127.0.0.1`; Godot publie au plus une image JPEG par seconde et par caméra sur le worker. Le flux live est destiné au poste local, et ses routes restent sans authentification tant que le port demeure lié à la boucle locale.
+- **Contrôleur SUMO** : `http://127.0.0.1:8090/health`; il attend les commandes du backend et ne démarre le trafic que depuis le panneau Simulation ADMIN. Ses routes privées exigent `SUMO_SERVICE_TOKEN`.
 
 ### OCR des plaques marocaines du Maârif
 
@@ -76,7 +78,7 @@ mvn spring-boot:run
 ## 3. Démarrer le Frontend React 19 + Vite
 
 ```bash
-cd frontend
+cd smartroad-frontend
 npm install
 npm run dev
 ```
@@ -84,21 +86,39 @@ npm run dev
 - Interface Web disponible sur `http://localhost:5173`
 - Le proxy Vite redirige automatiquement `/api` et `/ws` vers Spring Boot (`:8080`), et `/ai` vers le Worker IA (`:8001`).
 
-## Lancer la simulation Maârif avec Godot 4.7
+## Piloter une simulation depuis le frontend
 
-Après avoir démarré le Compose principal, Spring Boot et le frontend, lance SUMO
-depuis la racine du dépôt, puis ouvre la scène Maârif avec Godot :
+Après le Compose, Spring Boot et le frontend, connecte-toi avec un compte ADMIN,
+puis ouvre **Simulation**. Le service SUMO est déjà disponible dans le Compose;
+le bouton **Démarrer** lui demande de préparer un réseau OpenStreetMap à partir
+du centre cliqué sur la carte, du rayon et du nombre de véhicules, puis le
+backend lance Godot sur ce réseau. Les positions et orientations des caméras
+sont envoyées à la scène et conservées pour les captures.
+
+Le backend doit s'exécuter sur la machine qui dispose de Godot. Lorsque Maven
+est lancé depuis `backend/`, Spring Boot importe le `.env` situé à la racine du
+dépôt. Configure `GODOT_EXECUTABLE` et `GODOT_PROJECT_PATH` dans ce fichier. Si
+`godot` n'est pas dans le `PATH`, mets le chemin absolu du binaire, par exemple
+`GODOT_EXECUTABLE=/chemin/absolu/vers/Godot`. Le chemin du projet peut rester
+`GODOT_PROJECT_PATH=../env/godot/simple_godot_car_simulation`.
+
+Pour des raisons de charge et de disponibilité OpenStreetMap, le rayon est limité à 250–1500 m,
+le trafic à 1–50 véhicules et les caméras à 1–8 par run. Les départs restent espacés
+d'environ une minute pour ne pas multiplier la densité lorsque le nombre total de véhicules
+augmente. Les points de départ et d'arrivée sont choisis aléatoirement; chaque trajet est
+ensuite routé via une caméra configurée. L'affectation tourne entre les caméras : si le nombre
+de véhicules est au moins égal au nombre de caméras, chacune reçoit au moins un passage.
+La préparation échoue avec une explication si une caméra ne peut pas être associée à une route
+accessible ou si SUMO ne peut pas produire un trajet qui la traverse. Cette garantie porte sur
+les trajets générés pour ce run dans le réseau sélectionné, pas sur toutes les routes possibles
+de la zone. L'API OSM peut refuser une zone sans routes connectées; dans ce cas le backend
+indique l'échec et nettoie le run partiel. La carte affiche l'attribution © OpenStreetMap.
+
+Le Compose séparé reste disponible pour démarrer le contrôleur SUMO seul :
 
 ```bash
-SUMO_START_DELAY=10 docker compose -f docker-compose.sumo.yml up --build -d sumo-service
-"${GODOT:-godot}" --editor --path env/godot/simple_godot_car_simulation res://scenes/main/maarif.tscn
+docker compose -f docker-compose.sumo.yml up --build -d sumo-service
 ```
-
-Attends la fin de l’import des ressources, puis appuie sur **F6** pour jouer la
-scène Maârif. `GODOT` peut désigner le chemin du binaire Godot. Avec les ports
-par défaut, la scène lit SUMO sur `127.0.0.1:8090` et envoie les captures au
-récepteur du Compose principal sur `127.0.0.1:8017`. Si tu changes ces ports,
-configure `SMARTROAD_SUMO_URL` et `SMARTROAD_CAPTURE_URL` avant de lancer Godot.
 
 ## Arrêter l'infrastructure Docker
 

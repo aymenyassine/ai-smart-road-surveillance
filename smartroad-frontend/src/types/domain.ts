@@ -215,7 +215,23 @@ export enum SimulationState {
 }
 
 export interface SimulationStartRequest {
-  scenario: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  vehicleCount: number;
+  cameras: SimulationCameraRequest[];
+}
+
+export const MAX_SIMULATION_VEHICLES = 50;
+
+export interface SimulationCameraRequest {
+  id: string;
+  latitude: number;
+  longitude: number;
+  height: number;
+  yaw: number;
+  pitch: number;
+  fov: number;
 }
 
 export interface SimulationRunResponse {

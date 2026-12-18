@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -9,13 +9,15 @@ import {
   RotateCcw,
   Square,
 } from "lucide-react";
+import { fetchCameras } from "../api/cameras";
 import {
   fetchSimulationRuns,
   fetchSimulationStatus,
+  fetchSimulationVehicles,
   pauseSimulation,
-  resumeSimulation,
   startSimulation,
   stopSimulation,
+  type SimulationVehiclesResponse,
 } from "../api/simulation";
 import { extractApiErrorMessage, formatDateTime } from "../lib/formatters";
 import {
@@ -23,17 +25,72 @@ import {
   SIMULATION_STATE_STYLES,
 } from "../lib/labels";
 import {
+  MAX_SIMULATION_VEHICLES,
   SimulationState,
+  type CameraResponse,
   type PageResponse,
+  type SimulationCameraRequest,
   type SimulationRunResponse,
 } from "../types/domain";
+import { SimulationConfigurationForm } from "./SimulationConfigurationForm";
 
 const RUNS_PAGE_SIZE = 10;
-const DEFAULT_SCENARIO = "maarif-casablanca";
+const MAX_SIMULATION_CAMERAS = 8;
+const DEFAULT_LATITUDE = 33.585956;
+const DEFAULT_LONGITUDE = -7.6356758;
+const DEFAULT_FALLBACK_CAMERA: SimulationCameraRequest = {
+  id: "cam-1",
+  latitude: 33.5861,
+  longitude: -7.6328,
+  height: 1.75,
+  yaw: 0,
+  pitch: -15,
+  fov: 44,
+};
+
+function isInsideRadius(
+  latA: number,
+  lonA: number,
+  latB: number,
+  lonB: number,
+  radiusMeters: number,
+): boolean {
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const latitudeDelta = toRadians(latA - latB);
+  const longitudeDelta = toRadians(lonA - lonB);
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(toRadians(latB)) *
+      Math.cos(toRadians(latA)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+  const distanceMeters =
+    6_371_000 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+  return distanceMeters <= radiusMeters;
+}
+
+function toSimulationCamera(camera: CameraResponse): SimulationCameraRequest {
+  return {
+    id: camera.id,
+    latitude: camera.latitude,
+    longitude: camera.longitude,
+    height: camera.hauteur,
+    yaw: camera.yaw,
+    pitch: camera.pitch,
+    fov: camera.fov,
+  };
+}
 
 export function SimulationPanel() {
   const queryClient = useQueryClient();
-  const [scenario, setScenario] = useState(DEFAULT_SCENARIO);
+  const [latitude, setLatitude] = useState(DEFAULT_LATITUDE);
+  const [longitude, setLongitude] = useState(DEFAULT_LONGITUDE);
+  const [radiusMeters, setRadiusMeters] = useState(500);
+  const [vehicleCount, setVehicleCount] = useState(5);
+  const [cameras, setCameras] = useState<SimulationCameraRequest[]>([
+    DEFAULT_FALLBACK_CAMERA,
+  ]);
+  const [hasInitializedCameras, setHasInitializedCameras] = useState(false);
+  const [mapMode, setMapMode] = useState<"center" | "camera">("center");
   const [page, setPage] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -41,6 +98,57 @@ export function SimulationPanel() {
     queryKey: ["simulation-status"],
     queryFn: fetchSimulationStatus,
   });
+
+  const backendCamerasQuery = useQuery<CameraResponse[]>({
+    queryKey: ["simulation-backend-cameras"],
+    queryFn: () => fetchCameras(true),
+  });
+
+  const backendCamerasInZone = (backendCamerasQuery.data ?? [])
+    .filter((camera) =>
+      isInsideRadius(
+        camera.latitude,
+        camera.longitude,
+        latitude,
+        longitude,
+        radiusMeters,
+      ),
+    )
+    .slice(0, MAX_SIMULATION_CAMERAS)
+    .map(toSimulationCamera);
+
+  useEffect(() => {
+    if (hasInitializedCameras || !backendCamerasQuery.data) {
+      return;
+    }
+    setHasInitializedCameras(true);
+    if (backendCamerasInZone.length > 0) {
+      setCameras(backendCamerasInZone);
+    }
+  }, [hasInitializedCameras, backendCamerasQuery.data, backendCamerasInZone]);
+
+  const loadBackendCamerasInZone = () => {
+    setActionError(null);
+    if (backendCamerasInZone.length === 0) {
+      setActionError(
+        "Aucune caméra active enregistrée dans le backend pour cette zone.",
+      );
+      return;
+    }
+    setCameras(backendCamerasInZone);
+  };
+
+  const isRunning = statusQuery.data?.etat === SimulationState.RUNNING;
+
+  const vehiclesQuery = useQuery<SimulationVehiclesResponse>({
+    queryKey: ["simulation-vehicles"],
+    queryFn: fetchSimulationVehicles,
+    enabled: isRunning,
+    refetchInterval: isRunning ? 800 : false,
+    retry: false,
+  });
+
+  const activeVehicles = isRunning ? (vehiclesQuery.data?.vehicles ?? []) : [];
 
   const runsQuery = useQuery<PageResponse<SimulationRunResponse>>({
     queryKey: ["simulation-runs", page],
@@ -51,6 +159,11 @@ export function SimulationPanel() {
     setActionError(null);
     void queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
     void queryClient.invalidateQueries({ queryKey: ["simulation-runs"] });
+    void queryClient.invalidateQueries({ queryKey: ["simulation-vehicles"] });
+    void queryClient.invalidateQueries({
+      queryKey: ["simulation-backend-cameras"],
+    });
+    void queryClient.invalidateQueries({ queryKey: ["cameras"] });
   };
 
   const handleMutationError = (err: unknown, fallback: string) => {
@@ -58,7 +171,7 @@ export function SimulationPanel() {
   };
 
   const startMutation = useMutation({
-    mutationFn: () => startSimulation({ scenario: scenario.trim() }),
+    mutationFn: () => startSimulation({ latitude, longitude, radiusMeters, vehicleCount, cameras }),
     onSuccess: invalidateSimulation,
     onError: (err: unknown) =>
       handleMutationError(err, "Impossible de démarrer la simulation."),
@@ -71,13 +184,6 @@ export function SimulationPanel() {
       handleMutationError(err, "Impossible de mettre la simulation en pause."),
   });
 
-  const resumeMutation = useMutation({
-    mutationFn: resumeSimulation,
-    onSuccess: invalidateSimulation,
-    onError: (err: unknown) =>
-      handleMutationError(err, "Impossible de reprendre la simulation."),
-  });
-
   const stopMutation = useMutation({
     mutationFn: stopSimulation,
     onSuccess: invalidateSimulation,
@@ -85,21 +191,57 @@ export function SimulationPanel() {
       handleMutationError(err, "Impossible d'arrêter la simulation."),
   });
 
+  const restartMutation = useMutation({
+    mutationFn: async () => {
+      await stopSimulation();
+      return startSimulation({
+        latitude,
+        longitude,
+        radiusMeters,
+        vehicleCount,
+        cameras,
+      });
+    },
+    onSuccess: invalidateSimulation,
+    onError: (err: unknown) => {
+      void queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["simulation-runs"] });
+      handleMutationError(err, "Impossible de relancer la simulation.");
+    },
+  });
+
   const currentRun = statusQuery.data;
   const currentState = currentRun?.etat ?? SimulationState.STOPPED;
   const isBusy =
     startMutation.isPending ||
     pauseMutation.isPending ||
-    resumeMutation.isPending ||
-    stopMutation.isPending;
+    stopMutation.isPending ||
+    restartMutation.isPending;
 
-  const canStart =
-    currentState === SimulationState.STOPPED && scenario.trim().length > 0;
+  const cameraInsideRadius = (camera: SimulationCameraRequest): boolean =>
+    isInsideRadius(
+      camera.latitude,
+      camera.longitude,
+      latitude,
+      longitude,
+      radiusMeters,
+    );
+  const validConfiguration = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+    latitude >= -85 && latitude <= 85 && longitude >= -180 && longitude <= 180 &&
+    radiusMeters >= 250 && radiusMeters <= 1500 && Number.isInteger(vehicleCount) &&
+    vehicleCount >= 1 && vehicleCount <= MAX_SIMULATION_VEHICLES && cameras.length >= 1 && cameras.length <= 8 &&
+    new Set(cameras.map((camera) => camera.id)).size === cameras.length &&
+    cameras.every((camera) => /^[A-Za-z0-9_-]{1,64}$/.test(camera.id) && cameraInsideRadius(camera) &&
+      camera.latitude >= -85 && camera.latitude <= 85 && camera.longitude >= -180 && camera.longitude <= 180 &&
+      camera.height >= 0.1 && camera.height <= 100 && camera.yaw >= -360 && camera.yaw <= 360 &&
+      camera.pitch >= -90 && camera.pitch <= 90 && camera.fov >= 10 && camera.fov <= 179);
+  const canStart = currentState === SimulationState.STOPPED && validConfiguration;
   const canPause = currentState === SimulationState.RUNNING;
-  const canResume = currentState === SimulationState.PAUSED;
   const canStop =
     currentState === SimulationState.RUNNING ||
     currentState === SimulationState.PAUSED;
+  const canRestart = canStop && validConfiguration;
+  const isSumoFinished = isRunning && Boolean(vehiclesQuery.data?.finished);
 
   const runsPage = runsQuery.data;
   const runs = runsPage?.content ?? [];
@@ -115,11 +257,26 @@ export function SimulationPanel() {
             </h2>
           </div>
 
-          <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${SIMULATION_STATE_STYLES[currentState]}`}
-          >
-            {SIMULATION_STATE_LABELS[currentState]}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {isRunning && (
+              <span
+                className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  isSumoFinished
+                    ? "bg-amber-50 text-amber-800"
+                    : "bg-rose-50 text-rose-700"
+                }`}
+              >
+                {isSumoFinished
+                  ? "Trajets SUMO terminés"
+                  : `${activeVehicles.length} véhicule(s) actif(s)`}
+              </span>
+            )}
+            <span
+              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${SIMULATION_STATE_STYLES[currentState]}`}
+            >
+              {SIMULATION_STATE_LABELS[currentState]}
+            </span>
+          </div>
         </div>
 
         {statusQuery.isError && (
@@ -134,10 +291,19 @@ export function SimulationPanel() {
             {actionError}
           </p>
         )}
+        {!validConfiguration && currentState === SimulationState.STOPPED && (
+          <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Vérifie les limites du rayon, du nombre de véhicules et des caméras. Chaque caméra doit rester dans le cercle de simulation.
+          </p>
+        )}
 
         <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
           <div>
-            <p className="text-slate-500">Scénario actif</p>
+            <p className="text-slate-500">
+              {currentState === SimulationState.RUNNING || currentState === SimulationState.PAUSED
+                ? "Scénario actif"
+                : "Dernier scénario enregistré"}
+            </p>
             <p className="mt-0.5 font-semibold text-slate-900">
               {currentRun?.scenario ?? "Aucun"}
             </p>
@@ -156,25 +322,13 @@ export function SimulationPanel() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 text-xs">
-          <div className="min-w-[220px] flex-1">
-            <label
-              htmlFor="simulation-scenario"
-              className="block font-semibold text-slate-700"
-            >
-              Nom du scénario
-            </label>
-            <input
-              id="simulation-scenario"
-              type="text"
-              maxLength={100}
-              disabled={currentState !== SimulationState.STOPPED || isBusy}
-              value={scenario}
-              onChange={(event) => setScenario(event.target.value)}
-              placeholder="Ex. maarif-casablanca"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-slate-900 focus:border-slate-500 focus:outline-none disabled:bg-slate-100"
-            />
-          </div>
+        <SimulationConfigurationForm latitude={latitude} longitude={longitude} radiusMeters={radiusMeters}
+          vehicleCount={vehicleCount} cameras={cameras} vehicles={activeVehicles} mapMode={mapMode}
+          disabled={currentState !== SimulationState.STOPPED || isBusy}
+          backendCamerasInZoneCount={backendCamerasInZone.length}
+          onLatitudeChange={setLatitude} onLongitudeChange={setLongitude} onRadiusChange={setRadiusMeters}
+          onVehicleCountChange={setVehicleCount} onCamerasChange={setCameras} onMapModeChange={setMapMode}
+          onLoadBackendCameras={loadBackendCamerasInZone} />
 
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -197,12 +351,12 @@ export function SimulationPanel() {
             </button>
             <button
               type="button"
-              disabled={!canResume || isBusy}
-              onClick={() => resumeMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              disabled={!canRestart || isBusy}
+              onClick={() => restartMutation.mutate()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 font-medium text-sky-900 hover:bg-sky-100 disabled:opacity-40"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reprendre
+              Relancer
             </button>
             <button
               type="button"
@@ -214,7 +368,6 @@ export function SimulationPanel() {
               Arrêter
             </button>
           </div>
-        </div>
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

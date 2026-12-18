@@ -36,7 +36,7 @@ export function ManagerLayout() {
     </aside>
     <div className="workspace">
       <header className="topbar">
-        <div><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><span className="topbar-location">Maârif · Casablanca</span></div>
+        <div><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><span className="topbar-location">Surveillance multi-zones</span></div>
         <div className="topbar-actions"><span className="account-name">{user?.username}</span><button className="button secondary" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>Thème {theme === "dark" ? "clair" : "sombre"}</button><button className="button secondary" onClick={() => void logout()}>Déconnexion</button></div>
       </header>
       <main className="page-content"><Outlet /></main>
@@ -77,7 +77,7 @@ export function OperatorLayout() {
     </aside>
     <div className="workspace">
       <header className="topbar">
-        <div><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><span className="topbar-location">Maârif · Casablanca</span></div>
+        <div><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><span className="topbar-location">Surveillance multi-zones</span></div>
         <div className="topbar-actions"><span className="account-name">{user?.username}</span><button className="button secondary" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>Thème {theme === "dark" ? "clair" : "sombre"}</button><button className="button secondary" onClick={() => void logout()}>Déconnexion</button></div>
       </header>
       <main className="page-content"><Outlet /></main>
@@ -123,7 +123,7 @@ export function AdminLayout() {
     </aside>
     <div className="workspace">
       <header className="topbar">
-        <div><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><span className="topbar-location">Maârif · Casablanca</span></div>
+        <div><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><span className="topbar-location">Surveillance multi-zones</span></div>
         <div className="topbar-actions"><span className="account-name">{user?.username}</span><button className="button secondary" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>Thème {theme === "dark" ? "clair" : "sombre"}</button><button className="button secondary" onClick={() => void logout()}>Déconnexion</button></div>
       </header>
       <main className="page-content"><Outlet /></main>

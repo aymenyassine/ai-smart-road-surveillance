@@ -33,7 +33,14 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": false,
-      "redirectUris": ["http://localhost:5173/", "http://127.0.0.1:5173/"],
+      "redirectUris": [
+        "http://localhost:5173/",
+        "http://localhost:5173/login",
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/",
+        "http://127.0.0.1:5173/login",
+        "http://127.0.0.1:5173/*"
+      ],
       "webOrigins": ["http://localhost:5173", "http://127.0.0.1:5173"],
       "attributes": { "pkce.code.challenge.method": "S256" },
       "protocolMappers": [

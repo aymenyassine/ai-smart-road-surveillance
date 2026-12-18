@@ -6,7 +6,8 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import threading
-from typing import Protocol
+from time import monotonic
+from typing import Any, Protocol
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -52,6 +53,37 @@ ALLOWED_JPEG_CONTENT_TYPES: frozenset[str] = frozenset(
     {"image/jpeg", "image/jpg", "application/octet-stream"}
 )
 PLACEHOLDER_SECRET_PREFIX = "CHANGE_ME"
+MAX_LIVE_CAMERA_IDS = 16
+LIVE_CAMERA_STALE_SECONDS = 30.0
+MAX_LIVE_FRAME_BYTES = 1024 * 1024
+LIVE_FRAME_MIN_INTERVAL_SECONDS = 1.0
+
+
+def _evict_stale_live_cameras(app_state: Any, now: float) -> None:
+    """Purge frameless or stale live cameras, then evict the oldest if still at capacity."""
+    latest_frames: dict[str, bytes] = app_state.latest_frames
+    frame_events: dict[str, asyncio.Event] = app_state.frame_events
+    last_received: dict[str, float] = app_state.live_frame_last_received
+
+    known_camera_ids = list(latest_frames.keys() | frame_events.keys() | last_received.keys())
+    for cam_id in known_camera_ids:
+        received_at = last_received.get(cam_id)
+        if (
+            cam_id not in latest_frames
+            or received_at is None
+            or now - received_at > LIVE_CAMERA_STALE_SECONDS
+        ):
+            latest_frames.pop(cam_id, None)
+            frame_events.pop(cam_id, None)
+            last_received.pop(cam_id, None)
+
+    active_camera_ids = latest_frames.keys() | frame_events.keys()
+    while len(active_camera_ids) >= MAX_LIVE_CAMERA_IDS and last_received:
+        oldest_cam_id = min(last_received, key=lambda cam_id: last_received[cam_id])
+        latest_frames.pop(oldest_cam_id, None)
+        frame_events.pop(oldest_cam_id, None)
+        last_received.pop(oldest_cam_id, None)
+        active_camera_ids = latest_frames.keys() | frame_events.keys()
 
 
 class BackgroundServicePort(Protocol):
@@ -86,6 +118,12 @@ class LiveFrameResponse(BaseModel):
 
     camera_id: str
     bytes: int
+
+
+class LiveCamerasResponse(BaseModel):
+    """Typed list of recently active live camera identifiers."""
+
+    cameras: list[str]
 
 
 class AnalysisResponse(BaseModel):
@@ -380,6 +418,7 @@ def create_app(
     application.state.ingestion_worker = ingestion_worker
     application.state.latest_frames = {}
     application.state.frame_events = {}
+    application.state.live_frame_last_received = {}
 
     @application.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:
@@ -500,9 +539,20 @@ def create_app(
         _validate_content_type_or_400(request.headers.get("content-type"))
         active_settings: Settings = request.app.state.settings
 
+        latest_frames: dict[str, bytes] = request.app.state.latest_frames
+        frame_events: dict[str, asyncio.Event] = request.app.state.frame_events
+        last_received: dict[str, float] = request.app.state.live_frame_last_received
+        now = monotonic()
+        previous_frame_at = last_received.get(validated_camera_id)
+        if (
+            previous_frame_at is not None
+            and now - previous_frame_at < LIVE_FRAME_MIN_INTERVAL_SECONDS
+        ):
+            raise HTTPException(status_code=429, detail="Cadence du flux limitée à une image par seconde.")
+
         buffer = bytearray()
         async for chunk in request.stream():
-            if len(buffer) + len(chunk) > active_settings.max_upload_bytes:
+            if len(buffer) + len(chunk) > min(active_settings.max_upload_bytes, MAX_LIVE_FRAME_BYTES):
                 raise HTTPException(status_code=413, detail="Frame trop volumineuse.")
             buffer.extend(chunk)
 
@@ -519,27 +569,52 @@ def create_app(
         except InvalidJpegError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        request.app.state.latest_frames[validated_camera_id] = frame_bytes
-        event: asyncio.Event = request.app.state.frame_events.setdefault(
-            validated_camera_id,
-            asyncio.Event(),
-        )
+        # Recheck after reading the body so concurrent requests cannot exceed the
+        # per-camera cadence, and evict stale/oldest cameras if at capacity.
+        now = monotonic()
+        previous_frame_at = last_received.get(validated_camera_id)
+        if (
+            previous_frame_at is not None
+            and now - previous_frame_at < LIVE_FRAME_MIN_INTERVAL_SECONDS
+        ):
+            raise HTTPException(status_code=429, detail="Cadence du flux limitée à une image par seconde.")
+        known_camera_ids = latest_frames.keys() | frame_events.keys()
+        if validated_camera_id not in known_camera_ids and len(known_camera_ids) >= MAX_LIVE_CAMERA_IDS:
+            _evict_stale_live_cameras(request.app.state, now)
+
+        latest_frames[validated_camera_id] = frame_bytes
+        last_received[validated_camera_id] = now
+        event: asyncio.Event = frame_events.setdefault(validated_camera_id, asyncio.Event())
         event.set()
         event.clear()
         return LiveFrameResponse(camera_id=validated_camera_id, bytes=len(frame_bytes))
+
+    @application.get("/api/v1/stream", response_model=LiveCamerasResponse)
+    async def list_live_cameras(request: Request) -> LiveCamerasResponse:
+        """Retourne la liste triée des caméras ayant reçu une frame récemment."""
+        now = monotonic()
+        latest_frames: dict[str, bytes] = request.app.state.latest_frames
+        last_received: dict[str, float] = request.app.state.live_frame_last_received
+        active_cameras = sorted(
+            cam_id
+            for cam_id in latest_frames
+            if (received_at := last_received.get(cam_id)) is not None
+            and now - received_at <= LIVE_CAMERA_STALE_SECONDS
+        )
+        return LiveCamerasResponse(cameras=active_cameras)
 
     @application.get("/api/v1/stream/{camera_id}")
     async def mjpeg_stream(camera_id: str, request: Request) -> StreamingResponse:
         """Flux vidéo live MJPEG consommable directement dans React via <img src='...' />."""
         validated_camera_id = _validate_camera_id_or_400(camera_id)
         latest_frames: dict[str, bytes] = request.app.state.latest_frames
-        event: asyncio.Event = request.app.state.frame_events.setdefault(
-            validated_camera_id,
-            asyncio.Event(),
-        )
+        frame_events: dict[str, asyncio.Event] = request.app.state.frame_events
+        event: asyncio.Event = frame_events.setdefault(validated_camera_id, asyncio.Event())
 
-        async def frame_generator():
+        async def frame_generator() -> AsyncIterator[bytes]:
             while True:
+                if await request.is_disconnected():
+                    break
                 frame = latest_frames.get(validated_camera_id)
                 if frame:
                     yield (
@@ -547,9 +622,11 @@ def create_app(
                         b"Content-Type: image/jpeg\r\n\r\n" + frame + b"\r\n"
                     )
                 try:
-                    await asyncio.wait_for(event.wait(), timeout=1.0)
+                    await asyncio.wait_for(event.wait(), timeout=2.0)
                 except asyncio.TimeoutError:
                     continue
+                if await request.is_disconnected():
+                    break
 
         return StreamingResponse(
             frame_generator(),

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Loader2, X } from "lucide-react";
@@ -51,6 +52,11 @@ export function CaptureModal({
     retry: false,
     staleTime: 0,
   });
+  const [imageLoadError, setImageLoadError] = useState(false);
+
+  useEffect(() => {
+    setImageLoadError(false);
+  }, [detectionId, data?.url]);
 
   return (
     <div
@@ -94,13 +100,24 @@ export function CaptureModal({
 
           {data && (
             <div className="space-y-3">
-              <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-950">
-                <img
-                  src={data.url}
-                  alt={`Capture détection ${detectionId}`}
-                  className="max-h-96 w-full object-contain"
-                />
-              </div>
+              {imageLoadError ? (
+                <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>
+                    Impossible de charger l&apos;image depuis MinIO. Le lien présigné a
+                    peut-être expiré ou le stockage média est inaccessible.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-950">
+                  <img
+                    src={data.url}
+                    alt={`Capture détection ${detectionId}`}
+                    className="max-h-96 w-full object-contain"
+                    onError={() => setImageLoadError(true)}
+                  />
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <span>
