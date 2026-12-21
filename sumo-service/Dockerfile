@@ -1,15 +1,34 @@
-FROM python:3.12-slim-bookworm
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV SUMO_HOME=/usr/share/sumo
 
 WORKDIR /app
-ENV PYTHONUNBUFFERED=1
-RUN pip install --no-cache-dir eclipse-sumo==1.29.0 traci==1.29.0
+
+# SUMO depuis les dépôts Ubuntu 22.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libatomic1 libgl1 libx11-6 libxext6 libxrender1 \
+    && apt-get install -y --no-install-recommends \
+       sumo \
+       sumo-tools \
+       python3 \
+       python3-pip \
     && rm -rf /var/lib/apt/lists/*
+
+# Bindings Python
+RUN pip3 install --no-cache-dir traci sumolib
+
 COPY service.py ./
+COPY entrypoint.sh ./
 COPY fixtures/smoke/ ./smoke/
-RUN netconvert --node-files smoke/smoke.nod.xml --edge-files smoke/smoke.edg.xml \
+
+# Pré-compiler le réseau smoke pour le healthcheck
+RUN netconvert \
+    --node-files smoke/smoke.nod.xml \
+    --edge-files smoke/smoke.edg.xml \
     --output-file smoke/smoke.net.xml
 
+RUN chmod +x entrypoint.sh
+
 EXPOSE 8090
-ENTRYPOINT ["python", "/app/service.py"]
+ENTRYPOINT ["/bin/bash", "/app/entrypoint.sh"]

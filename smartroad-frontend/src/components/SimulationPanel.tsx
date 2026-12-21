@@ -29,7 +29,7 @@ import {
 } from "../types/domain";
 
 const RUNS_PAGE_SIZE = 10;
-const DEFAULT_SCENARIO = "maarif-casablanca";
+const DEFAULT_SCENARIO = "casablanca";
 
 export function SimulationPanel() {
   const queryClient = useQueryClient();
@@ -171,7 +171,7 @@ export function SimulationPanel() {
               disabled={currentState !== SimulationState.STOPPED || isBusy}
               value={scenario}
               onChange={(event) => setScenario(event.target.value)}
-              placeholder="Ex. maarif-casablanca"
+              placeholder="Ex. casablanca-centre"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-slate-900 focus:border-slate-500 focus:outline-none disabled:bg-slate-100"
             />
           </div>
