@@ -4,6 +4,7 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  History,
   Pause,
   Play,
   RotateCcw,
@@ -20,10 +21,7 @@ import {
   type SimulationVehiclesResponse,
 } from "../api/simulation";
 import { extractApiErrorMessage, formatDateTime } from "../lib/formatters";
-import {
-  SIMULATION_STATE_LABELS,
-  SIMULATION_STATE_STYLES,
-} from "../lib/labels";
+import { SIMULATION_STATE_LABELS } from "../lib/labels";
 import {
   MAX_SIMULATION_VEHICLES,
   SimulationState,
@@ -33,19 +31,27 @@ import {
   type SimulationRunResponse,
 } from "../types/domain";
 import { SimulationConfigurationForm } from "./SimulationConfigurationForm";
+import { Button } from "./ui/Button";
+import { EmptyState, ErrorAlert, TableSkeleton } from "./ui/FeedbackStates";
+import {
+  Panel,
+  PanelAction,
+  PanelBody,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "./ui/Panel";
+import { StatusBadge, type StatusBadgeTone } from "./ui/StatusBadge";
 
 const RUNS_PAGE_SIZE = 10;
 const MAX_SIMULATION_CAMERAS = 8;
 const DEFAULT_LATITUDE = 33.585956;
 const DEFAULT_LONGITUDE = -7.6356758;
-const DEFAULT_FALLBACK_CAMERA: SimulationCameraRequest = {
-  id: "cam-1",
-  latitude: 33.5861,
-  longitude: -7.6328,
-  height: 1.75,
-  yaw: 0,
-  pitch: -15,
-  fov: 44,
+
+const SIMULATION_STATE_TONES: Record<SimulationState, StatusBadgeTone> = {
+  [SimulationState.RUNNING]: "success",
+  [SimulationState.PAUSED]: "warning",
+  [SimulationState.STOPPED]: "neutral",
 };
 
 function isInsideRadius(
@@ -86,10 +92,7 @@ export function SimulationPanel() {
   const [longitude, setLongitude] = useState(DEFAULT_LONGITUDE);
   const [radiusMeters, setRadiusMeters] = useState(500);
   const [vehicleCount, setVehicleCount] = useState(5);
-  const [cameras, setCameras] = useState<SimulationCameraRequest[]>([
-    DEFAULT_FALLBACK_CAMERA,
-  ]);
-  const [hasInitializedCameras, setHasInitializedCameras] = useState(false);
+  const [cameras, setCameras] = useState<SimulationCameraRequest[]>([]);
   const [mapMode, setMapMode] = useState<"center" | "camera">("center");
   const [page, setPage] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -118,24 +121,28 @@ export function SimulationPanel() {
     .map(toSimulationCamera);
 
   useEffect(() => {
-    if (hasInitializedCameras || !backendCamerasQuery.data) {
-      return;
-    }
-    setHasInitializedCameras(true);
-    if (backendCamerasInZone.length > 0) {
-      setCameras(backendCamerasInZone);
-    }
-  }, [hasInitializedCameras, backendCamerasQuery.data, backendCamerasInZone]);
+    setCameras((previous) => {
+      const inZone = previous.filter((camera) =>
+        isInsideRadius(
+          camera.latitude,
+          camera.longitude,
+          latitude,
+          longitude,
+          radiusMeters,
+        ),
+      );
+      return inZone.length === previous.length ? previous : inZone;
+    });
+  }, [latitude, longitude, radiusMeters]);
 
   const loadBackendCamerasInZone = () => {
     setActionError(null);
+    setCameras(backendCamerasInZone);
     if (backendCamerasInZone.length === 0) {
       setActionError(
         "Aucune caméra active enregistrée dans le backend pour cette zone.",
       );
-      return;
     }
-    setCameras(backendCamerasInZone);
   };
 
   const isRunning = statusQuery.data?.etat === SimulationState.RUNNING;
@@ -171,7 +178,8 @@ export function SimulationPanel() {
   };
 
   const startMutation = useMutation({
-    mutationFn: () => startSimulation({ latitude, longitude, radiusMeters, vehicleCount, cameras }),
+    mutationFn: () =>
+      startSimulation({ latitude, longitude, radiusMeters, vehicleCount, cameras }),
     onSuccess: invalidateSimulation,
     onError: (err: unknown) =>
       handleMutationError(err, "Impossible de démarrer la simulation."),
@@ -226,15 +234,40 @@ export function SimulationPanel() {
       longitude,
       radiusMeters,
     );
-  const validConfiguration = Number.isFinite(latitude) && Number.isFinite(longitude) &&
-    latitude >= -85 && latitude <= 85 && longitude >= -180 && longitude <= 180 &&
-    radiusMeters >= 250 && radiusMeters <= 1500 && Number.isInteger(vehicleCount) &&
-    vehicleCount >= 1 && vehicleCount <= MAX_SIMULATION_VEHICLES && cameras.length >= 1 && cameras.length <= 8 &&
+
+  const validConfiguration =
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude >= -85 &&
+    latitude <= 85 &&
+    longitude >= -180 &&
+    longitude <= 180 &&
+    radiusMeters >= 250 &&
+    radiusMeters <= 1500 &&
+    Number.isInteger(vehicleCount) &&
+    vehicleCount >= 1 &&
+    vehicleCount <= MAX_SIMULATION_VEHICLES &&
+    cameras.length >= 1 &&
+    cameras.length <= 8 &&
     new Set(cameras.map((camera) => camera.id)).size === cameras.length &&
-    cameras.every((camera) => /^[A-Za-z0-9_-]{1,64}$/.test(camera.id) && cameraInsideRadius(camera) &&
-      camera.latitude >= -85 && camera.latitude <= 85 && camera.longitude >= -180 && camera.longitude <= 180 &&
-      camera.height >= 0.1 && camera.height <= 100 && camera.yaw >= -360 && camera.yaw <= 360 &&
-      camera.pitch >= -90 && camera.pitch <= 90 && camera.fov >= 10 && camera.fov <= 179);
+    cameras.every(
+      (camera) =>
+        /^[A-Za-z0-9_-]{1,64}$/.test(camera.id) &&
+        cameraInsideRadius(camera) &&
+        camera.latitude >= -85 &&
+        camera.latitude <= 85 &&
+        camera.longitude >= -180 &&
+        camera.longitude <= 180 &&
+        camera.height >= 0.1 &&
+        camera.height <= 100 &&
+        camera.yaw >= -360 &&
+        camera.yaw <= 360 &&
+        camera.pitch >= -90 &&
+        camera.pitch <= 90 &&
+        camera.fov >= 10 &&
+        camera.fov <= 179,
+    );
+
   const canStart = currentState === SimulationState.STOPPED && validConfiguration;
   const canPause = currentState === SimulationState.RUNNING;
   const canStop =
@@ -248,184 +281,211 @@ export function SimulationPanel() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <Panel>
+        <PanelHeader>
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-rose-700" />
-            <h2 className="text-sm font-semibold text-slate-800">
-              Pilotage de la simulation
-            </h2>
+            <Activity
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <PanelTitle>Pilotage de la simulation</PanelTitle>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+          <PanelAction className="flex-wrap">
             {isRunning && (
-              <span
-                className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  isSumoFinished
-                    ? "bg-amber-50 text-amber-800"
-                    : "bg-rose-50 text-rose-700"
-                }`}
+              <StatusBadge
+                tone={isSumoFinished ? "warning" : "info"}
+                dot
               >
                 {isSumoFinished
                   ? "Trajets SUMO terminés"
                   : `${activeVehicles.length} véhicule(s) actif(s)`}
-              </span>
+              </StatusBadge>
             )}
-            <span
-              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${SIMULATION_STATE_STYLES[currentState]}`}
-            >
+            <StatusBadge tone={SIMULATION_STATE_TONES[currentState]} dot>
               {SIMULATION_STATE_LABELS[currentState]}
-            </span>
-          </div>
-        </div>
+            </StatusBadge>
+          </PanelAction>
+        </PanelHeader>
 
-        {statusQuery.isError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            Impossible de récupérer l&apos;état de la simulation (
-            <code>GET /api/v1/simulation/status</code>).
-          </p>
-        )}
+        <PanelBody className="space-y-4">
+          {statusQuery.isError && (
+            <ErrorAlert
+              title="État indisponible"
+              message="Impossible de récupérer l'état de la simulation (GET /api/v1/simulation/status)."
+            />
+          )}
 
-        {actionError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            {actionError}
-          </p>
-        )}
-        {!validConfiguration && currentState === SimulationState.STOPPED && (
-          <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            Vérifie les limites du rayon, du nombre de véhicules et des caméras. Chaque caméra doit rester dans le cercle de simulation.
-          </p>
-        )}
+          {actionError && <ErrorAlert message={actionError} />}
 
-        <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
-          <div>
-            <p className="text-slate-500">
-              {currentState === SimulationState.RUNNING || currentState === SimulationState.PAUSED
-                ? "Scénario actif"
-                : "Dernier scénario enregistré"}
+          {!validConfiguration && currentState === SimulationState.STOPPED && (
+            <p
+              role="status"
+              className="rounded-lg border border-warning/35 bg-warning-surface px-3.5 py-2.5 text-xs text-warning-foreground text-pretty"
+            >
+              Vérifie les limites du rayon, du nombre de véhicules et des caméras. Chaque caméra doit rester dans le cercle de simulation.
             </p>
-            <p className="mt-0.5 font-semibold text-slate-900">
-              {currentRun?.scenario ?? "Aucun"}
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500">Démarré le</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {formatDateTime(currentRun?.startedAt ?? null)}
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500">Arrêté le</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {formatDateTime(currentRun?.stoppedAt ?? null)}
-            </p>
-          </div>
-        </div>
+          )}
 
-        <SimulationConfigurationForm latitude={latitude} longitude={longitude} radiusMeters={radiusMeters}
-          vehicleCount={vehicleCount} cameras={cameras} vehicles={activeVehicles} mapMode={mapMode}
-          disabled={currentState !== SimulationState.STOPPED || isBusy}
-          backendCamerasInZoneCount={backendCamerasInZone.length}
-          onLatitudeChange={setLatitude} onLongitudeChange={setLongitude} onRadiusChange={setRadiusMeters}
-          onVehicleCountChange={setVehicleCount} onCamerasChange={setCameras} onMapModeChange={setMapMode}
-          onLoadBackendCameras={loadBackendCamerasInZone} />
+          <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 text-xs sm:grid-cols-3">
+            <div>
+              <p className="text-muted-foreground">
+                {currentState === SimulationState.RUNNING ||
+                currentState === SimulationState.PAUSED
+                  ? "Scénario actif"
+                  : "Dernier scénario enregistré"}
+              </p>
+              <p className="mt-0.5 font-semibold text-foreground">
+                {currentRun?.scenario ?? "Aucun"}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Démarré le</p>
+              <p className="mt-0.5 font-medium text-foreground tabular-nums">
+                {formatDateTime(currentRun?.startedAt ?? null)}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Arrêté le</p>
+              <p className="mt-0.5 font-medium text-foreground tabular-nums">
+                {formatDateTime(currentRun?.stoppedAt ?? null)}
+              </p>
+            </div>
+          </div>
 
+          <SimulationConfigurationForm
+            latitude={latitude}
+            longitude={longitude}
+            radiusMeters={radiusMeters}
+            vehicleCount={vehicleCount}
+            cameras={cameras}
+            vehicles={activeVehicles}
+            mapMode={mapMode}
+            disabled={currentState !== SimulationState.STOPPED || isBusy}
+            backendCamerasInZoneCount={backendCamerasInZone.length}
+            onLatitudeChange={setLatitude}
+            onLongitudeChange={setLongitude}
+            onRadiusChange={setRadiusMeters}
+            onVehicleCountChange={setVehicleCount}
+            onCamerasChange={setCameras}
+            onMapModeChange={setMapMode}
+            onLoadBackendCameras={loadBackendCamerasInZone}
+          />
+        </PanelBody>
+
+        <PanelFooter>
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant="success"
+              size="sm"
+              loading={startMutation.isPending}
               disabled={!canStart || isBusy}
               onClick={() => startMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-40"
             >
-              <Play className="h-3.5 w-3.5" />
+              <Play className="size-3.5" aria-hidden="true" />
               Démarrer
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
+              loading={pauseMutation.isPending}
               disabled={!canPause || isBusy}
               onClick={() => pauseMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-40"
             >
-              <Pause className="h-3.5 w-3.5" />
+              <Pause className="size-3.5" aria-hidden="true" />
               Mettre en pause
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
+              loading={restartMutation.isPending}
               disabled={!canRestart || isBusy}
               onClick={() => restartMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 font-medium text-sky-900 hover:bg-sky-100 disabled:opacity-40"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="size-3.5" aria-hidden="true" />
               Relancer
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="danger"
+              size="sm"
+              loading={stopMutation.isPending}
               disabled={!canStop || isBusy}
               onClick={() => stopMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 font-medium text-white hover:bg-rose-800 disabled:opacity-40"
             >
-              <Square className="h-3.5 w-3.5" />
+              <Square className="size-3.5" aria-hidden="true" />
               Arrêter
-            </button>
+            </Button>
           </div>
-      </section>
+        </PanelFooter>
+      </Panel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-3 text-sm font-semibold text-slate-800">
-          Historique des runs ({runsPage?.totalElements ?? 0})
-        </h3>
+      <Panel>
+        <PanelHeader>
+          <PanelTitle className="tabular-nums">
+            Historique des runs ({runsPage?.totalElements ?? 0})
+          </PanelTitle>
+        </PanelHeader>
 
-        {runsQuery.isError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            Impossible de charger les runs de simulation (
-            <code>GET /api/v1/simulation/runs</code>).
-          </p>
-        )}
+        <PanelBody className="space-y-4">
+          {runsQuery.isError && (
+            <ErrorAlert
+              title="Chargement impossible"
+              message="Impossible de charger les runs de simulation (GET /api/v1/simulation/runs)."
+            />
+          )}
 
-        {runsQuery.isLoading ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Chargement des runs...
-          </p>
-        ) : runs.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Aucun run de simulation enregistré.
-          </p>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
+          {runsQuery.isLoading ? (
+            <TableSkeleton rows={5} columns={5} />
+          ) : runs.length === 0 ? (
+            <EmptyState
+              icon={<History className="size-5" />}
+              title="Aucun run de simulation enregistré"
+              description="Démarrez un scénario pour enregistrer un premier run dans l'historique."
+            />
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Historique des runs de simulation"
+              className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-3 font-medium">ID</th>
-                    <th className="py-2 pr-3 font-medium">Scénario</th>
-                    <th className="py-2 pr-3 font-medium">État</th>
-                    <th className="py-2 pr-3 font-medium">Démarré le</th>
-                    <th className="py-2 font-medium">Arrêté le</th>
+                  <tr className="border-b border-border bg-muted/40 text-muted-foreground">
+                    <th className="px-3 py-2.5 font-medium">ID</th>
+                    <th className="px-3 py-2.5 font-medium">Scénario</th>
+                    <th className="px-3 py-2.5 font-medium">État</th>
+                    <th className="px-3 py-2.5 font-medium">Démarré le</th>
+                    <th className="px-3 py-2.5 font-medium">Arrêté le</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {runs.map((run) => (
                     <tr
                       key={run.id ?? `${run.scenario}-${run.startedAt}`}
-                      className="text-slate-700"
+                      className="text-foreground transition-colors hover:bg-muted/25 motion-reduce:transition-none"
                     >
-                      <td className="py-2.5 pr-3 font-mono text-slate-500">
+                      <td className="px-3 py-2.5 font-mono text-muted-foreground tabular-nums">
                         #{run.id ?? "—"}
                       </td>
-                      <td className="py-2.5 pr-3 font-medium text-slate-900">
+                      <td className="px-3 py-2.5 font-medium text-foreground">
                         {run.scenario ?? "—"}
                       </td>
-                      <td className="py-2.5 pr-3">
-                        <span
-                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${SIMULATION_STATE_STYLES[run.etat]}`}
+                      <td className="px-3 py-2.5">
+                        <StatusBadge
+                          tone={SIMULATION_STATE_TONES[run.etat]}
+                          dot
                         >
                           {SIMULATION_STATE_LABELS[run.etat]}
-                        </span>
+                        </StatusBadge>
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDateTime(run.startedAt)}
                       </td>
-                      <td className="py-2.5 whitespace-nowrap text-slate-500">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDateTime(run.stoppedAt)}
                       </td>
                     </tr>
@@ -433,39 +493,41 @@ export function SimulationPanel() {
                 </tbody>
               </table>
             </div>
+          )}
+        </PanelBody>
 
-            {runsPage && runsPage.totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600">
-                <span>
-                  Page {runsPage.page + 1} sur {runsPage.totalPages}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={runsPage.first}
-                    onClick={() =>
-                      setPage((current) => Math.max(0, current - 1))
-                    }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    Précédent
-                  </button>
-                  <button
-                    type="button"
-                    disabled={runsPage.last}
-                    onClick={() => setPage((current) => current + 1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    Suivant
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+        {runsPage && runsPage.totalPages > 1 && (
+          <PanelFooter className="text-xs text-muted-foreground">
+            <span className="tabular-nums">
+              Page {runsPage.page + 1} sur {runsPage.totalPages}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={runsPage.first}
+                onClick={() =>
+                  setPage((current) => Math.max(0, current - 1))
+                }
+              >
+                <ChevronLeft className="size-3.5" aria-hidden="true" />
+                Précédent
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={runsPage.last}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Suivant
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+          </PanelFooter>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

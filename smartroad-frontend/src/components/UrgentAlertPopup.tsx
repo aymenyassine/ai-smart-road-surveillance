@@ -1,19 +1,35 @@
 /**
  * UrgentAlertPopup
  * Déclenché automatiquement sur chaque alerte VEHICLE_MATCH entrante via WebSocket.
- * Affiche une popup rouge plein écran avec son d'alarme, capture et localisation caméra.
+ * Affiche une alerte modale critique avec son d'alarme, capture et localisation caméra.
  */
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Camera, ExternalLink, Loader2, MapPin, X } from "lucide-react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import {
+  AlertTriangle,
+  Camera,
+  ExternalLink,
+  MapPin,
+  Search,
+} from "lucide-react";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import { fetchCameraById } from "../api/cameras";
 import { fetchDetectionCaptureUrl } from "../api/media";
 import { formatDateTime, formatPercent } from "../lib/formatters";
+import { AlertType, type AlertListItemResponse, type PresignedUrlResponse } from "../types/domain";
 import { PlateDisplay } from "./PlateDisplay";
-import type { AlertListItemResponse, PresignedUrlResponse } from "../types/domain";
-import { AlertType } from "../types/domain";
+import { Button } from "./ui/Button";
+import { Skeleton } from "./ui/FeedbackStates";
+import {
+  ModalBody,
+  ModalDescription,
+  ModalDialog,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+} from "./ui/ModalDialog";
+import { StatusBadge } from "./ui/StatusBadge";
 
 // Fix Leaflet default icon (Vite asset issue)
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
@@ -46,18 +62,18 @@ export function UrgentAlertPopup({
   });
 
   // Charge la capture de la détection
-  const { data: captureData, isLoading: captureLoading } = useQuery<PresignedUrlResponse>({
-    queryKey: ["urgent-capture-url", alert.detectionId],
-    queryFn: () => fetchDetectionCaptureUrl(alert.detectionId!),
-    enabled: alert.detectionId !== null,
-    retry: false,
-    staleTime: 0,
-  });
+  const { data: captureData, isLoading: captureLoading } =
+    useQuery<PresignedUrlResponse>({
+      queryKey: ["urgent-capture-url", alert.detectionId],
+      queryFn: () => fetchDetectionCaptureUrl(alert.detectionId!),
+      enabled: alert.detectionId !== null,
+      retry: false,
+      staleTime: 0,
+    });
 
   // Joue le son d'alarme au montage
   useEffect(() => {
     const audio = new Audio();
-    // Son généré via Web Audio API — pas besoin de fichier externe
     try {
       const ctx = new AudioContext();
       const oscillator = ctx.createOscillator();
@@ -94,202 +110,179 @@ export function UrgentAlertPopup({
   const isVehicleMatch = alert.typeAlerte === AlertType.VEHICLE_MATCH;
 
   return (
-    <div
-      className="fixed inset-0 z-[2000] flex items-center justify-center p-4"
-      role="alertdialog"
-      aria-modal="true"
-      aria-label="Alerte urgente — véhicule signalé détecté"
+    <ModalDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onDismiss();
+      }}
+      size="lg"
+      closeLabel="Fermer l'alerte"
+      className="border-2 border-danger/60"
+      dialogClassName="z-[2000]"
     >
-      {/* Overlay rouge pulsant */}
-      <div
-        className="absolute inset-0 bg-rose-900/80 backdrop-blur-sm"
-        style={{ animation: "urgentPulse 1s ease-in-out 3" }}
-      />
-
-      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border-2 border-rose-400 bg-white shadow-2xl">
-        {/* Bandeau rouge urgence */}
-        <div className="flex items-center justify-between gap-3 bg-rose-600 px-5 py-3">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="h-6 w-6 animate-bounce text-white" />
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-rose-200">
-                ALERTE URGENTE
-              </p>
-              <p className="text-base font-black text-white">
-                VÉHICULE RECHERCHÉ DÉTECTÉ
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="rounded-lg p-1.5 text-rose-200 hover:bg-rose-700 hover:text-white"
-            aria-label="Fermer l'alerte"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      <ModalHeader className="border-danger/30 bg-destructive-surface">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone="danger" dot>
+            <AlertTriangle className="size-3" aria-hidden="true" />
+            Alerte urgente
+          </StatusBadge>
+          <ModalTitle className="text-destructive-foreground">
+            Véhicule recherché détecté
+          </ModalTitle>
         </div>
+        <ModalDescription className="text-destructive-foreground/80 tabular-nums">
+          {isVehicleMatch ? "Correspondance exacte" : "Incohérence attributs"} ·
+          Détectée le {formatDateTime(alert.createdAt)}
+        </ModalDescription>
+      </ModalHeader>
 
-        <div className="p-5 space-y-4">
+      <ModalBody className="space-y-4">
+        <section aria-label="Capture de la détection" className="space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Camera className="size-3.5 text-destructive" aria-hidden="true" />
+            Capture de la détection
+          </div>
 
-          {/* === CAPTURE CAMÉRA === */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-              <Camera className="h-3.5 w-3.5 text-rose-600" />
-              Capture de la détection
+          {alert.detectionId === null ? (
+            <div className="flex aspect-video w-full items-center justify-center rounded-xl border border-dashed border-border bg-surface-subtle text-xs text-muted-foreground">
+              Aucune capture associée
+            </div>
+          ) : captureLoading ? (
+            <Skeleton className="aspect-video w-full rounded-xl" />
+          ) : captureData ? (
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-danger/40 bg-surface-subtle">
+              <img
+                src={captureData.url}
+                alt={`Capture détection ${alert.detectionId}`}
+                className="h-full w-full object-contain"
+              />
+              <a
+                href={captureData.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute right-2 bottom-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card/90 px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none"
+              >
+                <ExternalLink className="size-3" aria-hidden="true" />
+                Plein écran
+              </a>
+            </div>
+          ) : (
+            <div className="flex aspect-video w-full items-center justify-center rounded-xl border border-dashed border-border bg-surface-subtle text-xs text-muted-foreground">
+              Capture indisponible
+            </div>
+          )}
+        </section>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-3">
+            <div className="rounded-xl border border-danger/40 bg-destructive-surface px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-destructive-foreground/80">
+                Plaque détectée
+              </p>
+              <div className="mt-1.5">
+                <PlateDisplay
+                  value={alert.matriculeLu}
+                  className="text-2xl font-bold"
+                />
+              </div>
             </div>
 
-            {alert.detectionId === null ? (
-              <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500">
-                Aucune capture associée
+            <dl className="space-y-2 rounded-xl border border-border bg-surface-subtle px-4 py-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Type d&apos;alerte</dt>
+                <dd className="font-semibold text-destructive-foreground">
+                  {isVehicleMatch
+                    ? "Correspondance exacte"
+                    : "Incohérence attributs"}
+                </dd>
               </div>
-            ) : captureLoading ? (
-              <div className="flex h-36 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Chargement de la capture…
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Caméra</dt>
+                <dd className="font-semibold text-foreground">
+                  {alert.cameraNom ?? alert.cameraId ?? "—"}
+                </dd>
               </div>
-            ) : captureData ? (
-              <div className="relative overflow-hidden rounded-xl border-2 border-rose-300 bg-black">
-                <img
-                  src={captureData.url}
-                  alt={`Capture détection ${alert.detectionId}`}
-                  className="max-h-52 w-full object-contain"
-                />
-                <a
-                  href={captureData.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-[11px] font-medium text-white hover:bg-black/80"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Plein écran
-                </a>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Confiance OCR</dt>
+                <dd className="font-semibold text-foreground tabular-nums">
+                  {formatPercent(alert.confianceOcr)}
+                </dd>
               </div>
-            ) : (
-              <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500">
-                Capture indisponible
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Détectée le</dt>
+                <dd className="font-semibold text-foreground tabular-nums">
+                  {formatDateTime(alert.createdAt)}
+                </dd>
               </div>
+            </dl>
+
+            {soundError && (
+              <p className="text-[11px] text-muted-foreground">
+                Son d&apos;alarme indisponible sur ce navigateur.
+              </p>
             )}
           </div>
 
-          {/* === INFOS + CARTE en 2 colonnes === */}
-          <div className="grid gap-4 md:grid-cols-2">
-
-            {/* Infos alerte */}
-            <div className="space-y-3">
-              <div className="rounded-xl border-2 border-rose-200 bg-rose-50 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-rose-700">
-                  Plaque détectée
-                </p>
-                <div className="mt-1 text-3xl font-black text-rose-900">
-                  <PlateDisplay value={alert.matriculeLu} className="text-3xl font-black text-rose-900" />
-                </div>
-              </div>
-
-              <dl className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Type d'alerte</dt>
-                  <dd className="font-semibold text-rose-800">
-                    {isVehicleMatch ? "Correspondance exacte" : "Incohérence attributs"}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Caméra</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {alert.cameraNom ?? alert.cameraId ?? "—"}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Confiance OCR</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {formatPercent(alert.confianceOcr)}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-500">Détectée le</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {formatDateTime(alert.createdAt)}
-                  </dd>
-                </div>
-              </dl>
-
-              {soundError && (
-                <p className="text-[11px] text-slate-400">Son indisponible</p>
-              )}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <MapPin className="size-3.5 text-destructive" aria-hidden="true" />
+              Localisation de la caméra
             </div>
 
-            {/* Carte localisation */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <MapPin className="h-3.5 w-3.5 text-rose-600" />
-                Localisation de la caméra
+            {camera ? (
+              <div className="min-h-44 flex-1 overflow-hidden rounded-xl border border-border">
+                <MapContainer
+                  center={[camera.latitude, camera.longitude]}
+                  zoom={17}
+                  className="h-full min-h-44 w-full"
+                  scrollWheelZoom={false}
+                  zoomControl={false}
+                >
+                  <TileLayer
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    attribution="© OpenStreetMap"
+                  />
+                  <Marker position={[camera.latitude, camera.longitude]}>
+                    <Popup>
+                      <strong>{camera.nom}</strong>
+                      <br />
+                      {camera.latitude.toFixed(4)}, {camera.longitude.toFixed(4)}
+                    </Popup>
+                  </Marker>
+                </MapContainer>
               </div>
+            ) : (
+              <Skeleton className="min-h-44 flex-1 rounded-xl" />
+            )}
 
-              {camera ? (
-                <div className="flex-1 min-h-[160px] overflow-hidden rounded-xl border border-slate-200">
-                  <MapContainer
-                    center={[camera.latitude, camera.longitude]}
-                    zoom={17}
-                    style={{ height: "100%", width: "100%", minHeight: "160px" }}
-                    scrollWheelZoom={false}
-                    zoomControl={false}
-                  >
-                    <TileLayer
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      attribution="© OpenStreetMap"
-                    />
-                    <Marker position={[camera.latitude, camera.longitude]}>
-                      <Popup>
-                        <strong>{camera.nom}</strong><br />
-                        {camera.latitude.toFixed(4)}, {camera.longitude.toFixed(4)}
-                      </Popup>
-                    </Marker>
-                  </MapContainer>
-                </div>
-              ) : (
-                <div className="flex flex-1 min-h-[160px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500">
-                  Coordonnées en cours de chargement…
-                </div>
-              )}
-
-              {camera && (
-                <p className="text-[11px] text-slate-500">
-                  📍 {camera.latitude.toFixed(5)}, {camera.longitude.toFixed(5)} — {camera.nom}
-                </p>
-              )}
-            </div>
+            {camera && (
+              <p className="flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+                <MapPin className="size-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {camera.latitude.toFixed(5)}, {camera.longitude.toFixed(5)} —{" "}
+                  {camera.nom}
+                </span>
+              </p>
+            )}
           </div>
         </div>
+      </ModalBody>
 
-        {/* Boutons d'action */}
-        <div className="flex items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3">
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Ignorer pour l'instant
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onExamine(alert.id);
-              onDismiss();
-            }}
-            className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
-          >
-            🔍 Examiner l'alerte →
-          </button>
-        </div>
-      </div>
-
-      {/* Animation CSS inline */}
-      <style>{`
-        @keyframes urgentPulse {
-          0%, 100% { opacity: 0.7; }
-          50% { opacity: 0.95; }
-        }
-      `}</style>
-    </div>
+      <ModalFooter>
+        <Button variant="secondary" onClick={onDismiss}>
+          Ignorer pour l&apos;instant
+        </Button>
+        <Button
+          variant="danger"
+          onClick={() => {
+            onExamine(alert.id);
+            onDismiss();
+          }}
+        >
+          <Search className="size-3.5" aria-hidden="true" />
+          Examiner l&apos;alerte
+        </Button>
+      </ModalFooter>
+    </ModalDialog>
   );
 }

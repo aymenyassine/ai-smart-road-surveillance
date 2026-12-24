@@ -13,6 +13,16 @@ interface Props {
   onMapClick: (latitude: number, longitude: number) => void;
 }
 
+function resolveCssToken(tokenName: string, fallback: string): string {
+  if (typeof window === "undefined") {
+    return fallback;
+  }
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(tokenName)
+    .trim();
+  return value || fallback;
+}
+
 export function SimulationLocationMap({ latitude, longitude, radiusMeters, cameras, vehicles, onMapClick }: Props) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -50,7 +60,8 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     if (!map || !layers) return;
     layers.clearLayers();
     const center: L.LatLngTuple = [latitude, longitude];
-    L.circle(center, { radius: radiusMeters, color: "#be123c", fillOpacity: 0.08 }).addTo(layers);
+    const zoneColor = resolveCssToken("--primary", "oklch(0.68 0.145 250)");
+    L.circle(center, { radius: radiusMeters, color: zoneColor, fillOpacity: 0.08 }).addTo(layers);
     L.marker(center).bindTooltip("Centre du scénario").addTo(layers);
     for (const camera of cameras) {
       L.marker([camera.latitude, camera.longitude]).bindTooltip(`Caméra ${camera.id}`).addTo(layers);
@@ -64,12 +75,14 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     vehiclesLayer.clearLayers();
     if (!vehicles || vehicles.length === 0) return;
 
+    const vehicleColor = resolveCssToken("--destructive", "oklch(0.68 0.185 25)");
+
     for (const vehicle of vehicles) {
       const tooltip = vehicle.plate ? `${vehicle.id} · ${vehicle.plate}` : vehicle.id;
       L.circleMarker([vehicle.latitude, vehicle.longitude], {
         radius: 6,
-        color: "#dc2626",
-        fillColor: "#ef4444",
+        color: vehicleColor,
+        fillColor: vehicleColor,
         fillOpacity: 0.95,
       })
         .bindTooltip(tooltip)
@@ -77,5 +90,11 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     }
   }, [vehicles]);
 
-  return <div ref={elementRef} className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-slate-200" aria-label="Carte OpenStreetMap; cliquer pour choisir un emplacement" />;
+  return (
+    <div
+      ref={elementRef}
+      className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-border bg-surface-subtle"
+      aria-label="Carte OpenStreetMap; cliquer pour choisir un emplacement"
+    />
+  );
 }

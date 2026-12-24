@@ -1,435 +1,510 @@
 import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Cpu, Play, Radar, RefreshCw } from "lucide-react";
+import type { ComponentType } from "react";
 import { Link } from "react-router-dom";
 import {
-  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  RadialBarChart, RadialBar,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  RadialBar,
+  RadialBarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
+import { fetchSimulationStatus } from "../../api/simulation";
 import { fetchDashboardStats } from "../../api/stats";
 import { fetchAiWorkerHealth, fetchBackendHealth } from "../../api/system";
-import { fetchSimulationStatus } from "../../api/simulation";
-import { StatusBadge } from "../../components/ui/StatusBadge";
+import { EmptyState, ErrorAlert, Skeleton } from "../../components/ui/FeedbackStates";
+import { MetricCard } from "../../components/ui/MetricCard";
+import {
+  Panel,
+  PanelAction,
+  PanelBody,
+  PanelDescription,
+  PanelHeader,
+  PanelTitle,
+} from "../../components/ui/Panel";
+import { StatusBadge, type StatusBadgeTone } from "../../components/ui/StatusBadge";
+import { SimulationState } from "../../types/domain";
 
-/* ── palette cohérente avec le thème ──────────────────────── */
-const C = {
-  cyan:    "#00d4ff",
-  green:   "#00ff9f",
-  blue:    "#0066ff",
-  orange:  "#ffa800",
-  purple:  "#a855f7",
-  red:     "#f43f5e",
-  surface: "#0f1621",
-  raised:  "#151f2b",
-  border:  "rgba(0,212,255,0.18)",
-  muted:   "#7a92a8",
-  text:    "#e0f4ff",
-};
+interface ChartTooltipPayloadItem {
+  readonly name?: string;
+  readonly value?: number | string;
+  readonly color?: string;
+}
 
-/* ── tooltip stylé ─────────────────────────────────────────── */
-function DarkTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
+interface ChartTooltipProps {
+  readonly active?: boolean;
+  readonly payload?: ReadonlyArray<ChartTooltipPayloadItem>;
+  readonly label?: string | number;
+}
+
+function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
   return (
-    <div style={{
-      background: "#0a1626", border: `1px solid ${C.border}`,
-      borderRadius: 8, padding: "10px 14px", fontSize: 12,
-      boxShadow: "0 4px 24px rgba(0,212,255,0.15)",
-    }}>
-      {label && <p style={{ margin: "0 0 6px", color: C.muted, fontSize: 10, letterSpacing: "0.08em" }}>{label}</p>}
-      {payload.map((p: any) => (
-        <p key={p.name} style={{ margin: "2px 0", color: p.color ?? C.cyan }}>
-          <span style={{ color: C.muted }}>{p.name}: </span>{p.value}
+    <div className="rounded-lg border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-[var(--elevation-overlay)]">
+      {label !== undefined && label !== "" && (
+        <p className="mb-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          {label}
         </p>
-      ))}
+      )}
+      <div className="space-y-1">
+        {payload.map((entry, index) => (
+          <p
+            key={`${entry.name ?? "item"}-${index}`}
+            className="flex items-center justify-between gap-4 tabular-nums"
+          >
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <svg className="size-2 shrink-0" viewBox="0 0 8 8" aria-hidden="true">
+                <circle cx="4" cy="4" r="4" fill={entry.color ?? "var(--chart-1)"} />
+              </svg>
+              <span>{entry.name ?? "Valeur"}</span>
+            </span>
+            <span className="font-semibold text-foreground">{entry.value ?? 0}</span>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
 
-/* ── KPI card simple ───────────────────────────────────────── */
-function KpiCard({ label, value, sub, color = C.cyan, icon }: {
-  label: string; value: string | number; sub?: string; color?: string; icon: string;
-}) {
+interface ServiceCardProps {
+  readonly label: string;
+  readonly statusLabel: string;
+  readonly tone: StatusBadgeTone;
+  readonly detail: string;
+}
+
+function ServiceCard({ label, statusLabel, tone, detail }: ServiceCardProps) {
   return (
-    <article style={{
-      background: C.surface,
-      border: `1.5px solid ${color}44`,
-      borderRadius: 14,
-      padding: "20px 22px",
-      display: "flex",
-      alignItems: "flex-start",
-      gap: 16,
-      boxShadow: `0 0 20px ${color}18`,
-      position: "relative",
-      overflow: "hidden",
-    }}>
-      {/* cercle déco */}
-      <div style={{
-        position: "absolute", right: -20, bottom: -20,
-        width: 90, height: 90,
-        borderRadius: "50%",
-        border: `1px solid ${color}22`,
-        boxShadow: `0 0 30px ${color}18`,
-      }} />
-      {/* icône */}
-      <div style={{
-        width: 44, height: 44, flexShrink: 0,
-        display: "grid", placeItems: "center",
-        background: `${color}18`,
-        border: `1px solid ${color}44`,
-        borderRadius: 10,
-        fontSize: 20,
-      }}>{icon}</div>
-      <div>
-        <span style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", color: C.muted, textTransform: "uppercase" }}>{label}</span>
-        <strong style={{ display: "block", fontSize: 28, fontWeight: 800, letterSpacing: "-0.04em", color, lineHeight: 1.1, marginTop: 4 }}>{value}</strong>
-        {sub && <span style={{ display: "block", fontSize: 11, color: C.muted, marginTop: 4 }}>{sub}</span>}
+    <article className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <strong className="truncate text-xs font-semibold text-foreground">{label}</strong>
+        <StatusBadge tone={tone} dot>
+          {statusLabel}
+        </StatusBadge>
       </div>
+      <p className="truncate text-xs text-muted-foreground">{detail}</p>
     </article>
   );
 }
 
-/* ── card conteneur pour graphe ─────────────────────────────── */
-function ChartCard({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
-  return (
-    <div style={{
-      background: C.surface,
-      border: `1.5px solid ${C.border}`,
-      borderRadius: 14,
-      overflow: "hidden",
-      boxShadow: "0 0 20px rgba(0,212,255,0.1)",
-    }}>
-      <div style={{
-        padding: "14px 20px",
-        borderBottom: `1px solid ${C.border}`,
-        background: "linear-gradient(90deg, rgba(0,212,255,0.07), transparent)",
-        display: "flex", justifyContent: "space-between", alignItems: "center",
-      }}>
-        <div>
-          <span style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", color: C.muted, textTransform: "uppercase" }}>GRAPHE</span>
-          <strong style={{ fontSize: 14, color: C.text }}>{title}</strong>
-        </div>
-        {sub && <span style={{ fontSize: 11, color: C.muted }}>{sub}</span>}
-      </div>
-      <div style={{ padding: "16px 20px 20px" }}>{children}</div>
-    </div>
-  );
+interface QuickLinkItem {
+  readonly to: string;
+  readonly eyebrow: string;
+  readonly label: string;
+  readonly description: string;
+  readonly icon: ComponentType<{ className?: string }>;
 }
 
-/* ── service card ───────────────────────────────────────────── */
-function ServiceCard({ label, status, detail }: { label: string; status: string; detail: string }) {
-  const online = status.toLowerCase() === "up" || status.toLowerCase() === "ok";
-  return (
-    <article style={{
-      padding: 14,
-      background: C.raised,
-      border: `1.5px solid ${online ? C.green + "44" : C.orange + "44"}`,
-      borderRadius: 10,
-      boxShadow: `0 0 14px ${online ? C.green : C.orange}18`,
-    }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <strong style={{ fontSize: 12, color: C.text }}>{label}</strong>
-        <StatusBadge tone={online ? "success" : "warning"}>{online ? "En ligne" : status || "Hors ligne"}</StatusBadge>
-      </div>
-      <small style={{ display: "block", marginTop: 6, fontSize: 10, color: C.muted }}>{detail}</small>
-    </article>
-  );
+const QUICK_LINKS: ReadonlyArray<QuickLinkItem> = [
+  {
+    to: "/admin/supervision",
+    eyebrow: "ALERTES EN DIRECT",
+    label: "Ouvrir la supervision",
+    description: "Caméras, alertes et décisions opérateur",
+    icon: Radar,
+  },
+  {
+    to: "/admin/simulation",
+    eyebrow: "PILOTAGE",
+    label: "Gérer la simulation",
+    description: "Démarrer, mettre en pause ou arrêter",
+    icon: Play,
+  },
+  {
+    to: "/admin/ai-worker",
+    eyebrow: "INTELLIGENCE ARTIFICIELLE",
+    label: "État du worker IA",
+    description: "Modèles, pipeline et flux caméra",
+    icon: Cpu,
+  },
+];
+
+function resolveServiceState(
+  status: string | undefined,
+  isLoading: boolean,
+): { readonly label: string; readonly tone: StatusBadgeTone } {
+  if (status === undefined) {
+    return isLoading
+      ? { label: "Vérification…", tone: "neutral" }
+      : { label: "Hors ligne", tone: "warning" };
+  }
+  const normalized = status.toLowerCase();
+  if (normalized === "up" || normalized === "ok") {
+    return { label: "En ligne", tone: "success" };
+  }
+  return { label: status || "Hors ligne", tone: "warning" };
 }
 
-/* ═══════════════════════════════════════════════════════════ */
+function resolveSimulationState(
+  etat: SimulationState | undefined,
+  isLoading: boolean,
+): { readonly label: string; readonly tone: StatusBadgeTone } {
+  if (etat === SimulationState.RUNNING) {
+    return { label: "En cours", tone: "success" };
+  }
+  if (etat === SimulationState.PAUSED) {
+    return { label: "En pause", tone: "warning" };
+  }
+  if (etat === SimulationState.STOPPED) {
+    return { label: "Arrêtée", tone: "neutral" };
+  }
+  return isLoading
+    ? { label: "Chargement", tone: "neutral" }
+    : { label: "Indisponible", tone: "neutral" };
+}
+
 export function AdminDashboardPage() {
-  const stats      = useQuery({ queryKey: ["admin-dashboard-stats"],    queryFn: fetchDashboardStats,    refetchInterval: 30000 });
-  const backend    = useQuery({ queryKey: ["admin-backend-health"],     queryFn: fetchBackendHealth,     refetchInterval: 15000, retry: false });
-  const worker     = useQuery({ queryKey: ["admin-ai-health"],          queryFn: fetchAiWorkerHealth,    refetchInterval: 15000, retry: false });
-  const simulation = useQuery({ queryKey: ["admin-simulation-status"],  queryFn: fetchSimulationStatus,  refetchInterval: 10000, retry: false });
-  const d = stats.data;
-
-  /* ── données dérivées pour les graphes ─────────────────── */
-
-  // Répartition des alertes par statut → PieChart
-  const alerteStatusData = d ? [
-    { name: "Nouvelles",    value: d.alertesByStatus.newAlerts,   color: C.cyan   },
-    { name: "En examen",    value: d.alertesByStatus.underReview, color: C.orange },
-    { name: "Confirmées",   value: d.alertesByStatus.confirmed,   color: C.green  },
-    { name: "Rejetées",     value: d.alertesByStatus.dismissed,   color: C.muted  },
-  ] : [];
-
-  // Répartition par type d'alerte → BarChart horizontal
-  const alerteTypeData = d ? [
-    { name: "Véhicule signalé",     value: d.alertesByType.vehicleMatch,       fill: C.red    },
-    { name: "Attr. incohérent",     value: d.alertesByType.attributeMismatch,  fill: C.orange },
-    { name: "Faible confiance",     value: d.alertesByType.lowConfidence,      fill: C.muted  },
-  ] : [];
-
-  // Signalements actifs vs clôturés → BarChart groupé
-  const signalementsData = d ? [
-    { name: "Signalements", Actifs: d.activeSignalements, Clôturés: d.closedSignalements },
-  ] : [];
-
-  // RadialBar — taux de résolution des alertes
-  const resolved   = d ? d.alertesByStatus.confirmed + d.alertesByStatus.dismissed : 0;
-  const totalAl    = d ? d.totalAlertes : 1;
-  const resolutionPct = d ? Math.round((resolved / (totalAl || 1)) * 100) : 0;
-  const radialData = [{ name: "Résolution", value: resolutionPct, fill: C.cyan }];
-
-  // Fausse série temporelle (7 jours glissants générée côté client à partir des totaux)
-  // On distribue les valeurs réelles sur 7 points avec variation pseudo-aléatoire stable
-  const days = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-  const timelineData = days.map((day, i) => {
-    const factor = [0.10, 0.13, 0.17, 0.14, 0.18, 0.15, 0.13][i];
-    const detBase  = d ? Math.round(d.totalDetections  * factor) : 0;
-    const alBase   = d ? Math.round(d.totalAlertes     * factor) : 0;
-    return { day, Détections: detBase, Alertes: alBase };
+  const stats = useQuery({
+    queryKey: ["admin-dashboard-stats"],
+    queryFn: fetchDashboardStats,
+    refetchInterval: 30000,
+  });
+  const backend = useQuery({
+    queryKey: ["admin-backend-health"],
+    queryFn: fetchBackendHealth,
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const worker = useQuery({
+    queryKey: ["admin-ai-health"],
+    queryFn: fetchAiWorkerHealth,
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const simulation = useQuery({
+    queryKey: ["admin-simulation-status"],
+    queryFn: fetchSimulationStatus,
+    refetchInterval: 10000,
+    retry: false,
   });
 
+  const d = stats.data;
+
+  const alerteStatusData = d
+    ? [
+        { name: "Nouvelles", value: d.alertesByStatus.newAlerts, color: "var(--chart-1)" },
+        { name: "En examen", value: d.alertesByStatus.underReview, color: "var(--chart-3)" },
+        { name: "Confirmées", value: d.alertesByStatus.confirmed, color: "var(--chart-2)" },
+        { name: "Rejetées", value: d.alertesByStatus.dismissed, color: "var(--muted-foreground)" },
+      ]
+    : [];
+
+  const nonZeroAlerteStatus = alerteStatusData.filter((item) => item.value > 0);
+
+  const alerteTypeData = d
+    ? [
+        { name: "Véhicule signalé", value: d.alertesByType.vehicleMatch, fill: "var(--chart-4)" },
+        { name: "Attr. incohérent", value: d.alertesByType.attributeMismatch, fill: "var(--chart-3)" },
+        { name: "Faible confiance", value: d.alertesByType.lowConfidence, fill: "var(--muted-foreground)" },
+      ]
+    : [];
+
+  const signalementsData = d
+    ? [
+        {
+          name: "Signalements",
+          Actifs: d.activeSignalements,
+          Clôturés: d.closedSignalements,
+        },
+      ]
+    : [];
+
+  const resolved = d ? d.alertesByStatus.confirmed + d.alertesByStatus.dismissed : 0;
+  const totalAl = d ? d.totalAlertes : 0;
+  const resolutionPct = d && totalAl > 0 ? Math.round((resolved / totalAl) * 100) : 0;
+
+  const radialData = [
+    { name: "Base", value: 100, fill: "var(--muted)" },
+    { name: "Résolution", value: resolutionPct, fill: "var(--chart-1)" },
+  ];
+
+  const backendState = resolveServiceState(backend.data?.status, backend.isLoading);
+  const workerState = resolveServiceState(worker.data?.status, worker.isLoading);
+  const simulationState = resolveSimulationState(simulation.data?.etat, simulation.isLoading);
+
   return (
-    <>
-      {/* ── en-tête ─────────────────────────────────────────── */}
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 18, marginBottom: 28 }}>
-        <div>
-          <span style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", color: C.muted, marginBottom: 6 }}>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="type-eyebrow text-muted-foreground">
             ADMINISTRATEUR · VUE GÉNÉRALE
-          </span>
-          <h1 style={{ margin: 0, fontSize: "clamp(26px,3vw,36px)", fontWeight: 900, letterSpacing: "-0.045em", color: C.text, lineHeight: 1.1 }}>
-            Tableau de bord
-          </h1>
-          <p style={{ margin: "6px 0 0", color: C.muted, fontSize: 13 }}>
+          </p>
+          <h1 className="type-display text-foreground">Tableau de bord</h1>
+          <p className="text-sm text-muted-foreground">
             État des services et activité de surveillance · Maârif, Casablanca
           </p>
         </div>
-        <span style={{ fontSize: 11, color: C.muted, whiteSpace: "nowrap" }}>
-          🔄 Actualisation · 30 s
-        </span>
+
+        <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground tabular-nums">
+          <RefreshCw className="size-3.5" aria-hidden="true" />
+          <span>Actualisation · 30 s</span>
+        </div>
       </header>
 
       {stats.isError && (
-        <div style={{
-          marginBottom: 20, padding: "11px 14px",
-          background: "rgba(185,54,74,0.15)", border: "1px solid rgba(215,75,94,0.35)",
-          borderRadius: 8, color: "#ffd1d5", fontSize: 12,
-        }}>
-          Le backend ne renvoie pas les statistiques. Vérifiez Spring Boot · <code>/api/v1/stats/overview</code>
-        </div>
+        <ErrorAlert
+          title="Statistiques indisponibles"
+          message="Le backend ne renvoie pas les statistiques (/api/v1/stats/overview). Vérifiez Spring Boot."
+          retryAction={
+            <button
+              type="button"
+              onClick={() => void stats.refetch()}
+              className="inline-flex min-h-8 items-center rounded-md border border-destructive/40 bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Réessayer
+            </button>
+          }
+        />
       )}
 
-      {/* ── KPI row ─────────────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 14, marginBottom: 20 }}>
-        <KpiCard
-          icon="📡" label="Détections totales"
-          value={d ? d.totalDetections.toLocaleString() : "—"}
-          sub="Véhicules capturés"
-          color={C.cyan}
+      <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Détections totales"
+          value={d ? d.totalDetections.toLocaleString("fr-FR") : "—"}
+          detail="Véhicules capturés"
+          tone="info"
         />
-        <KpiCard
-          icon="🚨" label="Alertes totales"
-          value={d ? d.totalAlertes.toLocaleString() : "—"}
-          sub={d ? `${d.alertesByStatus.newAlerts} nouvelles` : "—"}
-          color={C.red}
+        <MetricCard
+          label="Alertes totales"
+          value={d ? d.totalAlertes.toLocaleString("fr-FR") : "—"}
+          detail={d ? `${d.alertesByStatus.newAlerts.toLocaleString("fr-FR")} nouvelles` : "—"}
+          tone="danger"
         />
-        <KpiCard
-          icon="📋" label="Signalements actifs"
-          value={d ? d.activeSignalements.toLocaleString() : "—"}
-          sub={d ? `${d.closedSignalements} clôturés` : "—"}
-          color={C.orange}
+        <MetricCard
+          label="Signalements actifs"
+          value={d ? d.activeSignalements.toLocaleString("fr-FR") : "—"}
+          detail={d ? `${d.closedSignalements.toLocaleString("fr-FR")} clôturés` : "—"}
+          tone="warning"
         />
-        <KpiCard
-          icon="✅" label="Taux de résolution"
+        <MetricCard
+          label="Taux de résolution"
           value={d ? `${resolutionPct} %` : "—"}
-          sub={d ? `${resolved} alertes traitées` : "—"}
-          color={C.green}
+          detail={d ? `${resolved.toLocaleString("fr-FR")} alertes traitées` : "—"}
+          tone="success"
         />
-      </div>
+      </section>
 
-      {/* ── ligne 2 — graphes principaux ────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 14, marginBottom: 14 }}>
-
-        {/* Activité sur 7 jours */}
-        <ChartCard title="Activité sur 7 jours glissants" sub="Détections · Alertes">
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={timelineData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="gDet" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor={C.cyan}  stopOpacity={0.35}/>
-                  <stop offset="95%" stopColor={C.cyan}  stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="gAl" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor={C.red}   stopOpacity={0.35}/>
-                  <stop offset="95%" stopColor={C.red}   stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3"/>
-              <XAxis dataKey="day" tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false}/>
-              <YAxis tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false}/>
-              <Tooltip content={<DarkTooltip />}/>
-              <Legend wrapperStyle={{ fontSize: 11, color: C.muted, paddingTop: 8 }}/>
-              <Area type="monotone" dataKey="Détections" stroke={C.cyan}  strokeWidth={2} fill="url(#gDet)"/>
-              <Area type="monotone" dataKey="Alertes"    stroke={C.red}   strokeWidth={2} fill="url(#gAl)"/>
-            </AreaChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        {/* Répartition alertes par statut — Pie */}
-        <ChartCard title="Alertes par statut">
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie
-                data={alerteStatusData.filter(x => x.value > 0)}
-                cx="50%" cy="50%"
-                innerRadius={55} outerRadius={85}
-                paddingAngle={3} dataKey="value"
-              >
-                {alerteStatusData.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} stroke="transparent"/>
-                ))}
-              </Pie>
-              <Tooltip content={<DarkTooltip />}/>
-              <Legend
-                iconType="circle" iconSize={8}
-                wrapperStyle={{ fontSize: 11, color: C.muted }}
+      <section aria-label="Répartition des alertes" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Panel className="lg:col-span-5">
+          <PanelHeader>
+            <PanelTitle>Alertes par statut</PanelTitle>
+            <PanelDescription>Distribution en cours</PanelDescription>
+          </PanelHeader>
+          <PanelBody className="[&_.recharts-legend-item-text]:text-xs [&_.recharts-legend-item-text]:text-muted-foreground">
+            {stats.isLoading ? (
+              <Skeleton className="h-[220px] w-full" />
+            ) : nonZeroAlerteStatus.length === 0 ? (
+              <EmptyState
+                title="Aucune alerte enregistrée"
+                description="Les statuts s'afficheront dès la première alerte."
               />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={220}>
+                <PieChart>
+                  <Pie
+                    data={nonZeroAlerteStatus}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={52}
+                    outerRadius={82}
+                    paddingAngle={3}
+                    dataKey="value"
+                  >
+                    {nonZeroAlerteStatus.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} stroke="var(--card)" />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<ChartTooltip />} />
+                  <Legend iconType="circle" iconSize={8} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </PanelBody>
+        </Panel>
 
-      {/* ── ligne 3 — graphes secondaires ───────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 220px", gap: 14, marginBottom: 20 }}>
+        <Panel className="lg:col-span-7">
+          <PanelHeader>
+            <PanelTitle>Types d'alertes</PanelTitle>
+            <PanelDescription>Répartition par règle métier</PanelDescription>
+            {d && (
+              <PanelAction>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {d.totalAlertes.toLocaleString("fr-FR")} total
+                </span>
+              </PanelAction>
+            )}
+          </PanelHeader>
+          <PanelBody>
+            {stats.isLoading ? (
+              <Skeleton className="h-[220px] w-full" />
+            ) : (
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart
+                  data={alerteTypeData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
+                >
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={126}
+                  />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.35 }} />
+                  <Bar dataKey="value" name="Alertes" radius={[0, 6, 6, 0]}>
+                    {alerteTypeData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </PanelBody>
+        </Panel>
+      </section>
 
-        {/* Types d'alertes — BarChart horizontal */}
-        <ChartCard title="Types d'alertes" sub="Répartition">
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={alerteTypeData} layout="vertical" margin={{ top: 0, right: 8, left: 10, bottom: 0 }}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3" horizontal={false}/>
-              <XAxis type="number" tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false}/>
-              <YAxis type="category" dataKey="name" tick={{ fill: C.muted, fontSize: 10 }} axisLine={false} tickLine={false} width={120}/>
-              <Tooltip content={<DarkTooltip />}/>
-              <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                {alerteTypeData.map((entry, i) => (
-                  <Cell key={i} fill={entry.fill}/>
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+      <section aria-label="Signalements et résolution" className="grid grid-cols-1 gap-4 md:grid-cols-12">
+        <Panel className="md:col-span-7">
+          <PanelHeader>
+            <PanelTitle>Signalements (Actifs vs Clôturés)</PanelTitle>
+            <PanelDescription>État du registre de recherche</PanelDescription>
+          </PanelHeader>
+          <PanelBody className="[&_.recharts-legend-item-text]:text-xs [&_.recharts-legend-item-text]:text-muted-foreground">
+            {stats.isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart
+                  data={signalementsData}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+                >
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                  />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.35 }} />
+                  <Legend />
+                  <Bar dataKey="Actifs" fill="var(--chart-3)" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Clôturés" fill="var(--muted-foreground)" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </PanelBody>
+        </Panel>
 
-        {/* Signalements actifs vs clôturés */}
-        <ChartCard title="Signalements" sub="Actifs vs clôturés">
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={signalementsData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid stroke={C.border} strokeDasharray="3 3"/>
-              <XAxis dataKey="name" tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false}/>
-              <YAxis tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false}/>
-              <Tooltip content={<DarkTooltip />}/>
-              <Legend wrapperStyle={{ fontSize: 11, color: C.muted, paddingTop: 8 }}/>
-              <Bar dataKey="Actifs"   fill={C.orange} radius={[6, 6, 0, 0]}/>
-              <Bar dataKey="Clôturés" fill={C.muted}  radius={[6, 6, 0, 0]}/>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+        <Panel className="md:col-span-5">
+          <PanelHeader>
+            <PanelTitle>Taux de résolution</PanelTitle>
+            <PanelDescription>Alertes confirmées ou rejetées</PanelDescription>
+          </PanelHeader>
+          <PanelBody className="flex items-center justify-center">
+            {stats.isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (
+              <div className="relative h-[200px] w-full">
+                <ResponsiveContainer width="100%" height={200}>
+                  <RadialBarChart
+                    cx="50%"
+                    cy="50%"
+                    innerRadius="64%"
+                    outerRadius="92%"
+                    startAngle={90}
+                    endAngle={-270}
+                    data={radialData}
+                  >
+                    <RadialBar dataKey="value" cornerRadius={6} background={false} />
+                  </RadialBarChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="type-kpi tabular-nums text-foreground">
+                    {resolutionPct} %
+                  </span>
+                  <span className="mt-1 text-xs text-muted-foreground">Résolues</span>
+                </div>
+              </div>
+            )}
+          </PanelBody>
+        </Panel>
+      </section>
 
-        {/* Gauge taux de résolution */}
-        <ChartCard title="Résolution">
-          <div style={{ position: "relative" }}>
-            <ResponsiveContainer width="100%" height={160}>
-              <RadialBarChart
-                cx="50%" cy="50%"
-                innerRadius="60%" outerRadius="90%"
-                startAngle={180} endAngle={-180}
-                data={[{ value: 100, fill: C.raised }, ...radialData]}
-              >
-                <RadialBar dataKey="value" cornerRadius={6} background={false}/>
-              </RadialBarChart>
-            </ResponsiveContainer>
-            {/* valeur centrale */}
-            <div style={{
-              position: "absolute", inset: 0,
-              display: "flex", flexDirection: "column",
-              alignItems: "center", justifyContent: "center",
-              pointerEvents: "none",
-            }}>
-              <span style={{ fontSize: 24, fontWeight: 900, color: C.cyan, letterSpacing: "-0.04em" }}>{resolutionPct}%</span>
-              <span style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>Résolues</span>
-            </div>
+      <Panel>
+        <PanelHeader>
+          <PanelTitle>Composants de la plateforme</PanelTitle>
+          <PanelDescription>État des services</PanelDescription>
+        </PanelHeader>
+        <PanelBody>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <ServiceCard
+              label="Backend Spring Boot"
+              statusLabel={backendState.label}
+              tone={backendState.tone}
+              detail={backend.data?.service ?? "API métier · port 8080"}
+            />
+            <ServiceCard
+              label="Worker IA FastAPI"
+              statusLabel={workerState.label}
+              tone={workerState.tone}
+              detail={worker.data?.service ?? "Inférence ONNX · port 8001"}
+            />
+            <ServiceCard
+              label="Simulation"
+              statusLabel={simulationState.label}
+              tone={simulationState.tone}
+              detail={simulation.data?.scenario ?? "Aucun scénario actif"}
+            />
           </div>
-        </ChartCard>
-      </div>
+        </PanelBody>
+      </Panel>
 
-      {/* ── état des services ───────────────────────────────── */}
-      <div style={{
-        background: C.surface,
-        border: `1.5px solid ${C.border}`,
-        borderRadius: 14,
-        overflow: "hidden",
-        marginBottom: 20,
-        boxShadow: "0 0 20px rgba(0,212,255,0.08)",
-      }}>
-        <div style={{
-          padding: "14px 20px",
-          borderBottom: `1px solid ${C.border}`,
-          background: "linear-gradient(90deg, rgba(0,212,255,0.07), transparent)",
-        }}>
-          <span style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", color: C.muted, textTransform: "uppercase" }}>ÉTAT DES SERVICES</span>
-          <strong style={{ fontSize: 14, color: C.text }}>Composants de la plateforme</strong>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, padding: 16 }}>
-          <ServiceCard
-            label="Backend Spring Boot"
-            status={backend.data?.status ?? (backend.isLoading ? "Vérification…" : "Hors ligne")}
-            detail={backend.data?.service ?? "API métier · port 8080"}
-          />
-          <ServiceCard
-            label="Worker IA FastAPI"
-            status={worker.data?.status ?? (worker.isLoading ? "Vérification…" : "Hors ligne")}
-            detail={worker.data?.service ?? "Inférence ONNX · port 8001"}
-          />
-          <article style={{
-            padding: 14,
-            background: C.raised,
-            border: `1.5px solid ${
-              simulation.data?.etat === "RUNNING" ? C.green + "44" :
-              simulation.data?.etat === "PAUSED"  ? C.orange + "44" : C.border
-            }`,
-            borderRadius: 10,
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <strong style={{ fontSize: 12, color: C.text }}>Simulation</strong>
-              <StatusBadge tone={
-                simulation.data?.etat === "RUNNING" ? "success" :
-                simulation.data?.etat === "PAUSED"  ? "warning" : "neutral"
-              }>
-                {simulation.data?.etat === "RUNNING" ? "En cours" :
-                 simulation.data?.etat === "PAUSED"  ? "En pause" :
-                 simulation.data?.etat === "STOPPED" ? "Arrêtée"  :
-                 simulation.isLoading ? "Chargement" : "Indisponible"}
-              </StatusBadge>
+      <nav aria-label="Raccourcis d'administration" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {QUICK_LINKS.map(({ to, eyebrow, label, description, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            className="surface-raised group flex min-w-0 flex-col gap-2 rounded-xl p-4 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-eyebrow text-muted-foreground">{eyebrow}</span>
+              <Icon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
             </div>
-            <small style={{ display: "block", marginTop: 6, fontSize: 10, color: C.muted }}>
-              {simulation.data?.scenario ?? "Aucun scénario actif"}
-            </small>
-          </article>
-        </div>
-      </div>
-
-      {/* ── raccourcis rapides ───────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 12 }}>
-        {[
-          { to: "/admin/supervision", eyebrow: "ALERTES EN DIRECT",       label: "Ouvrir la supervision",   sub: "Caméras, alertes et décisions opérateur", color: C.red    },
-          { to: "/admin/simulation",  eyebrow: "PILOTAGE",                 label: "Gérer la simulation",     sub: "Démarrer, mettre en pause ou arrêter",   color: C.cyan   },
-          { to: "/admin/ai-worker",   eyebrow: "INTELLIGENCE ARTIFICIELLE",label: "État du worker IA",       sub: "Modèles, pipeline et flux caméra",        color: C.purple },
-        ].map(({ to, eyebrow, label, sub, color }) => (
-          <Link key={to} to={to} style={{
-            display: "grid", gap: 7, padding: "18px 20px",
-            textDecoration: "none",
-            background: C.surface,
-            border: `1.5px solid ${color}44`,
-            borderRadius: 12,
-            boxShadow: `0 0 16px ${color}18`,
-            transition: "all 0.2s ease",
-          }}>
-            <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.14em", color: C.muted, textTransform: "uppercase" }}>{eyebrow}</span>
-            <strong style={{ fontSize: 13, color: C.text }}>{label} <span style={{ color }}>↗</span></strong>
-            <small style={{ fontSize: 11, color: C.muted }}>{sub}</small>
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm font-semibold text-foreground">{label}</strong>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary motion-reduce:transform-none" aria-hidden="true" />
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
           </Link>
         ))}
-      </div>
-    </>
+      </nav>
+    </div>
   );
 }

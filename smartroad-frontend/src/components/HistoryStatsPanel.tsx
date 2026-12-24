@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -7,6 +6,8 @@ import {
   ChevronRight,
   History,
   Image as ImageIcon,
+  RefreshCw,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import { PlateDisplay } from "./PlateDisplay";
@@ -27,17 +28,43 @@ import {
   type PageResponse,
 } from "../types/domain";
 import { CaptureModal } from "./CaptureModal";
+import { Button } from "./ui/Button";
+import {
+  EmptyState,
+  ErrorAlert,
+  Skeleton,
+  TableSkeleton,
+} from "./ui/FeedbackStates";
+import { FormField, Input, Select } from "./ui/FormField";
+import { MetricCard } from "./ui/MetricCard";
+import {
+  Panel,
+  PanelAction,
+  PanelBody,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "./ui/Panel";
+import { StatusBadge, type StatusBadgeTone } from "./ui/StatusBadge";
 
 const PAGE_SIZE = 10;
 
 function formatVehicleMakeModel(
   marque: string | null,
-  modele: string | null
+  modele: string | null,
 ): string {
   const parts = [marque, modele]
     .map((value) => value?.trim() ?? "")
     .filter((value) => value.length > 0);
   return parts.length > 0 ? parts.join(" ") : "—";
+}
+
+function getOcrConfidenceTone(confidence: number | null): StatusBadgeTone {
+  if (confidence === null) return "neutral";
+  if (confidence >= 0.8) return "success";
+  if (confidence >= 0.6) return "warning";
+  return "danger";
 }
 
 export function HistoryStatsPanel() {
@@ -61,6 +88,14 @@ export function HistoryStatsPanel() {
   } | null>(null);
 
   const trimmedMatricule = matriculeFilter.trim();
+  const hasActiveFilters =
+    trimmedMatricule.length > 0 || cameraIdFilter.length > 0;
+
+  const handleResetFilters = useCallback(() => {
+    setMatriculeFilter("");
+    setCameraIdFilter("");
+    setPage(0);
+  }, []);
 
   const statsQuery = useQuery<DashboardStatsResponse>({
     queryKey: ["dashboard-stats"],
@@ -86,269 +121,419 @@ export function HistoryStatsPanel() {
   const stats = statsQuery.data;
   const detectionsPage = detectionsQuery.data;
   const detections = detectionsPage?.content ?? [];
+  const isRefreshing = detectionsQuery.isFetching || statsQuery.isFetching;
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <section aria-labelledby="history-kpi-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-rose-700" />
-            <h2 className="text-sm font-semibold text-slate-800">
+            <BarChart3
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <h2
+              id="history-kpi-heading"
+              className="text-sm font-semibold text-foreground"
+            >
               Indicateurs globaux (KPI)
             </h2>
           </div>
           {stats && (
-            <span className="text-xs text-slate-500">
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
               Mis à jour : {formatDateTime(stats.generatedAt)}
             </span>
           )}
         </div>
 
         {statsQuery.isLoading && (
-          <p className="py-4 text-center text-sm text-slate-500">
-            Chargement des statistiques...
-          </p>
+          <div
+            aria-busy="true"
+            aria-label="Chargement des indicateurs"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={`kpi-skeleton-${index}`}
+                className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+              >
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-7 w-16" />
+                <Skeleton className="h-3 w-32" />
+              </div>
+            ))}
+          </div>
         )}
 
         {statsQuery.isError && (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            Impossible de charger les indicateurs (
-            <code>GET /api/v1/stats/overview</code>).
-          </p>
+          <ErrorAlert
+            title="Statistiques indisponibles"
+            message="Impossible de charger les indicateurs (GET /api/v1/stats/overview)."
+            retryAction={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void statsQuery.refetch()}
+              >
+                Réessayer
+              </Button>
+            }
+          />
         )}
 
         {stats && (
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-500">
-                  Total détections
-                </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">
-                  {stats.totalDetections}
-                </p>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-500">
-                  Total alertes
-                </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">
-                  {stats.totalAlertes}
-                </p>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-500">
-                  Signalements actifs
-                </p>
-                <p className="mt-1 text-2xl font-bold text-rose-800">
-                  {stats.activeSignalements}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  {stats.closedSignalements} clos / {stats.totalSignalements}{" "}
-                  total
-                </p>
-              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <MetricCard
+                label="Total détections"
+                value={String(stats.totalDetections)}
+                detail="Passages enregistrés"
+                tone="default"
+              />
+              <MetricCard
+                label="Total alertes"
+                value={String(stats.totalAlertes)}
+                detail={`${stats.alertesByStatus.confirmed} confirmées · ${stats.alertesByStatus.dismissed} classées`}
+                tone="info"
+              />
+              <MetricCard
+                label="Nouvelles alertes"
+                value={String(stats.alertesByStatus.newAlerts)}
+                detail={`${stats.alertesByStatus.underReview} en cours d'examen`}
+                tone={stats.alertesByStatus.newAlerts > 0 ? "warning" : "default"}
+              />
+              <MetricCard
+                label="Signalements actifs"
+                value={String(stats.activeSignalements)}
+                detail={`${stats.closedSignalements} clos / ${stats.totalSignalements} total`}
+                tone={stats.activeSignalements > 0 ? "danger" : "default"}
+              />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-lg border border-slate-200 p-4 text-xs">
-                <h3 className="mb-2.5 font-semibold text-slate-800">
-                  Ventilation des alertes par statut
-                </h3>
-                <dl className="grid grid-cols-2 gap-2">
-                  <div className="rounded-md bg-rose-50 px-3 py-2">
-                    <dt className="text-rose-700">
-                      {ALERT_STATUS_LABELS[AlertStatus.NEW]}
-                    </dt>
-                    <dd className="mt-0.5 text-base font-bold text-rose-900">
-                      {stats.alertesByStatus.newAlerts}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-amber-50 px-3 py-2">
-                    <dt className="text-amber-700">
-                      {ALERT_STATUS_LABELS[AlertStatus.UNDER_REVIEW]}
-                    </dt>
-                    <dd className="mt-0.5 text-base font-bold text-amber-900">
-                      {stats.alertesByStatus.underReview}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-emerald-50 px-3 py-2">
-                    <dt className="text-emerald-700">
-                      {ALERT_STATUS_LABELS[AlertStatus.CONFIRMED]}
-                    </dt>
-                    <dd className="mt-0.5 text-base font-bold text-emerald-900">
-                      {stats.alertesByStatus.confirmed}
-                    </dd>
-                  </div>
-                  <div className="rounded-md bg-slate-100 px-3 py-2">
-                    <dt className="text-slate-600">
-                      {ALERT_STATUS_LABELS[AlertStatus.DISMISSED]}
-                    </dt>
-                    <dd className="mt-0.5 text-base font-bold text-slate-800">
-                      {stats.alertesByStatus.dismissed}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Panel density="compact">
+                <PanelHeader>
+                  <PanelTitle>Ventilation des alertes par statut</PanelTitle>
+                  <PanelDescription>
+                    Répartition opérationnelle du cycle de traitement
+                  </PanelDescription>
+                </PanelHeader>
+                <PanelBody>
+                  <dl className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+                      <dt>
+                        <StatusBadge tone="danger" dot>
+                          {ALERT_STATUS_LABELS[AlertStatus.NEW]}
+                        </StatusBadge>
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByStatus.newAlerts}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+                      <dt>
+                        <StatusBadge tone="warning" dot>
+                          {ALERT_STATUS_LABELS[AlertStatus.UNDER_REVIEW]}
+                        </StatusBadge>
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByStatus.underReview}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+                      <dt>
+                        <StatusBadge tone="success" dot>
+                          {ALERT_STATUS_LABELS[AlertStatus.CONFIRMED]}
+                        </StatusBadge>
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByStatus.confirmed}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+                      <dt>
+                        <StatusBadge tone="neutral" dot>
+                          {ALERT_STATUS_LABELS[AlertStatus.DISMISSED]}
+                        </StatusBadge>
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByStatus.dismissed}
+                      </dd>
+                    </div>
+                  </dl>
+                </PanelBody>
+              </Panel>
 
-              <div className="rounded-lg border border-slate-200 p-4 text-xs">
-                <h3 className="mb-2.5 font-semibold text-slate-800">
-                  Ventilation des alertes par type
-                </h3>
-                <dl className="space-y-2">
-                  <div className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2">
-                    <dt className="text-slate-700">
-                      {ALERT_TYPE_LABELS[AlertType.VEHICLE_MATCH]}
-                    </dt>
-                    <dd className="font-bold text-slate-900">
-                      {stats.alertesByType.vehicleMatch}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2">
-                    <dt className="text-slate-700">
-                      {ALERT_TYPE_LABELS[AlertType.ATTRIBUTE_MISMATCH]}
-                    </dt>
-                    <dd className="font-bold text-slate-900">
-                      {stats.alertesByType.attributeMismatch}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2">
-                    <dt className="text-slate-700">
-                      {ALERT_TYPE_LABELS[AlertType.LOW_CONFIDENCE]}
-                    </dt>
-                    <dd className="font-bold text-slate-900">
-                      {stats.alertesByType.lowConfidence}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
+              <Panel density="compact">
+                <PanelHeader>
+                  <PanelTitle>Ventilation des alertes par type</PanelTitle>
+                  <PanelDescription>
+                    Origine des déclenchements du moteur de règles
+                  </PanelDescription>
+                </PanelHeader>
+                <PanelBody>
+                  <dl className="space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                      <dt className="font-medium text-foreground">
+                        {ALERT_TYPE_LABELS[AlertType.VEHICLE_MATCH]}
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByType.vehicleMatch}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                      <dt className="font-medium text-foreground">
+                        {ALERT_TYPE_LABELS[AlertType.ATTRIBUTE_MISMATCH]}
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByType.attributeMismatch}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                      <dt className="font-medium text-foreground">
+                        {ALERT_TYPE_LABELS[AlertType.LOW_CONFIDENCE]}
+                      </dt>
+                      <dd className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                        {stats.alertesByType.lowConfidence}
+                      </dd>
+                    </div>
+                  </dl>
+                </PanelBody>
+              </Panel>
             </div>
           </div>
         )}
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <History className="h-4 w-4 text-rose-700" />
-          <h2 className="text-sm font-semibold text-slate-800">
-            Historique des détections ({detectionsPage?.totalElements ?? 0})
-          </h2>
-        </div>
-
-        <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
-          <div className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={matriculeFilter}
-              onChange={(event) => {
-                setMatriculeFilter(event.target.value);
-                setPage(0);
-              }}
-              placeholder="Filtrer par matricule..."
-              className="w-full rounded-lg border border-slate-300 py-1.5 pr-3 pl-8 text-slate-900 focus:border-slate-500 focus:outline-none"
+      <Panel>
+        <PanelHeader>
+          <PanelTitle className="flex items-center gap-2">
+            <History
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
             />
+            <span>
+              Historique des détections (
+              <span className="tabular-nums">
+                {detectionsPage?.totalElements ?? 0}
+              </span>
+              )
+            </span>
+          </PanelTitle>
+          <PanelDescription>
+            Filtrage multi-critères par plaque d&apos;immatriculation et caméra
+          </PanelDescription>
+          <PanelAction>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={refreshHistory}
+              disabled={isRefreshing}
+            >
+              <RefreshCw
+                className={`size-3.5 ${isRefreshing ? "animate-spin motion-reduce:animate-none" : ""}`}
+                aria-hidden="true"
+              />
+              Actualiser
+            </Button>
+          </PanelAction>
+        </PanelHeader>
+
+        <PanelBody className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,260px)_auto] lg:items-end">
+            <FormField label="Matricule">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="text"
+                  value={matriculeFilter}
+                  onChange={(event) => {
+                    setMatriculeFilter(event.target.value);
+                    setPage(0);
+                  }}
+                  placeholder="Filtrer par matricule..."
+                  className="ps-9"
+                />
+              </div>
+            </FormField>
+
+            <FormField label="Caméra">
+              <Select
+                aria-label="Filtrer par caméra"
+                value={cameraIdFilter}
+                onChange={(event) => {
+                  setCameraIdFilter(event.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="">Toutes les caméras</option>
+                {(camerasQuery.data ?? []).map((camera) => (
+                  <option key={camera.id} value={camera.id}>
+                    {camera.nom} ({camera.id})
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={handleResetFilters}
+                className="justify-self-start lg:justify-self-end"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Réinitialiser
+              </Button>
+            )}
           </div>
 
-          <select
-            aria-label="Filtrer par caméra"
-            value={cameraIdFilter}
-            onChange={(event) => {
-              setCameraIdFilter(event.target.value);
-              setPage(0);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 focus:border-slate-500 focus:outline-none"
-          >
-            <option value="">Toutes les caméras</option>
-            {(camerasQuery.data ?? []).map((camera) => (
-              <option key={camera.id} value={camera.id}>
-                {camera.nom} ({camera.id})
-              </option>
-            ))}
-          </select>
-        </div>
+          {detectionsQuery.isError && (
+            <ErrorAlert
+              title="Historique indisponible"
+              message="Impossible de charger l'historique (GET /api/v1/detections)."
+              retryAction={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void detectionsQuery.refetch()}
+                >
+                  Réessayer
+                </Button>
+              }
+            />
+          )}
 
-        {detectionsQuery.isError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            Impossible de charger l&apos;historique (
-            <code>GET /api/v1/detections</code>).
-          </p>
-        )}
-
-        {detectionsQuery.isLoading ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Chargement de l&apos;historique...
-          </p>
-        ) : detections.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Aucune détection trouvée pour ces filtres.
-          </p>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
+          {detectionsQuery.isLoading ? (
+            <TableSkeleton rows={6} columns={canViewCapture ? 7 : 6} />
+          ) : detections.length === 0 ? (
+            <EmptyState
+              icon={<History className="size-5" />}
+              title="Aucune détection trouvée"
+              description={
+                hasActiveFilters
+                  ? "Aucune détection ne correspond aux filtres sélectionnés."
+                  : "Les passages analysés par le worker IA apparaîtront ici."
+              }
+              action={
+                hasActiveFilters ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleResetFilters}
+                  >
+                    Réinitialiser les filtres
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Tableau de l'historique des détections"
+              className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <table className="w-full border-collapse text-start text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-3 font-medium">Plaque lue</th>
-                    <th className="py-2 pr-3 font-medium">Caméra</th>
-                    <th className="py-2 pr-3 font-medium">Marque / Modèle IA</th>
-                    <th className="py-2 pr-3 font-medium">Catégorie / Couleur</th>
-                    <th className="py-2 pr-3 font-medium">YOLO / OCR</th>
-                    <th className="py-2 pr-3 font-medium">Capturée le</th>
+                  <tr className="border-b border-border bg-muted/40 text-muted-foreground">
+                    <th className="px-3 py-2.5 text-start font-semibold">
+                      Plaque lue
+                    </th>
+                    <th className="px-3 py-2.5 text-start font-semibold">
+                      Caméra
+                    </th>
+                    <th className="px-3 py-2.5 text-start font-semibold">
+                      Marque / Modèle IA
+                    </th>
+                    <th className="px-3 py-2.5 text-start font-semibold">
+                      Catégorie / Couleur
+                    </th>
+                    <th className="px-3 py-2.5 text-start font-semibold">
+                      YOLO / OCR
+                    </th>
+                    <th className="px-3 py-2.5 text-start font-semibold">
+                      Capturée le
+                    </th>
                     {canViewCapture && (
-                      <th className="py-2 text-right font-medium">Capture</th>
+                      <th className="px-3 py-2.5 text-end font-semibold">
+                        Capture
+                      </th>
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border bg-card">
                   {detections.map((item) => (
-                    <tr key={item.id} className="text-slate-700">
-                      <td className="py-2.5 pr-3">
+                    <tr
+                      key={item.id}
+                      className="text-foreground transition-colors hover:bg-muted/30"
+                    >
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         <PlateDisplay value={item.matriculeLu} />
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="px-3 py-2.5 whitespace-nowrap">
                         {item.cameraNom ?? item.cameraId ?? "—"}
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="px-3 py-2.5">
                         <span>
                           {formatVehicleMakeModel(item.marqueIa, item.modeleIa)}
                         </span>
                         {item.confianceMarque !== null && (
-                          <span className="ml-1.5 text-[11px] text-slate-500">
+                          <span className="ms-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
                             ({formatPercent(item.confianceMarque)})
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td className="px-3 py-2.5 text-muted-foreground">
                         {[item.categorieIa, item.couleurIa]
                           .filter(Boolean)
                           .join(" / ") || "—"}
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap">
-                        {formatPercent(item.confianceYolo)} /{" "}
-                        {formatPercent(item.confianceOcr)}
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                          <span className="text-muted-foreground">
+                            {formatPercent(item.confianceYolo)}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="text-muted-foreground/60"
+                          >
+                            /
+                          </span>
+                          <StatusBadge
+                            tone={getOcrConfidenceTone(item.confianceOcr)}
+                          >
+                            {formatPercent(item.confianceOcr)}
+                          </StatusBadge>
+                        </div>
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
+                      <td className="px-3 py-2.5 font-mono whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDateTime(item.capturedAt)}
                       </td>
                       {canViewCapture && (
-                        <td className="py-2.5 text-right">
+                        <td className="px-3 py-2.5 text-end whitespace-nowrap">
                           {item.imageS3Key ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               onClick={() =>
                                 setSelectedCapture({
                                   detectionId: item.id,
                                   plateLabel: item.matriculeLu ?? "Inconnue",
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
-                              <ImageIcon className="h-3.5 w-3.5" />
-                              Voir capture
-                            </button>
+                              <ImageIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                              Voir cliché
+                            </Button>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-muted-foreground">—</span>
                           )}
                         </td>
                       )}
@@ -357,39 +542,39 @@ export function HistoryStatsPanel() {
                 </tbody>
               </table>
             </div>
+          )}
+        </PanelBody>
 
-            {detectionsPage && detectionsPage.totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600">
-                <span>
-                  Page {detectionsPage.page + 1} sur {detectionsPage.totalPages}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={detectionsPage.first}
-                    onClick={() =>
-                      setPage((current) => Math.max(0, current - 1))
-                    }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    Précédent
-                  </button>
-                  <button
-                    type="button"
-                    disabled={detectionsPage.last}
-                    onClick={() => setPage((current) => current + 1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    Suivant
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+        {detectionsPage && detectionsPage.totalPages > 1 && (
+          <PanelFooter className="text-xs text-muted-foreground">
+            <span className="font-mono tabular-nums">
+              Page {detectionsPage.page + 1} sur {detectionsPage.totalPages}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={detectionsPage.first}
+                onClick={() =>
+                  setPage((current) => Math.max(0, current - 1))
+                }
+              >
+                <ChevronLeft className="size-3.5" aria-hidden="true" />
+                Précédent
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={detectionsPage.last}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Suivant
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+          </PanelFooter>
         )}
-      </section>
+      </Panel>
 
       {selectedCapture && (
         <CaptureModal

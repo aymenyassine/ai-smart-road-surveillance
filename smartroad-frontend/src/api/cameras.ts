@@ -1,5 +1,6 @@
+import { isAxiosError } from "axios";
 import { apiClient } from "../lib/api";
-import type { CameraResponse } from "../types/domain";
+import type { CameraResponse, PageResponse } from "../types/domain";
 
 export interface CameraWriteRequest {
   nom: string;
@@ -17,6 +18,40 @@ export async function fetchCameras(activeOnly = true): Promise<CameraResponse[]>
     params: { activeOnly },
   });
   return response.data;
+}
+
+export async function fetchCamerasPage(params?: {
+  activeOnly?: boolean;
+  page?: number;
+  size?: number;
+}): Promise<PageResponse<CameraResponse>> {
+  const activeOnly = params?.activeOnly ?? false;
+  const page = Math.max(0, params?.page ?? 0);
+  const size = Math.max(1, params?.size ?? 10);
+  try {
+    const response = await apiClient.get<PageResponse<CameraResponse>>(
+      "/cameras/page",
+      { params: { activeOnly, page, size } },
+    );
+    return response.data;
+  } catch (error: unknown) {
+    if (!isAxiosError(error) || error.response?.status !== 404) {
+      throw error;
+    }
+    const all = await fetchCameras(activeOnly);
+    const totalElements = all.length;
+    const totalPages = Math.max(1, Math.ceil(totalElements / size));
+    const start = page * size;
+    return {
+      content: all.slice(start, start + size),
+      page,
+      size,
+      totalElements,
+      totalPages,
+      first: page === 0,
+      last: page + 1 >= totalPages,
+    };
+  }
 }
 
 export async function fetchCameraById(id: string): Promise<CameraResponse> {
