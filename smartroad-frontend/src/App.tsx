@@ -1,100 +1,156 @@
+import { Loader2 } from "lucide-react";
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { SmartRoadRole } from "./auth/roles";
+import { Skeleton } from "./components/ui/FeedbackStates";
+import { Panel, PanelBody } from "./components/ui/Panel";
 import { AdminLayout, ManagerLayout, OperatorLayout } from "./layouts/AppLayout";
-import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
-import { AdminHistoryPage } from "./pages/admin/AdminHistoryPage";
-import { AdminSignalementsPage } from "./pages/admin/AdminSignalementsPage";
-import { AdminSimulationPage } from "./pages/admin/AdminSimulationPage";
-import { AdminSupervisionPage } from "./pages/admin/AdminSupervisionPage";
-import { AdminCamerasPage } from "./pages/admin/AdminCamerasPage";
-import { AiWorkerPage } from "./pages/admin/AiWorkerPage";
-import { ManagerSignalementsPage } from "./pages/manager/ManagerSignalementsPage";
-import { ManagerNouveauSignalementPage } from "./pages/manager/ManagerNouveauSignalementPage";
-import { OperatorSupervisionPage } from "./pages/operator/OperatorSupervisionPage";
-import { OperatorHistoriquePage } from "./pages/operator/OperatorHistoriquePage";
 
-function LoginPage() {
-  const { initialized, authenticated, error, login, logout, user } = useAuth();
-  if (!initialized) return <main className="auth-screen"><section className="auth-card"><span className="brand-mark">S</span><h1>Connexion à SmartRoad</h1><p>Vérification de la session Keycloak…</p></section></main>;
+const LoginPage = lazy(() => import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const AdminDashboardPage = lazy(() =>
+  import("./pages/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminHistoryPage = lazy(() =>
+  import("./pages/admin/AdminHistoryPage").then((m) => ({ default: m.AdminHistoryPage })),
+);
+const AdminSignalementsPage = lazy(() =>
+  import("./pages/admin/AdminSignalementsPage").then((m) => ({ default: m.AdminSignalementsPage })),
+);
+const AdminSimulationPage = lazy(() =>
+  import("./pages/admin/AdminSimulationPage").then((m) => ({ default: m.AdminSimulationPage })),
+);
+const AdminSupervisionPage = lazy(() =>
+  import("./pages/admin/AdminSupervisionPage").then((m) => ({ default: m.AdminSupervisionPage })),
+);
+const AdminCamerasPage = lazy(() =>
+  import("./pages/admin/AdminCamerasPage").then((m) => ({ default: m.AdminCamerasPage })),
+);
+const AiWorkerPage = lazy(() =>
+  import("./pages/admin/AiWorkerPage").then((m) => ({ default: m.AiWorkerPage })),
+);
+const ManagerSignalementsPage = lazy(() =>
+  import("./pages/manager/ManagerSignalementsPage").then((m) => ({ default: m.ManagerSignalementsPage })),
+);
+const ManagerNouveauSignalementPage = lazy(() =>
+  import("./pages/manager/ManagerNouveauSignalementPage").then((m) => ({
+    default: m.ManagerNouveauSignalementPage,
+  })),
+);
+const OperatorSupervisionPage = lazy(() =>
+  import("./pages/operator/OperatorSupervisionPage").then((m) => ({ default: m.OperatorSupervisionPage })),
+);
+const OperatorHistoriquePage = lazy(() =>
+  import("./pages/operator/OperatorHistoriquePage").then((m) => ({ default: m.OperatorHistoriquePage })),
+);
 
-  if (authenticated) {
-    if (user?.roles.includes(SmartRoadRole.ADMIN)) return <Navigate to="/admin/dashboard" replace />;
-    if (user?.roles.includes(SmartRoadRole.REPORT_MANAGER)) return <Navigate to="/manager/signalements" replace />;
-    if (user?.roles.includes(SmartRoadRole.OPERATOR)) return <Navigate to="/operator/supervision" replace />;
-  }
-
-  return <main className="auth-screen"><section className="auth-card">
-    <span className="brand-mark">S</span><span className="eyebrow">AI SMART ROAD SURVEILLANCE</span><h1>Connexion</h1>
-    <p>Connecte-toi avec Keycloak avec un compte ayant le rôle <code>ADMIN</code>, <code>REPORT_MANAGER</code> ou <code>OPERATOR</code>.</p>
-    {error && <p className="inline-error">Keycloak ne répond pas : {error}</p>}
-    {authenticated && <p className="inline-error">Le compte {user?.username} ne possède pas un rôle autorisé.</p>}
-    {authenticated
-      ? <button className="button primary auth-button" onClick={() => void logout()}>Se déconnecter</button>
-      : <button className="button primary auth-button" onClick={() => void login()}>Connexion Keycloak</button>}
-    <small>Authentification via le realm SmartRoad.</small>
-  </section></main>;
+function SessionLoadingScreen() {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-background p-6 text-foreground">
+      <Panel className="w-full max-w-sm">
+        <PanelBody className="flex items-center justify-center gap-3 py-6" role="status" aria-live="polite">
+          <Loader2 className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+          <span className="text-sm font-medium text-foreground">Chargement de la session…</span>
+        </PanelBody>
+      </Panel>
+    </main>
+  );
 }
 
 function RequireAdmin() {
   const { initialized, authenticated, hasRole } = useAuth();
-  if (!initialized) return <main className="auth-screen"><section className="auth-card">Chargement de la session…</section></main>;
+  if (!initialized) return <SessionLoadingScreen />;
   if (!authenticated || !hasRole(SmartRoadRole.ADMIN)) return <Navigate to="/login" replace />;
   return <Outlet />;
 }
 
 function RequireManager() {
   const { initialized, authenticated, hasRole } = useAuth();
-  if (!initialized) return <main className="auth-screen"><section className="auth-card">Chargement de la session…</section></main>;
+  if (!initialized) return <SessionLoadingScreen />;
   if (!authenticated || !hasRole(SmartRoadRole.REPORT_MANAGER)) return <Navigate to="/login" replace />;
   return <Outlet />;
 }
 
 function RequireOperator() {
   const { initialized, authenticated, hasRole } = useAuth();
-  if (!initialized) return <main className="auth-screen"><section className="auth-card">Chargement de la session…</section></main>;
+  if (!initialized) return <SessionLoadingScreen />;
   if (!authenticated || !hasRole(SmartRoadRole.OPERATOR)) return <Navigate to="/login" replace />;
   return <Outlet />;
 }
 
+function PageLoadingFallback() {
+  return (
+    <div
+      className="mx-auto w-full max-w-[1380px] space-y-4 p-4 sm:p-6"
+      role="status"
+      aria-live="polite"
+      aria-label="Chargement de la page"
+    >
+      <Panel>
+        <PanelBody className="space-y-4 py-6">
+          <div className="flex items-center gap-3">
+            <Loader2
+              className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            <span className="text-sm font-medium text-foreground">
+              Chargement de la vue…
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+          <Skeleton className="h-48 w-full" />
+        </PanelBody>
+      </Panel>
+    </div>
+  );
+}
+
 export default function App() {
-  return <BrowserRouter>
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
 
-      {/* Routes ADMIN */}
-      <Route element={<RequireAdmin />}>
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<AdminDashboardPage />} />
-          <Route path="supervision" element={<AdminSupervisionPage />} />
-          <Route path="signalements" element={<AdminSignalementsPage />} />
-          <Route path="history" element={<AdminHistoryPage />} />
-          <Route path="simulation" element={<AdminSimulationPage />} />
-          <Route path="cameras" element={<AdminCamerasPage />} />
-          <Route path="ai-worker" element={<AiWorkerPage />} />
-        </Route>
-      </Route>
+          {/* Routes ADMIN */}
+          <Route element={<RequireAdmin />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="dashboard" element={<AdminDashboardPage />} />
+              <Route path="supervision" element={<AdminSupervisionPage />} />
+              <Route path="signalements" element={<AdminSignalementsPage />} />
+              <Route path="history" element={<AdminHistoryPage />} />
+              <Route path="simulation" element={<AdminSimulationPage />} />
+              <Route path="cameras" element={<AdminCamerasPage />} />
+              <Route path="ai-worker" element={<AiWorkerPage />} />
+            </Route>
+          </Route>
 
-      {/* Routes REPORT_MANAGER */}
-      <Route element={<RequireManager />}>
-        <Route path="/manager" element={<ManagerLayout />}>
-          <Route index element={<Navigate to="signalements" replace />} />
-          <Route path="signalements" element={<ManagerSignalementsPage />} />
-          <Route path="nouveau" element={<ManagerNouveauSignalementPage />} />
-        </Route>
-      </Route>
+          {/* Routes REPORT_MANAGER */}
+          <Route element={<RequireManager />}>
+            <Route path="/manager" element={<ManagerLayout />}>
+              <Route index element={<Navigate to="signalements" replace />} />
+              <Route path="signalements" element={<ManagerSignalementsPage />} />
+              <Route path="nouveau" element={<ManagerNouveauSignalementPage />} />
+            </Route>
+          </Route>
 
-      {/* Routes OPERATOR */}
-      <Route element={<RequireOperator />}>
-        <Route path="/operator" element={<OperatorLayout />}>
-          <Route index element={<Navigate to="supervision" replace />} />
-          <Route path="supervision" element={<OperatorSupervisionPage />} />
-          <Route path="historique" element={<OperatorHistoriquePage />} />
-        </Route>
-      </Route>
+          {/* Routes OPERATOR */}
+          <Route element={<RequireOperator />}>
+            <Route path="/operator" element={<OperatorLayout />}>
+              <Route index element={<Navigate to="supervision" replace />} />
+              <Route path="supervision" element={<OperatorSupervisionPage />} />
+              <Route path="historique" element={<OperatorHistoriquePage />} />
+            </Route>
+          </Route>
 
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
-  </BrowserRouter>;
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
 }

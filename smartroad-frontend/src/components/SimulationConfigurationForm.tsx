@@ -1,13 +1,23 @@
-import { SimulationLocationMap } from "./SimulationLocationMap";
 import type { SimulationVehicle } from "../api/simulation";
 import { MAX_SIMULATION_VEHICLES, type SimulationCameraRequest } from "../types/domain";
+import { SimulationLocationMap } from "./SimulationLocationMap";
+import { Button } from "./ui/Button";
+import { FormField, Input } from "./ui/FormField";
 
 interface Props {
-  latitude: number; longitude: number; radiusMeters: number; vehicleCount: number;
-  cameras: SimulationCameraRequest[]; vehicles?: SimulationVehicle[]; mapMode: "center" | "camera"; disabled: boolean;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  vehicleCount: number;
+  cameras: SimulationCameraRequest[];
+  vehicles?: SimulationVehicle[];
+  mapMode: "center" | "camera";
+  disabled: boolean;
   backendCamerasInZoneCount?: number;
-  onLatitudeChange: (value: number) => void; onLongitudeChange: (value: number) => void;
-  onRadiusChange: (value: number) => void; onVehicleCountChange: (value: number) => void;
+  onLatitudeChange: (value: number) => void;
+  onLongitudeChange: (value: number) => void;
+  onRadiusChange: (value: number) => void;
+  onVehicleCountChange: (value: number) => void;
   onCamerasChange: (value: SimulationCameraRequest[]) => void;
   onMapModeChange: (value: "center" | "camera") => void;
   onLoadBackendCameras?: () => void;
@@ -15,58 +25,261 @@ interface Props {
 
 export function SimulationConfigurationForm(props: Props) {
   const moveCenter = (nextLatitude: number, nextLongitude: number) => {
-    const latitudeDelta = nextLatitude - props.latitude;
-    const longitudeDelta = nextLongitude - props.longitude;
     props.onLatitudeChange(nextLatitude);
     props.onLongitudeChange(nextLongitude);
-    props.onCamerasChange(props.cameras.map((camera) => ({ ...camera,
-      latitude: camera.latitude + latitudeDelta, longitude: camera.longitude + longitudeDelta })));
-  };
-  const handleMapClick = (latitude: number, longitude: number) => {
-    if (props.mapMode === "center") moveCenter(latitude, longitude);
-    else if (props.cameras.length < 8) props.onCamerasChange([...props.cameras, {
-      id: `camera-${crypto.randomUUID()}`, latitude, longitude, height: 1.75, yaw: 0, pitch: -15, fov: 44,
-    }]);
-  };
-  const updateCamera = (index: number, field: keyof SimulationCameraRequest, value: number) => {
-    props.onCamerasChange(props.cameras.map((camera, itemIndex) =>
-      itemIndex === index ? { ...camera, [field]: value } : camera));
   };
 
-  return <div className="space-y-4 text-xs">
-    <SimulationLocationMap latitude={props.latitude} longitude={props.longitude}
-      radiusMeters={props.radiusMeters} cameras={props.cameras} vehicles={props.vehicles} onMapClick={handleMapClick} />
-    <p className="text-slate-500">Carte © OpenStreetMap contributors. Clique pour choisir le centre ou ajouter une caméra.</p>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <label>Latitude<input type="number" min={-85} max={85} step="any" disabled={props.disabled} value={props.latitude} onChange={(event) => props.onLatitudeChange(Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 p-2" /></label>
-      <label>Longitude<input type="number" min={-180} max={180} step="any" disabled={props.disabled} value={props.longitude} onChange={(event) => props.onLongitudeChange(Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 p-2" /></label>
-      <label>Rayon (250–1500 m)<input type="number" min={250} max={1500} step={50} disabled={props.disabled} value={props.radiusMeters} onChange={(event) => props.onRadiusChange(Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 p-2" /></label>
-      <label>Véhicules (1–{MAX_SIMULATION_VEHICLES})<input type="number" min={1} max={MAX_SIMULATION_VEHICLES} step={1} disabled={props.disabled} value={props.vehicleCount} onChange={(event) => props.onVehicleCountChange(Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 p-2" /></label>
-    </div>
-    <p className="text-sm text-slate-600">Les départs et destinations restent aléatoires. Chaque trajet passe par le segment routier d’une caméra configurée; l’affectation tourne entre les caméras, et chacune reçoit au moins un trajet si leur nombre ne dépasse pas celui des véhicules.</p>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" disabled={props.disabled} onClick={() => props.onMapModeChange("center")} className={`rounded px-3 py-2 ${props.mapMode === "center" ? "bg-rose-800 text-white" : "border"}`}>Choisir le centre</button>
-      <button type="button" disabled={props.disabled || props.cameras.length >= 8} onClick={() => props.onMapModeChange("camera")} className={`rounded px-3 py-2 ${props.mapMode === "camera" ? "bg-rose-800 text-white" : "border"}`}>Ajouter caméra ({props.cameras.length}/8)</button>
-      {props.onLoadBackendCameras && (
-        <button
+  const handleMapClick = (latitude: number, longitude: number) => {
+    if (props.mapMode === "center") {
+      moveCenter(latitude, longitude);
+    } else if (props.cameras.length < 8) {
+      props.onCamerasChange([
+        ...props.cameras,
+        {
+          id: `camera-${crypto.randomUUID()}`,
+          latitude,
+          longitude,
+          height: 1.75,
+          yaw: 0,
+          pitch: -15,
+          fov: 44,
+        },
+      ]);
+    }
+  };
+
+  const updateCamera = (
+    index: number,
+    field: keyof SimulationCameraRequest,
+    value: number,
+  ) => {
+    props.onCamerasChange(
+      props.cameras.map((camera, itemIndex) =>
+        itemIndex === index ? { ...camera, [field]: value } : camera,
+      ),
+    );
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      <SimulationLocationMap
+        latitude={props.latitude}
+        longitude={props.longitude}
+        radiusMeters={props.radiusMeters}
+        cameras={props.cameras}
+        vehicles={props.vehicles}
+        onMapClick={handleMapClick}
+      />
+      <p className="text-xs text-muted-foreground">
+        Carte © OpenStreetMap contributors. Clique pour choisir le centre ou ajouter une caméra.
+      </p>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <FormField label="Latitude">
+          <Input
+            type="number"
+            min={-85}
+            max={85}
+            step="any"
+            disabled={props.disabled}
+            value={props.latitude}
+            onChange={(event) => props.onLatitudeChange(Number(event.target.value))}
+            className="tabular-nums"
+          />
+        </FormField>
+        <FormField label="Longitude">
+          <Input
+            type="number"
+            min={-180}
+            max={180}
+            step="any"
+            disabled={props.disabled}
+            value={props.longitude}
+            onChange={(event) => props.onLongitudeChange(Number(event.target.value))}
+            className="tabular-nums"
+          />
+        </FormField>
+        <FormField label="Rayon (250–1500 m)">
+          <Input
+            type="number"
+            min={250}
+            max={1500}
+            step={50}
+            disabled={props.disabled}
+            value={props.radiusMeters}
+            onChange={(event) => props.onRadiusChange(Number(event.target.value))}
+            className="tabular-nums"
+          />
+        </FormField>
+        <FormField label={`Véhicules (1–${MAX_SIMULATION_VEHICLES})`}>
+          <Input
+            type="number"
+            min={1}
+            max={MAX_SIMULATION_VEHICLES}
+            step={1}
+            disabled={props.disabled}
+            value={props.vehicleCount}
+            onChange={(event) => props.onVehicleCountChange(Number(event.target.value))}
+            className="tabular-nums"
+          />
+        </FormField>
+      </div>
+
+      <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
+        Les départs et destinations restent aléatoires. Chaque trajet passe par le segment routier d’une caméra configurée; l’affectation tourne entre les caméras, et chacune reçoit au moins un trajet si leur nombre ne dépasse pas celui des véhicules.
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
           type="button"
+          size="sm"
+          variant={props.mapMode === "center" ? "primary" : "secondary"}
           disabled={props.disabled}
-          onClick={props.onLoadBackendCameras}
-          className="rounded border border-slate-300 bg-white px-3 py-2 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          onClick={() => props.onMapModeChange("center")}
         >
-          Charger caméras de la zone ({props.backendCamerasInZoneCount ?? 0})
-        </button>
+          Choisir le centre
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={props.mapMode === "camera" ? "primary" : "secondary"}
+          disabled={props.disabled || props.cameras.length >= 8}
+          onClick={() => props.onMapModeChange("camera")}
+          className="tabular-nums"
+        >
+          Ajouter caméra ({props.cameras.length}/8)
+        </Button>
+        {props.onLoadBackendCameras && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={props.disabled}
+            onClick={props.onLoadBackendCameras}
+            className="tabular-nums"
+          >
+            Charger caméras de la zone ({props.backendCamerasInZoneCount ?? 0})
+          </Button>
+        )}
+      </div>
+
+      {props.cameras.length === 0 && (
+        <p
+          role="status"
+          className="rounded-lg border border-warning/35 bg-warning-surface px-3.5 py-2.5 text-xs text-warning-foreground text-pretty"
+        >
+          Aucune caméra sélectionnée. Cliquez sur « Ajouter caméra » puis sur la carte pour en placer dans votre zone, ou utilisez « Charger caméras de la zone » s&apos;il en existe.
+        </p>
+      )}
+
+      {props.cameras.length > 0 && (
+        <div className="space-y-2.5">
+          {props.cameras.map((camera, index) => (
+            <div
+              key={camera.id}
+              className="grid grid-cols-2 items-end gap-2.5 rounded-lg border border-border bg-muted/25 p-3 sm:grid-cols-4 lg:grid-cols-8"
+            >
+              <div className="col-span-2 flex items-center justify-between gap-2 self-center sm:col-span-4 lg:col-span-1">
+                <strong className="truncate font-mono text-xs font-semibold text-foreground tabular-nums">
+                  {camera.id}
+                </strong>
+              </div>
+              <FormField label="Lat.">
+                <Input
+                  type="number"
+                  step="any"
+                  disabled={props.disabled}
+                  value={camera.latitude}
+                  onChange={(event) =>
+                    updateCamera(index, "latitude", Number(event.target.value))
+                  }
+                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                />
+              </FormField>
+              <FormField label="Lon.">
+                <Input
+                  type="number"
+                  step="any"
+                  disabled={props.disabled}
+                  value={camera.longitude}
+                  onChange={(event) =>
+                    updateCamera(index, "longitude", Number(event.target.value))
+                  }
+                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                />
+              </FormField>
+              <FormField label="H. (m)">
+                <Input
+                  type="number"
+                  min={0.1}
+                  max={100}
+                  step="any"
+                  disabled={props.disabled}
+                  value={camera.height}
+                  onChange={(event) =>
+                    updateCamera(index, "height", Number(event.target.value))
+                  }
+                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                />
+              </FormField>
+              <FormField label="Yaw (°)">
+                <Input
+                  type="number"
+                  min={-360}
+                  max={360}
+                  disabled={props.disabled}
+                  value={camera.yaw}
+                  onChange={(event) =>
+                    updateCamera(index, "yaw", Number(event.target.value))
+                  }
+                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                />
+              </FormField>
+              <FormField label="Pitch (°)">
+                <Input
+                  type="number"
+                  min={-90}
+                  max={90}
+                  disabled={props.disabled}
+                  value={camera.pitch}
+                  onChange={(event) =>
+                    updateCamera(index, "pitch", Number(event.target.value))
+                  }
+                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                />
+              </FormField>
+              <FormField label="FOV (°)">
+                <Input
+                  type="number"
+                  min={10}
+                  max={179}
+                  disabled={props.disabled}
+                  value={camera.fov}
+                  onChange={(event) =>
+                    updateCamera(index, "fov", Number(event.target.value))
+                  }
+                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                />
+              </FormField>
+              <div className="col-span-2 flex justify-end sm:col-span-4 lg:col-span-1">
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  disabled={props.disabled}
+                  onClick={() =>
+                    props.onCamerasChange(
+                      props.cameras.filter((_, itemIndex) => itemIndex !== index),
+                    )
+                  }
+                >
+                  Retirer
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
-    {props.cameras.map((camera, index) => <div key={camera.id} className="grid grid-cols-2 gap-2 rounded border p-2 sm:grid-cols-8">
-      <strong>{camera.id}</strong>
-      <label>Lat. <input type="number" step="any" disabled={props.disabled} value={camera.latitude} onChange={(event) => updateCamera(index, "latitude", Number(event.target.value))} className="w-full border p-1" /></label>
-      <label>Lon. <input type="number" step="any" disabled={props.disabled} value={camera.longitude} onChange={(event) => updateCamera(index, "longitude", Number(event.target.value))} className="w-full border p-1" /></label>
-      <label>H. <input type="number" min={0.1} max={100} step="any" disabled={props.disabled} value={camera.height} onChange={(event) => updateCamera(index, "height", Number(event.target.value))} className="w-full border p-1" /></label>
-      <label>Yaw <input type="number" min={-360} max={360} disabled={props.disabled} value={camera.yaw} onChange={(event) => updateCamera(index, "yaw", Number(event.target.value))} className="w-full border p-1" /></label>
-      <label>Pitch <input type="number" min={-90} max={90} disabled={props.disabled} value={camera.pitch} onChange={(event) => updateCamera(index, "pitch", Number(event.target.value))} className="w-full border p-1" /></label>
-      <label>FOV <input type="number" min={10} max={179} disabled={props.disabled} value={camera.fov} onChange={(event) => updateCamera(index, "fov", Number(event.target.value))} className="w-full border p-1" /></label>
-      <button type="button" disabled={props.disabled || props.cameras.length <= 1} onClick={() => props.onCamerasChange(props.cameras.filter((_, itemIndex) => itemIndex !== index))} className="text-rose-700">Retirer</button>
-    </div>)}
-  </div>;
+  );
 }

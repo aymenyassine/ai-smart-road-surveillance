@@ -13,11 +13,23 @@ import {
   type SimulationVehicle,
   type SimulationVehiclesResponse,
 } from "../api/simulation";
+import { cn } from "../lib/cn";
 import {
   SimulationState,
   type CameraResponse,
   type SimulationRunResponse,
 } from "../types/domain";
+import { ErrorAlert } from "./ui/FeedbackStates";
+import {
+  Panel,
+  PanelAction,
+  PanelBody,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "./ui/Panel";
+import { StatusBadge } from "./ui/StatusBadge";
 
 const DEFAULT_MAP_CENTER: L.LatLngTuple = [33.5861, -7.6328];
 const DEFAULT_ZOOM = 16;
@@ -34,42 +46,65 @@ const CAMERA_MARKER_ICON = L.icon({
   shadowSize: [41, 41],
 });
 
+function resolveDestructiveColor(): string {
+  if (typeof window === "undefined") {
+    return "oklch(0.68 0.185 25)";
+  }
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue("--destructive")
+    .trim();
+  return value || "oklch(0.68 0.185 25)";
+}
+
 function buildCameraPopupElement(camera: CameraResponse): HTMLElement {
   const container = document.createElement("div");
-  container.className = "space-y-1 text-xs text-slate-700";
+  container.className = "space-y-1 text-xs text-muted-foreground";
 
   const title = document.createElement("p");
-  title.className = "font-semibold text-slate-900";
+  title.className = "font-semibold text-foreground";
   title.textContent = camera.nom;
   container.appendChild(title);
 
   const idLine = document.createElement("p");
+  idLine.className = "tabular-nums";
   idLine.textContent = `ID : ${camera.id}`;
   container.appendChild(idLine);
 
   const coordsLine = document.createElement("p");
+  coordsLine.className = "tabular-nums";
   coordsLine.textContent = `Position : ${camera.latitude.toFixed(5)}, ${camera.longitude.toFixed(5)}`;
   container.appendChild(coordsLine);
 
   const opticsLine = document.createElement("p");
+  opticsLine.className = "tabular-nums";
   opticsLine.textContent = `Hauteur ${camera.hauteur}m • Yaw ${camera.yaw}° • FOV ${camera.fov}°`;
   container.appendChild(opticsLine);
 
   const statusLine = document.createElement("p");
   statusLine.className = camera.active
-    ? "font-medium text-emerald-700"
-    : "font-medium text-slate-500";
+    ? "font-medium text-success"
+    : "font-medium text-muted-foreground";
   statusLine.textContent = camera.active ? "Statut : Active" : "Statut : Inactive";
   container.appendChild(statusLine);
 
   return container;
 }
 
-export function CameraMap() {
+interface CameraMapProps {
+  onMapClick?: (latitude: number, longitude: number) => void;
+  hint?: string;
+}
+
+export function CameraMap({ onMapClick, hint }: CameraMapProps = {}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const vehiclesLayerRef = useRef<L.LayerGroup | null>(null);
+  const onMapClickRef = useRef(onMapClick);
+
+  useEffect(() => {
+    onMapClickRef.current = onMapClick;
+  }, [onMapClick]);
 
   const { data: cameras, isLoading, isError } = useQuery<CameraResponse[]>({
     queryKey: ["cameras"],
@@ -116,6 +151,9 @@ export function CameraMap() {
 
     const markersLayer = L.layerGroup().addTo(map);
     const vehiclesLayer = L.layerGroup().addTo(map);
+    map.on("click", (event: L.LeafletMouseEvent) => {
+      onMapClickRef.current?.(event.latlng.lat, event.latlng.lng);
+    });
     mapRef.current = map;
     markersLayerRef.current = markersLayer;
     vehiclesLayerRef.current = vehiclesLayer;
@@ -162,13 +200,17 @@ export function CameraMap() {
       return;
     }
 
+    const vehicleColor = resolveDestructiveColor();
+
     for (const vehicle of activeVehicles) {
-      const tooltip = vehicle.plate ? `${vehicle.id} · ${vehicle.plate}` : vehicle.id;
+      const tooltip = vehicle.plate
+        ? `${vehicle.id} · ${vehicle.plate}`
+        : vehicle.id;
       L.circleMarker([vehicle.latitude, vehicle.longitude], {
         radius: 6,
-        color: "#dc2626",
-        fillColor: "#ef4444",
-        fillOpacity: 0.95,
+        color: vehicleColor,
+        fillColor: vehicleColor,
+        fillOpacity: 0.9,
       })
         .bindTooltip(tooltip)
         .addTo(vehiclesLayer);
@@ -176,44 +218,73 @@ export function CameraMap() {
   }, [activeVehicles]);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <Panel density="compact">
+      <PanelHeader>
         <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-rose-700" />
-          <h2 className="text-sm font-semibold text-slate-800">
-            Carte des caméras
-          </h2>
+          <MapPin
+            className="size-4 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+          <PanelTitle>Carte des caméras</PanelTitle>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        <PanelDescription>
+          Emplacements actifs et télémétrie véhicules simulés.
+        </PanelDescription>
+        <PanelAction className="flex-wrap">
           {isSimulationRunning && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700">
-              <Car className="h-3.5 w-3.5" />
-              {activeVehicles.length} véhicule(s) actif(s)
-            </span>
+            <StatusBadge tone="danger" dot>
+              <Car className="size-3" aria-hidden="true" />
+              {activeVehicles.length} véhicule(s)
+            </StatusBadge>
           )}
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-            <CameraIcon className="h-3.5 w-3.5" />
+          <StatusBadge tone={isError ? "warning" : "neutral"} dot>
+            <CameraIcon className="size-3" aria-hidden="true" />
             {isLoading
               ? "Chargement..."
               : isError
                 ? "Indisponible"
-                : `${cameras?.length ?? 0} caméra(s) active(s)`}
+                : `${cameras?.length ?? 0} caméra(s)`}
+          </StatusBadge>
+        </PanelAction>
+      </PanelHeader>
+
+      <PanelBody className="space-y-3">
+        {isError && (
+          <ErrorAlert
+            title="Caméras indisponibles"
+            message="Impossible de charger les caméras depuis le backend (vérifier les droits et la disponibilité de GET /api/v1/cameras)."
+          />
+        )}
+
+        <div
+          ref={containerRef}
+          aria-label="Carte interactive des caméras de surveillance"
+          className={cn(
+            "isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-border bg-surface-subtle lg:h-96",
+            onMapClick && "cursor-crosshair",
+          )}
+        />
+      </PanelBody>
+
+      <PanelFooter className="text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2 rounded-full bg-info"
+              aria-hidden="true"
+            />
+            Caméra active
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2 rounded-full bg-destructive"
+              aria-hidden="true"
+            />
+            Véhicule simulé
           </span>
         </div>
-      </div>
-
-      {isError && (
-        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Impossible de charger les caméras depuis le backend (vérifier les
-          droits et la disponibilité de <code>GET /api/v1/cameras</code>).
-        </p>
-      )}
-
-      <div
-        ref={containerRef}
-        className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-slate-200"
-      />
-    </section>
+        {hint && <p className="text-pretty">{hint}</p>}
+      </PanelFooter>
+    </Panel>
   );
 }

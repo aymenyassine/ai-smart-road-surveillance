@@ -1,1428 +1,288 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Smart Road Surveillance — Soutenance PFA | EMSI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1020">
+  <meta name="description" content="Présentation du projet — AI Smart Road Surveillance, Maârif, Casablanca">
+  <title>AI Smart Road Surveillance — Présentation du projet</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#slide-1" aria-label="Retour à la couverture"><span class="brand-mark">S</span><span>SMART ROAD <small>· PRÉSENTATION DU PROJET</small></span></a>
+    <div class="top-actions">
+      <span id="section-label" class="section-label">OUVERTURE</span>
+      <button id="notes-button" aria-controls="notes-panel" aria-pressed="false" class="icon-button" type="button" title="Afficher les notes (N)" aria-label="Afficher les notes">Notes <kbd>N</kbd></button>
+      <button id="fullscreen-button" class="icon-button" type="button" title="Plein écran (F)" aria-label="Activer le plein écran">Plein écran <kbd>F</kbd></button>
+    </div>
+  </header>
+  <div class="progress-track" aria-hidden="true"><div id="progress-bar"></div></div>
 
-  <main class="deck" id="deck">
-
-    <!-- ====================================================================
-         SLIDE 1 — PAGE DE GARDE (LOGO EMSI + ÉQUIPE)
-         ==================================================================== -->
-    <section class="slide cover-slide active" data-title="Page de garde">
-      <div class="cover-layout">
-        <div class="cover-top">
-          <!-- Logo EMSI Vectoriel -->
-          <div class="emsi-brand">
-            <svg class="emsi-logo-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo EMSI">
-              <defs>
-                <linearGradient id="emsiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#00c86b" />
-                  <stop offset="100%" stop-color="#007a40" />
-                </linearGradient>
-              </defs>
-              <rect x="4" y="4" width="72" height="72" rx="16" fill="#071a12" stroke="url(#emsiGrad)" stroke-width="3" />
-              <!-- Monogramme stylisé EMSI -->
-              <path d="M18 22 H44 V29 H26 V36 H41 V43 H26 V51 H44 V58 H18 Z" fill="url(#emsiGrad)" />
-              <path d="M49 22 H62 V58 H55 V34 L48 44 V35 Z" fill="#f8fafc" />
-              <circle cx="58.5" cy="18" r="3.5" fill="#e11d58" />
-            </svg>
-            <div class="emsi-text">
-              <h3>ÉCOLE MAROCAINE DES SCIENCES DE L'INGÉNIEUR</h3>
-              <p>EMSI Casablanca Centre</p>
-              <span>Membre du réseau Honoris United Universities</span>
-            </div>
-          </div>
-
-          <div class="academic-tag">
-            <strong>5ᵉ Année — DDSI</strong>
-            Développement Digital des Systèmes d'Information<br />
-            Année universitaire <strong>2026 – 2027</strong>
-          </div>
-        </div>
-
-        <div class="cover-center">
-          <div class="pfa-pill">
-            <span>●</span> Projet de Fin d'Année (PFA)
-          </div>
-          <h1 class="cover-title">AI Smart Road Surveillance</h1>
-          <p class="cover-subtitle">
-            Système intelligent de surveillance routière virtuelle, détection de véhicules,
-            reconnaissance automatique de plaques marocaines (ALPR) et supervision temps réel.
-          </p>
-          <div class="cover-pills">
-            <span class="tech-chip">SUMO &amp; Godot 4</span>
-            <span class="tech-chip">MinIO S3 &amp; MQTT</span>
-            <span class="tech-chip">Redis Streams</span>
-            <span class="tech-chip">YOLO11n ONNX &amp; OCR</span>
-            <span class="tech-chip">Spring Boot 3 / Java 21</span>
-            <span class="tech-chip">Keycloak &amp; React 19</span>
-          </div>
-        </div>
-
-        <div class="cover-bottom">
-          <div class="team-box">
-            <div class="label">Réalisé par l'équipe</div>
-            <div class="team-members">
-              <div class="member-name">
-                <span class="member-avatar">AY</span> Ayman Yassine
-              </div>
-              <div class="member-name">
-                <span class="member-avatar">IC</span> Islam Chaachaa
-              </div>
-            </div>
-          </div>
-
-          <div class="team-box supervisor">
-            <div class="label">Encadré par</div>
-            <div class="team-members">
-              <div class="member-name">
-                <span class="member-avatar">EB</span> M. EL BOUZIRI ADIL
-              </div>
-              <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 38px;">
-                Encadrant pédagogique — EMSI Casablanca
-              </span>
-            </div>
-          </div>
-        </div>
+  <main id="deck" aria-live="polite">
+    <section class="slide slide-cover active" data-title="Ouverture" data-time="0:30">
+      <div class="cover-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> PROJET DE FIN D’ANNÉE <span class="eyebrow-sep">/</span> EMSI CASABLANCA</div>
+        <h1>La route,<br><span class="gradient-text">plus intelligente.</span></h1>
+        <p class="cover-subtitle">AI Smart Road Surveillance</p>
+        <p class="cover-description">Une plateforme de supervision routière qui relie simulation 3D, vision par ordinateur et décision humaine.</p>
+        <div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><strong>Simuler</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><strong>Détecter</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><strong>Décider</strong></div></div><div class="cover-authors"><div><span>RÉALISÉ PAR</span><strong>Ayman Yassine · Isalam Chaachaa</strong></div><div><span>ENCADRÉ PAR</span><strong>M. EL BOUZIRI ADIL</strong></div></div>
       </div>
+      <div class="cover-visual" aria-hidden="true">
+        <div class="radar-ring ring-a"></div><div class="radar-ring ring-b"></div><div class="radar-ring ring-c"></div>
+        <svg class="cover-road" viewBox="0 0 460 620" fill="none"><path d="M89 591C77 500 133 466 249 408C363 351 384 291 316 221C250 152 223 102 269 22" stroke="rgba(255,255,255,.12)" stroke-width="54" stroke-linecap="round"/><path d="M89 591C77 500 133 466 249 408C363 351 384 291 316 221C250 152 223 102 269 22" stroke="rgba(255,255,255,.67)" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="round"/><circle cx="342" cy="304" r="10" fill="#6784d5"/><circle cx="342" cy="304" r="24" stroke="#6784d5" stroke-opacity=".65"/></svg>
+        <div class="cover-tag tag-top"><span class="live-dot"></span> SIMULATION · MAÂRIF</div>
+        <div class="cover-tag tag-bottom">SUMO <i>→</i> GODOT <i>→</i> IA</div>
+      </div>
+      <aside class="speaker-notes">Présenter le projet en une phrase : une chaîne de surveillance expérimentale, du trafic simulé jusqu’à l’examen humain des alertes. Annoncer le parcours de la présentation. Durée indicative : 30 secondes.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 2 — PLAN DE LA PRÉSENTATION
-         ==================================================================== -->
-    <section class="slide" data-title="Plan">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">Sommaire</span>
-          <h2 class="slide-title">Plan de la Présentation</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Navigation interactive</div>
-      </div>
-
-      <div class="slide-body">
-        <div class="plan-grid">
-          <div class="plan-card" data-goto="2">
-            <span class="plan-num">01</span>
-            <h3>Introduction</h3>
-            <p>Contexte des systèmes de transport intelligents (ITS), simulation 3D et périmètre académique.</p>
-          </div>
-          <div class="plan-card" data-goto="3">
-            <span class="plan-num">02</span>
-            <h3>Problématique</h3>
-            <p>Défis de capture, inférence temps réel, OCR marocain, absorption des pics et arbitrage humain.</p>
-          </div>
-          <div class="plan-card" data-goto="4">
-            <span class="plan-num">03</span>
-            <h3>Solution Proposée</h3>
-            <p>Chaîne complète de bout en bout, 4 piliers architecturaux et règles métier d'alertes.</p>
-          </div>
-          <div class="plan-card" data-goto="5">
-            <span class="plan-num">04</span>
-            <h3>Conception (Use Case)</h3>
-            <p>Diagramme de cas d'utilisation interactif et cloisonnement des 3 rôles utilisateurs.</p>
-          </div>
-          <div class="plan-card" data-goto="6">
-            <span class="plan-num">05</span>
-            <h3>Architecture &amp; Flux</h3>
-            <p>Architecture globale événementielle avec animation en direct des flux entre composants.</p>
-          </div>
-          <div class="plan-card" data-goto="7">
-            <span class="plan-num">06</span>
-            <h3>Pipeline IA Animé</h3>
-            <p>Inférence multi-modèles ONNX (YOLO11n + OCR marocain) illustrée étape par étape.</p>
-          </div>
-          <div class="plan-card" data-goto="8">
-            <span class="plan-num">07</span>
-            <h3>Composants &amp; Techs</h3>
-            <p>Besoin métier, rôle et choix technologiques détaillés pour chaque composant du système.</p>
-          </div>
-          <div class="plan-card" data-goto="10">
-            <span class="plan-num">08</span>
-            <h3>Tests &amp; Conclusion</h3>
-            <p>Métriques réelles, simulateur interactif de tests de bout en bout, bilan et perspectives.</p>
-          </div>
-        </div>
-      </div>
+    <section class="slide agenda-slide" data-title="Plan" data-time="1:00">
+      <div class="slide-head"><div class="eyebrow">LE FIL ROUGE <span class="eyebrow-sep">/</span> PRÉSENTATION DU PROJET</div><h2>Le parcours<br><span class="muted">du projet.</span></h2><p class="lede">Du besoin métier à la démonstration, puis aux limites et aux suites possibles.</p></div>
+      <div class="chapter-grid"><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><span>01</span><h3>Comprendre</h3><p>Contexte · problématique</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></span><span>02</span><h3>Concevoir</h3><p>Rôles · modèle · architecture</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/></svg></span><span>03</span><h3>Construire</h3><p>Technologies · IA · simulation</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><span>04</span><h3>Démontrer</h3><p>Sécurité · interfaces · worker</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><span>05</span><h3>Évaluer</h3><p>Bilan · limites · perspectives</p></article></div><aside class="speaker-notes">Annoncer les cinq grandes parties. La conception s’appuie sur les diagrammes UML du rapport ; la démonstration sera suivie d’une lecture prudente des valeurs du tableau de bord et des mesures qui restent à établir.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 3 — INTRODUCTION & CONTEXTE
-         ==================================================================== -->
-    <section class="slide" data-title="Introduction">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">01 · Contexte</span>
-          <h2 class="slide-title">Introduction &amp; Contexte du Projet</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Systèmes de Transport Intelligents</div>
-      </div>
-
-      <div class="slide-body">
-        <div class="intro-grid">
-          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-            <div>
-              <p class="intro-lead">
-                La sécurisation des infrastructures routières face à l'augmentation du trafic rend la
-                <strong>surveillance visuelle purement humaine</strong> limitée, coûteuse et exposée à la fatigue.
-              </p>
-              <p class="intro-lead" style="margin-bottom: 12px;">
-                Expérimenter sur chaussée réelle se heurte toutefois aux contraintes de
-                <strong>confidentialité</strong>, à la rareté des jeux de données annotés et aux risques terrain.
-              </p>
-              <p class="intro-lead" style="margin-bottom: 0; color: #e2e8f0;">
-                <strong>Notre réponse :</strong> coupler une <strong>simulation 3D réaliste (SUMO + Godot 4)</strong>
-                ancrée sur la géographie réelle du quartier <strong>Maârif (Casablanca)</strong> à un pipeline
-                <strong>Deep Learning &amp; événementiel</strong> sur données 100 % fictives.
-              </p>
+        <section class="slide" data-title="Contexte & objectif" data-time="2:30">
+      <div class="slide-head"><div class="eyebrow"><span class="eyebrow-dot"></span> 01 / CONTEXTE & OBJECTIF</div><h2>Observer la route<br><span class="muted">à l'échelle d'un quartier.</span></h2><p class="lede">À Maârif, Casablanca, comment une chaîne numérique peut-elle transformer un flux vidéo en décision de surveillance tracée ?</p></div>
+      <div class="context-grid">
+        <article class="context-card context-primary"><span class="card-index">LE TERRAIN</span>
+          <div class="map-art"><div class="map-grid"></div>
+            <svg viewBox="0 0 520 250" aria-hidden="true"><path d="M20 180C100 130 130 220 230 154S350 45 500 85M18 58C140 98 185 32 287 92S405 198 510 175M260 10C220 80 320 125 278 239"/><path class="map-road-main" d="M20 180C100 130 130 220 230 154S350 45 500 85"/></svg>
+            <span class="map-pin pin-one">●</span><span class="map-pin pin-two">●</span><span class="map-pin pin-three">●</span>
+            <span class="map-label">MAÂRIF<br><small>CASABLANCA</small></span>
+          </div>
+          <div class="card-foot"><strong>Réseau routier réel</strong><span>scénario SUMO reconstruit</span></div>
+        </article>
+        <article class="context-card context-side"><span class="card-index">LES OBJECTIFS DU PROJET</span>
+          <div class="scope-flow" style="flex-direction:column;gap:10px;margin:12px 0 0">
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span>
+              <div><b>Simuler</b><small>Simuler le trafic de Maârif avec SUMO et Godot</small></div>
             </div>
-
-            <div class="stat-highlight-grid">
-              <div class="mini-stat">
-                <div class="val">100 %</div>
-                <div class="lbl">Données &amp; plaques fictives (cadre éthique)</div>
-              </div>
-              <div class="mini-stat">
-                <div class="val">Maârif</div>
-                <div class="lbl">Zone pilote réelle via OpenStreetMap</div>
-              </div>
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span>
+              <div><b>Analyser</b><small>Véhicule · plaque · couleur · catégorie</small></div>
+            </div>
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span>
+              <div><b>Alerter</b><small>Comparer aux signalements et notifier l’opérateur</small></div>
+            </div>
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px;border-color:#43e3b455">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span>
+              <div><b>Décider</b><small>Confirmer ou rejeter, puis enregistrer le motif</small></div>
             </div>
           </div>
-
-          <div class="pillar-list">
-            <div class="pillar-item">
-              <div class="pillar-icon">🗺️</div>
-              <div>
-                <h4>Jumeau Virtuel Contrôlable</h4>
-                <p>Importation de réseaux routiers OpenStreetMap dans SUMO et rendu 3D sous Godot 4 avec caméras et capteurs virtuels.</p>
-              </div>
-            </div>
-            <div class="pillar-item">
-              <div class="pillar-icon">🧠</div>
-              <div>
-                <h4>Vision par Ordinateur (ALPR)</h4>
-                <p>Détection des véhicules, localisation de plaques, classification marque/modèle/couleur et OCR spécifique aux plaques marocaines.</p>
-              </div>
-            </div>
-            <div class="pillar-item">
-              <div class="pillar-icon">⚡</div>
-              <div>
-                <h4>Architecture Asynchrone &amp; Résiliente</h4>
-                <p>Stockage objet privé S3 (MinIO), bus MQTT et file Redis Streams garantissant zéro perte de capture lors des pics.</p>
-              </div>
-            </div>
-            <div class="pillar-item">
-              <div class="pillar-icon">🛡️</div>
-              <div>
-                <h4>Supervision Humaine Assistée</h4>
-                <p>Rapprochement automatique avec les signalements actifs, alertes temps réel WebSocket et arbitrage traçable par l'opérateur.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+          <div class="scope-note" style="margin-top:12px"><span class="note-icon">i</span><p><strong>Cadre :</strong> environnement 100 % simulé — véhicules et plaques sont fictifs. Aucune caméra physique.</p></div>
+        </article>
       </div>
+      <aside class="speaker-notes">Présenter le contexte et les 4 objectifs en même temps pour ne pas perdre de temps. Insister sur le fait que l'environnement est simulé : c'est un choix délibéré qui permet de contrôler les données, de rejouer des scénarios et de développer sans infrastructure physique. Le quartier Maârif a été choisi parce que son réseau routier est disponible dans OpenStreetMap et importable dans SUMO.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 4 — PROBLÉMATIQUE
-         ==================================================================== -->
-    <section class="slide" data-title="Problématique">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">02 · Enjeux</span>
-          <h2 class="slide-title">Problématique &amp; Verrous Techniques</h2>
-        </div>
-        <div class="slide-badge"><span class="dot" style="background: var(--burgundy-light); box-shadow: 0 0 8px var(--burgundy-light);"></span> 6 défis majeurs</div>
+<section class="slide" data-title="Problématique" data-time="1:00">
+      <div class="slide-head"><div class="eyebrow"><span class="eyebrow-dot"></span> 02 / PROBLÉMATIQUE</div><h2>Du flux brut<br><span class="muted">à une décision traçable.</span></h2></div>
+      <div class="problem-layout">
+        <div class="problem-source"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><div class="source-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span></div><strong>Événements routiers</strong><small>Images · véhicules · plaques</small></div>
+        <div class="problem-connector"><span></span><b>?</b><span></span></div>
+        <div class="problem-target"><div class="target-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span></div><strong>Information exploitable</strong><small>Détection · contexte · arbitrage</small></div>
       </div>
-
-      <div class="slide-body">
-        <blockquote class="problem-quote">
-          « Comment concevoir un système de surveillance routière virtuel capable de simuler la circulation,
-          de détecter automatiquement les véhicules et leurs plaques d'immatriculation à partir d'images,
-          de comparer les informations reconnues avec une base de signalements fictifs et de générer des
-          alertes exploitables en temps réel par un opérateur ? »
-        </blockquote>
-
-        <div class="challenges-grid">
-          <div class="challenge-card">
-            <div class="challenge-head">
-              <span class="challenge-tag">V1</span>
-              <h4>Réalisme &amp; Contrôle 3D</h4>
-            </div>
-            <p>Synchroniser un trafic réaliste (SUMO/OSM) avec une scène 3D Godot, gérer des caméras positionnables et déclencher des captures JPEG précises.</p>
-          </div>
-
-          <div class="challenge-card">
-            <div class="challenge-head">
-              <span class="challenge-tag">V2</span>
-              <h4>Détection &amp; Latence IA</h4>
-            </div>
-            <p>Localiser véhicules et plaques malgré l'angle et l'échelle tout en gardant une inférence rapide (ONNX Runtime GPU CUDA / repli CPU).</p>
-          </div>
-
-          <div class="challenge-card">
-            <div class="challenge-head">
-              <span class="challenge-tag">V3</span>
-              <h4>OCR Plaques Marocaines</h4>
-            </div>
-            <p>Lire le format marocain composite <code style="color:#38bdf8;">chiffres | lettre arabe | région</code> (ex: 48021|ب|6) avec score de confiance fiable.</p>
-          </div>
-
-          <div class="challenge-card">
-            <div class="challenge-head">
-              <span class="challenge-tag">V4</span>
-              <h4>Absorption des Pics</h4>
-            </div>
-            <p>Éviter tout blocage HTTP ou perte d'images quand plusieurs véhicules franchissent simultanément les capteurs (découplage S3 + Streams).</p>
-          </div>
-
-          <div class="challenge-card">
-            <div class="challenge-head">
-              <span class="challenge-tag">V5</span>
-              <h4>Idempotence &amp; Règles Métier</h4>
-            </div>
-            <p>Garantir qu'un rejeu réseau (<code style="color:#34d399;">event_id</code>) ne crée jamais de doublon, et distinguer correspondance, anomalie visuelle ou doute OCR.</p>
-          </div>
-
-          <div class="challenge-card">
-            <div class="challenge-head">
-              <span class="challenge-tag">V6</span>
-              <h4>Sécurité &amp; Temps Réel</h4>
-            </div>
-            <p>Cloisonner strictement les rôles (RBAC), sécuriser les médias privés par URLs présignées et pousser les alertes sans latence vers le navigateur.</p>
-          </div>
-        </div>
-      </div>
+      <div class="three-principles"><div><b>01</b><span>Automatiser l’analyse initiale</span></div><div><b>02</b><span>Relier la détection au signalement</span></div><div><b>03</b><span>Garder la décision à l’opérateur</span></div></div>
+      <aside class="speaker-notes">Formuler la problématique sans prétendre que l’IA remplace les équipes. Le système réduit le travail de tri en préparant des éléments de vérification ; l’arbitrage de l’alerte reste humain.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 5 — SOLUTION PROPOSÉE
-         ==================================================================== -->
-    <section class="slide" data-title="Solution">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">03 · Réponse</span>
-          <h2 class="slide-title">Solution Proposée</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Plateforme modulaire de bout en bout</div>
-      </div>
+    <section class="slide" data-title="Conception — Rôles" data-time="2:00">
+ <div class="slide-head"><div class="eyebrow">03 / CONCEPTION FONCTIONNELLE</div><h2>Trois rôles,<br><span class="muted">des responsabilités claires.</span></h2></div>
+ <div class="readable-cards roles-overview">
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><span class="card-label">01 · ADMINISTRATEUR</span><h3>Piloter le système</h3><ul><li>Gérer les caméras et la simulation</li><li>Consulter les indicateurs</li><li>Surveiller le worker IA</li></ul></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span class="card-label">02 · GESTIONNAIRE</span><h3>Gérer les signalements</h3><ul><li>Décrire le véhicule recherché</li><li>Mettre à jour ses informations</li><li>Clôturer le signalement</li></ul></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><span class="card-label">03 · OPÉRATEUR</span><h3>Examiner les alertes</h3><ul><li>Comparer la capture au signalement</li><li>Confirmer ou rejeter l’alerte</li><li>Enregistrer le motif de décision</li></ul></article>
+ </div>
+ <p class="takeaway">L’IA fournit des éléments de vérification. <strong>La décision reste humaine.</strong></p>
+ <aside class="speaker-notes">Rôles techniques : ADMIN, REPORT_MANAGER et OPERATOR. Keycloak porte les rôles dans le jeton ; le backend contrôle les autorisations avec Spring Security. Les routes protégées du frontend adaptent également l’interface. Présenter un exemple : le gestionnaire crée un signalement, l’opérateur examine une alerte correspondante.</aside>
+</section>
 
-      <div class="slide-body">
-        <div class="solution-steps">
-          <div class="sol-step s1">
-            <span class="step-num">Pilier 01</span>
-            <h3>Simulation &amp; Capture</h3>
-            <ul>
-              <li>Choix d'une zone OSM depuis la carte web</li>
-              <li>Trafic micro-simulé via SUMO / TraCI</li>
-              <li>Scène 3D Godot 4 &amp; capteurs de passage</li>
-              <li>Génération d'un <code style="color:#38bdf8;">event_id</code> unique</li>
-            </ul>
-          </div>
 
-          <div class="sol-step s2">
-            <span class="step-num">Pilier 02</span>
-            <h3>Transport &amp; Résilience</h3>
-            <ul>
-              <li>Dépôt JPEG dans MinIO (bucket S3 privé)</li>
-              <li>Publication événementielle MQTT Mosquitto</li>
-              <li>Pont vers Redis Streams (Groupes + PEL)</li>
-              <li>Reprise sur panne (<code style="color:#fbbf24;">XAUTOCLAIM</code>) &amp; DLQ</li>
-            </ul>
-          </div>
 
-          <div class="sol-step s3">
-            <span class="step-num">Pilier 03</span>
-            <h3>Analyse IA (ALPR)</h3>
-            <ul>
-              <li>Détecteur véhicule + plaque (YOLO11n ONNX)</li>
-              <li>Classifieur Marque/Modèle (196 classes)</li>
-              <li>Estimation couleur HSV + rectification plaque</li>
-              <li>OCR marocain hybride (RapidOCR + ONNX arabe)</li>
-            </ul>
-          </div>
+    <section class="slide" data-title="Conception — Modèle" data-time="2:00">
+ <div class="slide-head"><div class="eyebrow">04 / MODÈLE MÉTIER SIMPLIFIÉ</div><h2>Quatre objets métier,<br><span class="muted">de la simulation à l’alerte.</span></h2></div>
+ <div class="readable-cards domain-overview">
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><span class="card-label">SIMULATION</span><h3>Le contexte d’exécution</h3><p>Scénario, état et suivi d’une exécution du trafic.</p></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><span class="card-label">DÉTECTION</span><h3>Ce que l’IA observe</h3><p>Capture, plaque lue, attributs et scores de confiance.</p></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span class="card-label">SIGNALEMENT</span><h3>Ce que l’on recherche</h3><p>Véhicule recherché, caractéristiques et statut.</p></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span><span class="card-label">ALERTE</span><h3>Ce qu’il faut vérifier</h3><p>Lien entre une détection et un signalement ; décision et motif.</p></article>
+ </div>
+ <p class="takeaway"><strong>Détection + signalement correspondant → alerte à examiner.</strong></p>
+ <aside class="speaker-notes">Vue pédagogique des quatre objets présentés, et non diagramme UML exhaustif. La simulation anime la scène ; les captures sont analysées. Une correspondance avec un signalement actif peut produire une alerte. Les identifiants permettent de retrouver la détection et le signalement à l’origine de cette alerte.</aside>
+</section>
 
-          <div class="sol-step s4">
-            <span class="step-num">Pilier 04</span>
-            <h3>Décision &amp; Supervision</h3>
-            <ul>
-              <li>Ingestion idempotente Spring Boot + PostgreSQL</li>
-              <li>Normalisation <code style="color:#34d399;">PlateNormalizer</code></li>
-              <li>Push WebSocket STOMP <code style="color:#34d399;">AFTER_COMMIT</code></li>
-              <li>Console React par rôle &amp; audit complet</li>
-            </ul>
-          </div>
-        </div>
 
-        <div class="rules-banner">
-          <div class="rule-pill">
-            <span class="rule-badge match">VEHICLE_MATCH</span>
-            <p>Plaque normalisée correspondant à un <strong>signalement actif</strong> → Alerte critique immédiate.</p>
-          </div>
-          <div class="rule-pill">
-            <span class="rule-badge mismatch">ATTRIBUTE_MISMATCH</span>
-            <p>Plaque signalée mais <strong>écart de couleur, marque ou modèle</strong> détecté (soupçon de fausse plaque).</p>
-          </div>
-          <div class="rule-pill">
-            <span class="rule-badge lowconf">LOW_CONFIDENCE</span>
-            <p>Score OCR sous le seuil calibré → Cliché conservé pour <strong>vérification humaine</strong>.</p>
-          </div>
-        </div>
 
-        <div style="margin-top: 14px; text-align: center; font-size: 0.85rem; color: var(--text-secondary); background: rgba(0,168,89,0.09); border: 1px solid rgba(0,168,89,0.28); padding: 10px 16px; border-radius: 10px;">
-          <strong style="color: #6ee7b7;">Cycle de vie d'une alerte (State Guard) :</strong>
-          <code style="color:#fff; margin-left: 8px;">NEW → UNDER_REVIEW → CONFIRMED / DISMISSED</code>
-          — Décision humaine obligatoire et journalisée dans <code style="color:#38bdf8;">audit_logs</code>.
-        </div>
-      </div>
+<section class="slide" data-title="Architecture" data-time="3:00">
+      <div class="slide-head"><div class="eyebrow">05 / ARCHITECTURE GLOBALE</div><h2>De la route à l’écran,<br><span class="muted">une chaîne événementielle.</span></h2></div>
+      <div class="system-map"><article><span class="step-index">01</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><h3>Simulation</h3><p>SUMO · Godot</p><small>Trafic et captures</small></article><article><span class="step-index">02</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span><h3>Ingestion</h3><p>MQTT · MinIO · Redis</p><small>Événements et images</small></article><article><span class="step-index">03</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/></svg></span><h3>Analyse IA</h3><p>FastAPI · ONNX</p><small>Plaque et attributs</small></article><article><span class="step-index">04</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5Z"/><path d="m8 11 3 3 5-5"/></svg></span><h3>Métier</h3><p>Spring Boot · PostgreSQL</p><small>Règles et alertes</small></article><article><span class="step-index">05</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><h3>Interface</h3><p>React · TypeScript</p><small>Supervision humaine</small></article></div><p class="visual-caption">Les métadonnées circulent entre les services ; les captures restent dans MinIO.</p><div class="stack-strip"><span>Docker Compose</span><span>REST</span><span>MQTT</span><span>Redis Streams</span><span>WebSocket / STOMP</span></div>
+      <aside class="speaker-notes">Faire le tour de gauche à droite. SUMO calcule le trafic, Godot le représente et capture. Mosquitto transporte l’événement ; MinIO garde l’image ; Redis Streams découple la file de traitement. Le worker renvoie son résultat au backend, qui alimente l’interface.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 6 — CONCEPTION : DIAGRAMME DE CAS D'UTILISATION UNIQUEMENT
-         ==================================================================== -->
-    <section class="slide" data-title="Conception — Use Case">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">04 · Conception UML</span>
-          <h2 class="slide-title">Diagramme de Cas d'Utilisation (Use Case)</h2>
+        <section class="slide" data-title="Choix technologiques" data-time="2:00">
+      <div class="slide-head"><div class="eyebrow">06 / CHOIX TECHNOLOGIQUES</div><h2>Chaque outil choisi<br><span class="muted">pour une raison précise.</span></h2><p class="lede">Chaque composant remplit une fonction dans la chaîne de surveillance.</p></div>
+      <div class="technology-grid">
+        <div class="arch-card arch-ui" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">FRONTEND</span><div class="tech-logos"><span class="tech-logo" title="React"><img src="https://cdn.simpleicons.org/react/087EA4" alt="Logo React" width="44" height="44" decoding="async"><span class="tech-logo-name">React</span></span><span class="tech-logo" title="TypeScript"><img src="https://cdn.simpleicons.org/typescript/3178C6" alt="Logo TypeScript" width="44" height="44" decoding="async"><span class="tech-logo-name">TypeScript</span></span></div></div>
+          <b>React + TypeScript</b>
+          <small>Trois espaces métier et une interface mise à jour par les données de l’API.</small>
         </div>
-        <div class="slide-badge"><span class="dot"></span> Cliquez un rôle pour filtrer</div>
-      </div>
-
-      <div class="slide-body">
-        <div class="usecase-wrapper">
-          <div class="usecase-toolbar">
-            <div class="actor-filters">
-              <button class="filter-btn active" data-actor="all">Tous les rôles</button>
-              <button class="filter-btn" data-actor="admin">Administrateur (ADMIN)</button>
-              <button class="filter-btn" data-actor="manager">Gestionnaire (REPORT_MANAGER)</button>
-              <button class="filter-btn" data-actor="operator">Opérateur (OPERATOR)</button>
-            </div>
-            <span style="font-size: 0.78rem; color: var(--text-muted);">
-              Contrôle d'accès strict via Keycloak &amp; enum <code style="color:#38bdf8;">SmartRoadRole</code>
-            </span>
-          </div>
-
-          <div class="usecase-svg-box">
-            <svg class="usecase-svg" viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" id="useCaseSvg">
-              <!-- System Boundary -->
-              <rect x="235" y="18" width="530" height="436" rx="18" fill="rgba(15,23,42,0.75)" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6 4" />
-              <rect x="330" y="8" width="340" height="28" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
-              <text x="500" y="27" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700" font-family="Space Grotesk, sans-serif">Plateforme AI Smart Road Surveillance</text>
-
-              <!-- ===== LINKS ===== -->
-              <!-- Admin Links -->
-              <g class="uc-link-group" data-actor="admin">
-                <line class="uc-link" x1="125" y1="120" x2="335" y2="74" stroke="#00a859" stroke-width="2" />
-                <line class="uc-link" x1="125" y1="126" x2="335" y2="124" stroke="#00a859" stroke-width="2" />
-                <line class="uc-link" x1="125" y1="132" x2="335" y2="418" stroke="#00a859" stroke-width="1.8" stroke-dasharray="4 3" />
-              </g>
-
-              <!-- Manager Links -->
-              <g class="uc-link-group" data-actor="manager">
-                <line class="uc-link" x1="125" y1="322" x2="335" y2="222" stroke="#f59e0b" stroke-width="2" />
-                <line class="uc-link" x1="125" y1="330" x2="335" y2="271" stroke="#f59e0b" stroke-width="2" />
-              </g>
-
-              <!-- Operator Links -->
-              <g class="uc-link-group" data-actor="operator">
-                <line class="uc-link" x1="875" y1="220" x2="665" y2="173" stroke="#38bdf8" stroke-width="2" />
-                <line class="uc-link" x1="875" y1="228" x2="665" y2="320" stroke="#38bdf8" stroke-width="2" />
-                <line class="uc-link" x1="875" y1="234" x2="665" y2="369" stroke="#38bdf8" stroke-width="2" />
-                <line class="uc-link" x1="875" y1="242" x2="665" y2="418" stroke="#38bdf8" stroke-width="2" />
-              </g>
-
-              <!-- ===== ACTORS ===== -->
-              <!-- Admin -->
-              <g class="uc-node actor-group" data-actors="admin" transform="translate(88, 72)">
-                <circle cx="0" cy="14" r="14" fill="#071a12" stroke="#00a859" stroke-width="2.5" />
-                <line x1="0" y1="28" x2="0" y2="64" stroke="#00a859" stroke-width="2.5" />
-                <line x1="-20" y1="42" x2="20" y2="42" stroke="#00a859" stroke-width="2.5" />
-                <line x1="0" y1="64" x2="-16" y2="88" stroke="#00a859" stroke-width="2.5" />
-                <line x1="0" y1="64" x2="16" y2="88" stroke="#00a859" stroke-width="2.5" />
-                <text x="0" y="108" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Administrateur</text>
-                <text x="0" y="124" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="JetBrains Mono, monospace">ADMIN</text>
-              </g>
-
-              <!-- Report Manager -->
-              <g class="uc-node actor-group" data-actors="manager" transform="translate(88, 275)">
-                <circle cx="0" cy="14" r="14" fill="#1e1508" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="0" y1="28" x2="0" y2="64" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="-20" y1="42" x2="20" y2="42" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="0" y1="64" x2="-16" y2="88" stroke="#f59e0b" stroke-width="2.5" />
-                <line x1="0" y1="64" x2="16" y2="88" stroke="#f59e0b" stroke-width="2.5" />
-                <text x="0" y="108" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Gestionnaire</text>
-                <text x="0" y="124" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-family="JetBrains Mono, monospace">REPORT_MANAGER</text>
-              </g>
-
-              <!-- Operator -->
-              <g class="uc-node actor-group" data-actors="operator" transform="translate(912, 175)">
-                <circle cx="0" cy="14" r="14" fill="#081a2c" stroke="#38bdf8" stroke-width="2.5" />
-                <line x1="0" y1="28" x2="0" y2="64" stroke="#38bdf8" stroke-width="2.5" />
-                <line x1="-20" y1="42" x2="20" y2="42" stroke="#38bdf8" stroke-width="2.5" />
-                <line x1="0" y1="64" x2="-16" y2="88" stroke="#38bdf8" stroke-width="2.5" />
-                <line x1="0" y1="64" x2="16" y2="88" stroke="#38bdf8" stroke-width="2.5" />
-                <text x="0" y="108" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Opérateur</text>
-                <text x="0" y="124" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="JetBrains Mono, monospace">OPERATOR</text>
-              </g>
-
-              <!-- ===== USE CASES (ELLIPSES) ===== -->
-              <g class="uc-node" data-actors="admin">
-                <ellipse cx="500" cy="74" rx="165" ry="20" fill="rgba(0,168,89,0.14)" stroke="#00a859" stroke-width="1.6" />
-                <text x="500" y="79" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Gérer les utilisateurs, rôles &amp; caméras</text>
-              </g>
-
-              <g class="uc-node" data-actors="admin">
-                <ellipse cx="500" cy="124" rx="165" ry="20" fill="rgba(0,168,89,0.14)" stroke="#00a859" stroke-width="1.6" />
-                <text x="500" y="129" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Configurer &amp; piloter la simulation OSM/3D</text>
-              </g>
-
-              <g class="uc-node" data-actors="operator">
-                <ellipse cx="500" cy="173" rx="165" ry="20" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.6" />
-                <text x="500" y="178" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Visualiser carte, flux &amp; caméras en direct</text>
-              </g>
-
-              <g class="uc-node" data-actors="manager">
-                <ellipse cx="500" cy="222" rx="165" ry="20" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="1.6" />
-                <text x="500" y="227" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Créer / modifier un signalement (+ photo)</text>
-              </g>
-
-              <g class="uc-node" data-actors="manager">
-                <ellipse cx="500" cy="271" rx="165" ry="20" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="1.6" />
-                <text x="500" y="276" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Consulter &amp; clôturer un signalement</text>
-              </g>
-
-              <g class="uc-node" data-actors="operator">
-                <ellipse cx="500" cy="320" rx="165" ry="20" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.6" />
-                <text x="500" y="325" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Examiner &amp; qualifier une alerte temps réel</text>
-              </g>
-
-              <g class="uc-node" data-actors="operator">
-                <ellipse cx="500" cy="369" rx="165" ry="20" fill="rgba(225,29,88,0.16)" stroke="#e11d58" stroke-width="1.6" />
-                <text x="500" y="374" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Confirmer / Rejeter une alerte (arbitrage)</text>
-              </g>
-
-              <g class="uc-node" data-actors="admin operator">
-                <ellipse cx="500" cy="418" rx="165" ry="20" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1.6" />
-                <text x="500" y="423" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="600">Consulter historique, KPIs &amp; journal d'audit</text>
-              </g>
-            </svg>
-          </div>
+        <div class="arch-card arch-back" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">BACKEND</span><div class="tech-logos"><span class="tech-logo" title="Spring Boot"><img src="https://cdn.simpleicons.org/springboot/4F8B29" alt="Logo Spring Boot" width="44" height="44" decoding="async"><span class="tech-logo-name">Spring Boot</span></span></div></div>
+          <b>Spring Boot</b>
+          <small>Règles métier, API sécurisée et diffusion des alertes en temps réel.</small>
+        </div>
+        <div class="arch-card arch-ai" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">WORKER IA</span><div class="tech-logos"><span class="tech-logo" title="FastAPI"><img src="https://cdn.simpleicons.org/fastapi/009688" alt="Logo FastAPI" width="44" height="44" decoding="async"><span class="tech-logo-name">FastAPI</span></span><span class="tech-logo" title="ONNX Runtime"><img src="https://cdn.simpleicons.org/onnx/005CED" alt="Logo ONNX Runtime" width="44" height="44" decoding="async"><span class="tech-logo-name">ONNX Runtime</span></span></div></div>
+          <b>FastAPI + ONNX Runtime</b>
+          <small>Exécuter les modèles de vision et lire les plaques avec OCR.</small>
+        </div>
+        <div class="arch-card arch-iot" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">INFRA</span><div class="tech-logos"><span class="tech-logo" title="Docker"><img src="https://cdn.simpleicons.org/docker/2496ED" alt="Logo Docker" width="44" height="44" decoding="async"><span class="tech-logo-name">Docker</span></span></div></div>
+          <b>Docker Compose</b>
+          <small>Démarrer les services et conserver leurs données dans des volumes.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#21d3df44">
+          <div class="tech-card-heading"><span class="arch-tag">MESSAGERIE</span><div class="tech-logos"><span class="tech-logo" title="MQTT"><img src="https://cdn.simpleicons.org/mqtt/660066" alt="Logo MQTT" width="44" height="44" decoding="async"><span class="tech-logo-name">MQTT</span></span><span class="tech-logo" title="Redis"><img src="https://cdn.simpleicons.org/redis/DC382D" alt="Logo Redis" width="44" height="44" decoding="async"><span class="tech-logo-name">Redis</span></span></div></div>
+          <b>MQTT + Redis Streams</b>
+          <small>Transporter les événements et mettre les captures en file de traitement.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#43e3b444">
+          <div class="tech-card-heading"><span class="arch-tag">STOCKAGE</span><div class="tech-logos"><span class="tech-logo" title="PostgreSQL"><img src="https://cdn.simpleicons.org/postgresql/4169E1" alt="Logo PostgreSQL" width="44" height="44" decoding="async"><span class="tech-logo-name">PostgreSQL</span></span><span class="tech-logo" title="MinIO"><img src="https://cdn.simpleicons.org/minio/C72E49" alt="Logo MinIO" width="44" height="44" decoding="async"><span class="tech-logo-name">MinIO</span></span></div></div>
+          <b>PostgreSQL + MinIO</b>
+          <small>Séparer les données métier des fichiers image.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#6784d544">
+          <div class="tech-card-heading"><span class="arch-tag">AUTHENTIFICATION</span><div class="tech-logos"><span class="tech-logo" title="Keycloak"><img src="https://cdn.simpleicons.org/keycloak/167D96" alt="Logo Keycloak" width="44" height="44" decoding="async"><span class="tech-logo-name">Keycloak</span></span></div></div>
+          <b>Keycloak</b>
+          <small>Centraliser la connexion et les rôles des utilisateurs.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#ffc15d44">
+          <div class="tech-card-heading"><span class="arch-tag">SIMULATION</span><div class="tech-logos"><span class="tech-logo" title="SUMO"><img src="assets/logos/sumo.svg" alt="Logo SUMO" width="44" height="44" decoding="async"><span class="tech-logo-name">SUMO</span></span><span class="tech-logo" title="Godot"><img src="https://cdn.simpleicons.org/godotengine/478CBF" alt="Logo Godot" width="44" height="44" decoding="async"><span class="tech-logo-name">Godot</span></span></div></div>
+          <b>SUMO + Godot</b>
+          <small>Simuler les trajectoires, afficher la scène 3D et capturer les passages.</small>
         </div>
       </div>
+      <aside class="speaker-notes">Relier chaque choix à sa fonction : React organise les espaces métier ; Spring Boot porte les règles et l’API ; ONNX Runtime exécute les modèles exportés ; Keycloak gère l’identité. Éviter de promettre un gain de latence sans mesure comparative. Le fonctionnement sur CPU dépend des modèles et du matériel.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 7 — ARCHITECTURE GLOBALE & FLUX ANIMÉS (CENTREPIECE)
-         ==================================================================== -->
-    <section class="slide" data-title="Architecture & Flux">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">05 · Partie Technique</span>
-          <h2 class="slide-title">Architecture Globale &amp; Flux de Données Animés</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Flux temps réel animé</div>
+<section class="slide" data-title="Flux de données" data-time="1:30">
+      <div class="slide-head"><div class="eyebrow">07 / CONCEPTION DU PIPELINE <span class="eyebrow-sep">/</span> DIAGRAMME DE SÉQUENCE</div><h2>Chaque capture suit<br><span class="muted">un parcours identifiable.</span></h2></div>
+      <div class="event-flow">
+        <article><span class="flow-n">01</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span></div><h3>Capturer</h3><p>La caméra virtuelle produit une image au passage du véhicule.</p><small>Godot · JPEG</small></article><i class="flow-arrow">→</i>
+        <article><span class="flow-n">02</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13-2 6 6 0 0 1 0 12Z"/></svg></span></div><h3>Transmettre</h3><p>L’image est stockée ; l’événement est publié avec sa référence.</p><small>MinIO · MQTT</small></article><i class="flow-arrow">→</i>
+        <article><span class="flow-n">03</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/></svg></span></div><h3>Analyser</h3><p>Le worker consomme le message et exécute le pipeline de vision.</p><small>Redis · ONNX</small></article><i class="flow-arrow">→</i>
+        <article><span class="flow-n">04</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span></div><h3>Superviser</h3><p>Le backend enregistre les attributs et publie l’alerte éventuelle.</p><small>Spring · STOMP</small></article>
       </div>
-
-      <div class="slide-body">
-        <div class="arch-container">
-          <div class="arch-controls">
-            <div class="flow-btn-group">
-              <button class="flow-btn active" data-flow="all">▶ Flux Complet (Auto)</button>
-              <button class="flow-btn" data-flow="capture">1. Simulation &amp; Capture</button>
-              <button class="flow-btn" data-flow="queue">2. Stockage &amp; File IoT</button>
-              <button class="flow-btn" data-flow="ai">3. Inférence IA &amp; Auth</button>
-              <button class="flow-btn" data-flow="alert">4. Métier, WS &amp; Médias</button>
-            </div>
-            <button class="flow-btn" id="toggleAnimBtn">⏸ Pause</button>
-          </div>
-
-          <div class="arch-canvas-box">
-            <svg class="arch-svg" viewBox="0 0 1120 430" xmlns="http://www.w3.org/2000/svg" id="archSvg">
-              <defs>
-                <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
-                </marker>
-                <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
-                </marker>
-                <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" />
-                </marker>
-                <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#00a859" />
-                </marker>
-                <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d58" />
-                </marker>
-                <filter id="glowPacket" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="3.5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-
-              <!-- ===== ANIMATED FLOW PATHS ===== -->
-              <!-- 1. SUMO -> Godot -->
-              <path id="path-sumo-godot" class="flow-path-base" d="M 175 95 L 250 95" />
-              <path class="flow-path-active" data-group="capture" d="M 175 95 L 250 95" stroke="#38bdf8" marker-end="url(#arrowCyan)" />
-              <text x="212" y="84" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono">HTTP/TraCI</text>
-
-              <!-- 2. Godot -> IoT Receiver -->
-              <path id="path-godot-iot" class="flow-path-base" d="M 410 95 L 495 95" />
-              <path class="flow-path-active" data-group="capture" d="M 410 95 L 495 95" stroke="#38bdf8" marker-end="url(#arrowCyan)" />
-              <text x="452" y="84" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono">POST JPEG</text>
-
-              <!-- 3. IoT Receiver -> MinIO (S3 PUT) -->
-              <path id="path-iot-minio" class="flow-path-base" d="M 575 135 L 575 210 L 420 210" />
-              <path class="flow-path-active" data-group="queue" d="M 575 135 L 575 210 L 420 210" stroke="#e11d58" marker-end="url(#arrowRed)" />
-              <text x="505" y="201" text-anchor="middle" fill="#fda4af" font-size="10" font-family="JetBrains Mono">S3 PUT (s3_key)</text>
-
-              <!-- 4. IoT Receiver -> Mosquitto MQTT -->
-              <path id="path-iot-mqtt" class="flow-path-base" d="M 655 95 L 740 95" />
-              <path class="flow-path-active" data-group="queue" d="M 655 95 L 740 95" stroke="#f59e0b" marker-end="url(#arrowAmber)" />
-              <text x="698" y="84" text-anchor="middle" fill="#fcd34d" font-size="10" font-family="JetBrains Mono">MQTT Pub</text>
-
-              <!-- 5. Mosquitto -> Redis Streams -->
-              <path id="path-mqtt-redis" class="flow-path-base" d="M 895 95 L 950 95 L 950 185" />
-              <path class="flow-path-active" data-group="queue" d="M 895 95 L 950 95 L 950 185" stroke="#f59e0b" marker-end="url(#arrowAmber)" />
-              <text x="998" y="142" text-anchor="middle" fill="#fcd34d" font-size="10" font-family="JetBrains Mono">Bridge XADD</text>
-
-              <!-- 6. Redis Streams -> AI Worker -->
-              <path id="path-redis-ai" class="flow-path-base" d="M 870 225 L 775 225" />
-              <path class="flow-path-active" data-group="ai" d="M 870 225 L 775 225" stroke="#a78bfa" marker-end="url(#arrowPurple)" />
-              <text x="822" y="214" text-anchor="middle" fill="#ddd6fe" font-size="10" font-family="JetBrains Mono">XREADGROUP</text>
-
-              <!-- 7. MinIO -> AI Worker (GET JPEG) -->
-              <path id="path-minio-ai" class="flow-path-base" d="M 420 232 L 605 232" />
-              <path class="flow-path-active" data-group="ai" d="M 420 232 L 605 232" stroke="#a78bfa" marker-end="url(#arrowPurple)" />
-              <text x="512" y="248" text-anchor="middle" fill="#ddd6fe" font-size="10" font-family="JetBrains Mono">S3 GET JPEG</text>
-
-              <!-- 8. AI Worker -> Spring Boot -->
-              <path id="path-ai-backend" class="flow-path-base" d="M 690 268 L 690 355 L 555 355" />
-              <path class="flow-path-active" data-group="ai" d="M 690 268 L 690 355 L 555 355" stroke="#00a859" marker-end="url(#arrowGreen)" />
-              <text x="688" y="375" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="JetBrains Mono">POST /internal/detections (JWT)</text>
-
-              <!-- 9. Keycloak -> Spring Boot (Auth) -->
-              <path id="path-kc-backend" class="flow-path-base" d="M 870 355 L 555 355" />
-              <path class="flow-path-active" data-group="ai" d="M 870 355 L 785 355" stroke="#a78bfa" marker-end="url(#arrowPurple)" />
-              <text x="828" y="344" text-anchor="middle" fill="#ddd6fe" font-size="9.5" font-family="JetBrains Mono">OAuth2 JWKS</text>
-
-              <!-- 10. Spring Boot -> PostgreSQL -->
-              <path id="path-backend-pg" class="flow-path-base" d="M 380 355 L 295 355" />
-              <path class="flow-path-active" data-group="alert" d="M 380 355 L 295 355" stroke="#00a859" marker-end="url(#arrowGreen)" />
-              <text x="338" y="344" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="JetBrains Mono">JPA / SQL</text>
-
-              <!-- 11. Spring Boot -> React (WS STOMP + REST) -->
-              <path id="path-backend-react" class="flow-path-base" d="M 380 335 L 220 335 L 220 265 L 175 265" />
-              <path class="flow-path-active" data-group="alert" d="M 380 335 L 220 335 L 220 265 L 175 265" stroke="#38bdf8" marker-end="url(#arrowCyan)" />
-              <text x="290" y="324" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono">WS STOMP /topic/alerts</text>
-
-              <!-- 12. MinIO -> React (Presigned URL) -->
-              <path id="path-minio-react" class="flow-path-base" d="M 260 225 L 175 225" />
-              <path class="flow-path-active" data-group="alert" d="M 260 225 L 175 225" stroke="#e11d58" marker-end="url(#arrowRed)" />
-              <text x="218" y="214" text-anchor="middle" fill="#fda4af" font-size="9.5" font-family="JetBrains Mono">URL Présignée</text>
-
-              <!-- ===== ARCHITECTURE NODES ===== -->
-              <!-- SUMO -->
-              <g class="arch-node" id="node-sumo" transform="translate(20, 55)">
-                <rect class="arch-node-rect" width="155" height="78" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
-                <text x="77" y="26" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700" font-family="JetBrains Mono">SIMULATION TRAFIC</text>
-                <text x="77" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">SUMO + OSM</text>
-                <text x="77" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">TraCI · Maârif / Zone libre</text>
-              </g>
-
-              <!-- Godot 4 -->
-              <g class="arch-node" id="node-godot" transform="translate(250, 55)">
-                <rect class="arch-node-rect" width="160" height="78" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
-                <text x="80" y="26" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700" font-family="JetBrains Mono">SCÈNE 3D &amp; CAPTEUR</text>
-                <text x="80" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Godot Engine 4</text>
-                <text x="80" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">Caméras 3D · Capture JPEG</text>
-              </g>
-
-              <!-- IoT Receiver -->
-              <g class="arch-node" id="node-iot" transform="translate(495, 55)">
-                <rect class="arch-node-rect" width="160" height="78" rx="12" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8" />
-                <text x="80" y="26" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="700" font-family="JetBrains Mono">EDGE / PASSERELLE</text>
-                <text x="80" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Récepteur IoT</text>
-                <text x="80" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">event_id · SQLite · S3 Upload</text>
-              </g>
-
-              <!-- Mosquitto -->
-              <g class="arch-node" id="node-mqtt" transform="translate(740, 55)">
-                <rect class="arch-node-rect" width="155" height="78" rx="12" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8" />
-                <text x="77" y="26" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="700" font-family="JetBrains Mono">BROKER PUB/SUB</text>
-                <text x="77" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Mosquitto MQTT</text>
-                <text x="77" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">Métadonnées légères</text>
-              </g>
-
-              <!-- Redis Streams -->
-              <g class="arch-node" id="node-redis" transform="translate(870, 185)">
-                <rect class="arch-node-rect" width="160" height="78" rx="12" fill="#0f172a" stroke="#ef4444" stroke-width="1.8" />
-                <text x="80" y="26" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700" font-family="JetBrains Mono">FILE RÉSILIENCE</text>
-                <text x="80" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Redis Streams</text>
-                <text x="80" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">PEL · XACK · XAUTOCLAIM</text>
-              </g>
-
-              <!-- AI Worker -->
-              <g class="arch-node" id="node-ai" transform="translate(605, 185)">
-                <rect class="arch-node-rect" width="170" height="82" rx="12" fill="#13102b" stroke="#a78bfa" stroke-width="2" />
-                <text x="85" y="26" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="700" font-family="JetBrains Mono">INFÉRENCE DEEP LEARNING</text>
-                <text x="85" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">AI Worker FastAPI</text>
-                <text x="85" y="66" text-anchor="middle" fill="#94a3b8" font-size="10">4× ONNX · YOLO11n · OCR</text>
-              </g>
-
-              <!-- MinIO -->
-              <g class="arch-node" id="node-minio" transform="translate(260, 185)">
-                <rect class="arch-node-rect" width="160" height="78" rx="12" fill="#1f0d17" stroke="#e11d58" stroke-width="1.8" />
-                <text x="80" y="26" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono">STOCKAGE OBJET S3</text>
-                <text x="80" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">MinIO Privé</text>
-                <text x="80" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">Captures JPEG · Photos réf.</text>
-              </g>
-
-              <!-- React Frontend -->
-              <g class="arch-node" id="node-react" transform="translate(20, 195)">
-                <rect class="arch-node-rect" width="155" height="92" rx="12" fill="#081a29" stroke="#38bdf8" stroke-width="2" />
-                <text x="77" y="25" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700" font-family="JetBrains Mono">SUPERVISION WEB</text>
-                <text x="77" y="47" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">React 19 + TS</text>
-                <text x="77" y="64" text-anchor="middle" fill="#94a3b8" font-size="10">Leaflet · Alertes Live</text>
-                <text x="77" y="80" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-family="JetBrains Mono">PKCE S256</text>
-              </g>
-
-              <!-- Spring Boot Backend -->
-              <g class="arch-node" id="node-backend" transform="translate(380, 315)">
-                <rect class="arch-node-rect" width="175" height="82" rx="12" fill="#071a12" stroke="#00a859" stroke-width="2" />
-                <text x="87" y="25" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700" font-family="JetBrains Mono">CŒUR MÉTIER &amp; API</text>
-                <text x="87" y="47" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Spring Boot 3</text>
-                <text x="87" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">Java 21 · Règles · Idempotence</text>
-              </g>
-
-              <!-- PostgreSQL -->
-              <g class="arch-node" id="node-pg" transform="translate(135, 322)">
-                <rect class="arch-node-rect" width="160" height="70" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
-                <text x="80" y="24" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700" font-family="JetBrains Mono">BASE RELATIONNELLE</text>
-                <text x="80" y="45" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">PostgreSQL 18</text>
-                <text x="80" y="61" text-anchor="middle" fill="#94a3b8" font-size="10">Flyway · Audit · Signalements</text>
-              </g>
-
-              <!-- Keycloak -->
-              <g class="arch-node" id="node-kc" transform="translate(870, 318)">
-                <rect class="arch-node-rect" width="160" height="74" rx="12" fill="#17112b" stroke="#a78bfa" stroke-width="1.8" />
-                <text x="80" y="24" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="700" font-family="JetBrains Mono">IAM / SÉCURITÉ</text>
-                <text x="80" y="45" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Keycloak</text>
-                <text x="80" y="62" text-anchor="middle" fill="#94a3b8" font-size="10">Realm smartroad · RBAC</text>
-              </g>
-
-              <!-- Animated Packets Layer (populated/animated by JS) -->
-              <g id="packetsLayer" filter="url(#glowPacket)"></g>
-            </svg>
-          </div>
-
-          <div class="telemetry-bar">
-            <span class="telemetry-step" id="telemetryStep">[FLUX 1/5] SUMO → Godot → IoT</span>
-            <span class="telemetry-payload" id="telemetryPayload">Capture JPEG déclenchée à 4,475 m · caméra CAM-MAARIF-01</span>
-            <span class="telemetry-event" id="telemetryEvent">event_id: evt-94f2a8c1</span>
-          </div>
-        </div>
-      </div>
+      <div class="event-footer"><span class="live-dot"></span> Identifiant de passage <b>→</b> conserve le lien entre image, détection, caméra et événement.</div>
+      <aside class="speaker-notes">Décrire le chemin d’une seule capture plutôt que les technologies une à une. Souligner la séparation entre l’objet image et les métadonnées, ainsi que le rôle de Redis Streams dans le traitement asynchrone.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 8 — PIPELINE IA ANIMÉ (INFÉRENCE MULTI-MODÈLES)
-         ==================================================================== -->
-    <section class="slide" data-title="Pipeline IA">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">05 · Deep Learning &amp; ALPR</span>
-          <h2 class="slide-title">Animation du Pipeline d'Inférence IA</h2>
-        </div>
-        <div class="slide-badge"><span class="dot" style="background: var(--purple); box-shadow: 0 0 8px var(--purple);"></span> 4 modèles ONNX · ~261,5 ms (GPU CUDA)</div>
+    <section class="slide" data-title="Pipeline IA" data-time="3:30">
+      <div class="slide-head"><div class="eyebrow">07 / PIPELINE D’INTELLIGENCE ARTIFICIELLE</div><h2>Une analyse en plusieurs étapes,<br><span class="muted">avec des sorties explicites.</span></h2></div>
+      <div class="pipeline">
+        <div class="pipe-step"><span class="pipe-number">01</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span></div><b>Image</b><small>Capture caméra</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step"><span class="pipe-number">02</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span></div><b>Détection</b><small>Véhicule + plaque<br>modèles ONNX</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step"><span class="pipe-number">03</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span></div><b>Lecture</b><small>OCR + caractère<br>arabe spécialisé</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step"><span class="pipe-number">04</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c3 0 4-2 2-4s1-4 4-4c5 0 3-10-6-10Z"/><circle cx="7" cy="10" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></span></div><b>Attributs</b><small>Catégorie · couleur<br>marque/modèle si disponible</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step pipe-result"><span class="pipe-number">05</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span></div><b>Résultat</b><small>Objet transmis<br>au backend</small></div>
       </div>
-
-      <div class="slide-body">
-        <div class="pipeline-layout">
-          <div class="pipeline-stage-row" id="pipelineStages">
-            <div class="pipe-stage active-stage" data-stage="0">
-              <div class="pipe-stage-num"><span>ÉTAPE 01</span><span>S3 GET</span></div>
-              <h4>Acquisition Image</h4>
-              <p>Réception du message Redis Streams et téléchargement du cliché JPEG depuis MinIO.</p>
-              <span class="pipe-model-tag">MinIO + OpenCV</span>
-            </div>
-            <div class="pipe-stage" data-stage="1">
-              <div class="pipe-stage-num"><span>ÉTAPE 02</span><span>YOLO</span></div>
-              <h4>Détection Véhicule</h4>
-              <p>Localisation de la boîte englobante du véhicule et estimation de la couleur dominante (HSV).</p>
-              <span class="pipe-model-tag">vehicle_detector.onnx</span>
-            </div>
-            <div class="pipe-stage" data-stage="2">
-              <div class="pipe-stage-num"><span>ÉTAPE 03</span><span>CLASSIF</span></div>
-              <h4>Marque &amp; Modèle</h4>
-              <p>Classification fine du véhicule recadré sur 196 classes (Top-5 : 84,3 %).</p>
-              <span class="pipe-model-tag">vehicle_classifier.onnx</span>
-            </div>
-            <div class="pipe-stage" data-stage="3">
-              <div class="pipe-stage-num"><span>ÉTAPE 04</span><span>PLAQUE</span></div>
-              <h4>Détection Plaque</h4>
-              <p>Localisation haute précision (99,92 % mAP@50), rectification perspective &amp; recadrage.</p>
-              <span class="pipe-model-tag">plate_detector.onnx</span>
-            </div>
-            <div class="pipe-stage" data-stage="4">
-              <div class="pipe-stage-num"><span>ÉTAPE 05</span><span>OCR MA</span></div>
-              <h4>OCR Marocain</h4>
-              <p>Segmentation par barres « | », RapidOCR pour les chiffres + classifieur 28 lettres arabes.</p>
-              <span class="pipe-model-tag">arabic_letter_classifier.onnx</span>
-            </div>
-          </div>
-
-          <div class="pipeline-visual-box">
-            <!-- Simulated Camera Frame with animated boxes -->
-            <div class="camera-sim-frame">
-              <div class="scan-beam"></div>
-              <svg viewBox="0 0 420 180" style="width: 100%; height: 100%;">
-                <!-- Road perspective lines -->
-                <polygon points="80,180 165,45 255,45 340,180" fill="#1e293b" stroke="#334155" stroke-width="1" />
-                <line x1="210" y1="50" x2="210" y2="180" stroke="#475569" stroke-width="2" stroke-dasharray="10 8" />
-
-                <!-- Stylized Car Front -->
-                <g transform="translate(145, 58)">
-                  <rect x="12" y="18" width="106" height="58" rx="14" fill="#334155" stroke="#64748b" stroke-width="2" />
-                  <polygon points="24,18 38,0 92,0 106,18" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
-                  <rect x="18" y="34" width="22" height="10" rx="4" fill="#fef08a" opacity="0.9" />
-                  <rect x="90" y="34" width="22" height="10" rx="4" fill="#fef08a" opacity="0.9" />
-                  <!-- Plate on car -->
-                  <rect x="44" y="54" width="42" height="13" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1" />
-                  <text x="65" y="63" text-anchor="middle" fill="#0f172a" font-size="6.5" font-weight="800" font-family="monospace">48021|ب|6</text>
-                </g>
-
-                <!-- Bounding Box: Vehicle -->
-                <g id="bboxVehicle" opacity="0.25" style="transition: opacity 0.35s;">
-                  <rect x="148" y="52" width="124" height="90" rx="4" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="6 3" />
-                  <rect x="148" y="36" width="126" height="16" rx="3" fill="#38bdf8" />
-                  <text x="153" y="47" fill="#070b14" font-size="9" font-weight="800" font-family="JetBrains Mono">CAR 0.96 · GRIS</text>
-                </g>
-
-                <!-- Bounding Box: Plate -->
-                <g id="bboxPlate" opacity="0.2" style="transition: opacity 0.35s;">
-                  <rect x="185" y="109" width="50" height="20" rx="2" fill="rgba(0,168,89,0.18)" stroke="#00a859" stroke-width="2.2" />
-                  <rect x="240" y="109" width="84" height="17" rx="3" fill="#00a859" />
-                  <text x="245" y="121" fill="#070b14" font-size="9" font-weight="800" font-family="JetBrains Mono">PLATE 0.99</text>
-                </g>
-
-                <text x="14" y="20" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">CAM-MAARIF-01 · 4.475m</text>
-              </svg>
-            </div>
-
-            <!-- Extracted Output Panel -->
-            <div class="ocr-output-panel">
-              <div style="display: flex; align-items: center; justify-content: space-between;">
-                <span style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--emsi-green);">
-                  Plaque Marocaine Extraite
-                </span>
-                <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--cyan);" id="pipeStageStatus">
-                  Étape 1/5 : Téléchargement MinIO...
-                </span>
-              </div>
-
-              <div class="moroccan-plate-preview">
-                <span class="plate-seg">48021</span>
-                <span class="plate-seg arabic">ب</span>
-                <span class="plate-seg">6</span>
-              </div>
-
-              <div class="json-mini">
-                { <span class="k">"event_id"</span>: <span class="s">"evt-94f2a8c1"</span>, <span class="k">"camera_code"</span>: <span class="s">"CAM-MAARIF-01"</span>,<br />
-                &nbsp;&nbsp;<span class="k">"matricule_brut"</span>: <span class="s">"48021|ب|6"</span>, <span class="k">"confiance_ocr"</span>: <span class="n">0.94</span>,<br />
-                &nbsp;&nbsp;<span class="k">"marque_ia"</span>: <span class="s">"Renault"</span>, <span class="k">"couleur_ia"</span>: <span class="s">"GRIS"</span> }
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 2-5h10l2 5 2 3v7H3v-7ZM3 10h18M6 18v3m12-3v3M6 14h2m8 0h2"/></svg></span><strong>Véhicule</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><strong>Plaque lue</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c3 0 4-2 2-4s1-4 4-4c5 0 3-10-6-10Z"/><circle cx="7" cy="10" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></span><strong>Attributs</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><strong>Confiance</strong></div></div><div class="ai-note"><b>À retenir</b><span>Les scores de confiance aident à interpréter une inférence ; ils ne constituent pas à eux seuls une mesure de précision globale.</span></div>
+      <aside class="speaker-notes">Le code confirme des détecteurs de véhicule et de plaque au format ONNX, RapidOCR et un classifieur dédié à la lettre arabe marocaine. La classification de marque/modèle dépend de la disponibilité du modèle. Les scores sont renvoyés dans le résultat ; aucun taux de précision mesuré n’est présenté.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 9 — COMPOSANTS (1/2) : BESOINS & LOGOS TECHNOLOGIES
-         ==================================================================== -->
-    <section class="slide" data-title="Composants (1/2)">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">06 · Composants &amp; Stack Technique (1/2)</span>
-          <h2 class="slide-title">Simulation, Transport IoT &amp; Worker IA</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Besoin &amp; Technologies</div>
-      </div>
-
-      <div class="slide-body">
-        <div class="comp-grid">
-
-          <!-- Composant 1: Simulation -->
-          <div class="comp-card">
-            <div class="comp-card-header">
-              <div class="comp-icon" style="background: rgba(56,189,248,0.16); color: #38bdf8;">🚗</div>
-              <h3>Simulation 3D &amp; Trafic</h3>
-            </div>
-            <div class="comp-need-pill">
-              <strong>Besoin</strong> Simuler le trafic urbain (Maârif / OSM) et capturer les passages en 3D.
-            </div>
-            <div class="tech-logo-grid">
-              <!-- Godot 4 -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#16293d" />
-                  <path d="M12 18 L17 12 L21 15 L24 11 L27 15 L31 12 L36 18 V30 C36 35 30 38 24 38 C18 38 12 35 12 30 Z" fill="#478cbf" />
-                  <circle cx="19" cy="24" r="3.2" fill="#fff" />
-                  <circle cx="19" cy="24" r="1.5" fill="#16293d" />
-                  <circle cx="29" cy="24" r="3.2" fill="#fff" />
-                  <circle cx="29" cy="24" r="1.5" fill="#16293d" />
-                  <rect x="22.5" y="24" width="3" height="5" rx="1.5" fill="#fff" />
-                  <path d="M15 31 H20 V34 H28 V31 H33" fill="none" stroke="#fff" stroke-width="2" />
-                </svg>
-                <span class="tech-logo-name">Godot 4.7</span>
-                <span class="tech-logo-role">Scène 3D &amp; JPEG</span>
-              </div>
-
-              <!-- SUMO -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#102536" />
-                  <path d="M8 32 H40 M24 8 V40" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" opacity="0.35" />
-                  <path d="M10 32 Q24 32 24 16" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
-                  <circle cx="24" cy="14" r="4" fill="#00a859" />
-                  <circle cx="12" cy="32" r="3.5" fill="#f59e0b" />
-                  <circle cx="36" cy="32" r="3.5" fill="#38bdf8" />
-                </svg>
-                <span class="tech-logo-name">SUMO / TraCI</span>
-                <span class="tech-logo-role">Trafic &amp; Routage</span>
-              </div>
-
-              <!-- OpenStreetMap -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#122b1e" />
-                  <circle cx="22" cy="22" r="11" fill="none" stroke="#7ebc6f" stroke-width="3" />
-                  <path d="M14 22 H30 M22 11 V33" stroke="#7ebc6f" stroke-width="1.6" opacity="0.7" />
-                  <line x1="30" y1="30" x2="39" y2="39" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
-                  <circle cx="22" cy="22" r="3" fill="#e11d58" />
-                </svg>
-                <span class="tech-logo-name">OpenStreetMap</span>
-                <span class="tech-logo-role">Réseau réel</span>
-              </div>
-
-              <!-- GDScript / Python -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#172033" />
-                  <path d="M24 10 C17 10 17 14 17 14 V18 H25 V20 H14 C11 20 10 23 10 26 C10 29 11 32 14 32 H17 V28 C17 25 19 23 22 23 H30 C32 23 34 21 34 19 V14 C34 11 31 10 24 10 Z" fill="#3776ab" />
-                  <path d="M24 38 C31 38 31 34 31 34 V30 H23 V28 H34 C37 28 38 25 38 22 C38 19 37 16 34 16 H31 V20 C31 23 29 25 26 25 H18 C16 25 14 27 14 29 V34 C14 37 17 38 24 38 Z" fill="#ffd43b" />
-                  <circle cx="20" cy="14" r="1.4" fill="#fff" />
-                  <circle cx="28" cy="34" r="1.4" fill="#172033" />
-                </svg>
-                <span class="tech-logo-name">Python &amp; GDScript</span>
-                <span class="tech-logo-role">Service SUMO &amp; 3D</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Composant 2: Transport IoT & File -->
-          <div class="comp-card">
-            <div class="comp-card-header">
-              <div class="comp-icon" style="background: rgba(245,158,11,0.16); color: #f59e0b;">📡</div>
-              <h3>Acquisition, S3 &amp; File IoT</h3>
-            </div>
-            <div class="comp-need-pill">
-              <strong>Besoin</strong> Absorber les pics de captures sans perte, stocker en S3 et reprendre après panne.
-            </div>
-            <div class="tech-logo-grid">
-              <!-- MinIO -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#2b0f19" />
-                  <path d="M12 18 H36 L33 36 H15 Z" fill="#c72c48" />
-                  <path d="M17 18 C17 11 31 11 31 18" fill="none" stroke="#fda4af" stroke-width="3" />
-                  <line x1="14" y1="25" x2="34" y2="25" stroke="#fff" stroke-width="2" />
-                </svg>
-                <span class="tech-logo-name">MinIO (S3)</span>
-                <span class="tech-logo-role">Buckets privés</span>
-              </div>
-
-              <!-- Mosquitto MQTT -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#291c0b" />
-                  <line x1="24" y1="24" x2="24" y2="11" stroke="#f59e0b" stroke-width="3" />
-                  <line x1="24" y1="24" x2="12" y2="34" stroke="#f59e0b" stroke-width="3" />
-                  <line x1="24" y1="24" x2="36" y2="34" stroke="#f59e0b" stroke-width="3" />
-                  <circle cx="24" cy="24" r="5" fill="#fbbf24" />
-                  <circle cx="24" cy="11" r="3.5" fill="#fef3c7" />
-                  <circle cx="12" cy="34" r="3.5" fill="#fef3c7" />
-                  <circle cx="36" cy="34" r="3.5" fill="#fef3c7" />
-                </svg>
-                <span class="tech-logo-name">Mosquitto MQTT</span>
-                <span class="tech-logo-role">Broker Pub/Sub</span>
-              </div>
-
-              <!-- Redis Streams -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#2c1010" />
-                  <polygon points="24,10 38,16 24,22 10,16" fill="#ef4444" />
-                  <polygon points="24,18 38,24 24,30 10,24" fill="#dc2626" />
-                  <polygon points="24,26 38,32 24,38 10,32" fill="#b91c1c" />
-                  <circle cx="24" cy="16" r="2.2" fill="#fff" />
-                </svg>
-                <span class="tech-logo-name">Redis Streams</span>
-                <span class="tech-logo-role">PEL · XAUTOCLAIM</span>
-              </div>
-
-              <!-- IoT Receiver / SQLite -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#0f2438" />
-                  <ellipse cx="24" cy="14" rx="12" ry="4.5" fill="#38bdf8" />
-                  <path d="M12 14 V34 C12 36.5 17.4 38.5 24 38.5 C30.6 38.5 36 36.5 36 34 V14" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-                  <path d="M12 24 C12 26.5 17.4 28.5 24 28.5 C30.6 28.5 36 26.5 36 24" fill="none" stroke="#7dd3fc" stroke-width="2" />
-                </svg>
-                <span class="tech-logo-name">Passerelle IoT</span>
-                <span class="tech-logo-role">event_id · SQLite</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Composant 3: Worker IA -->
-          <div class="comp-card">
-            <div class="comp-card-header">
-              <div class="comp-icon" style="background: rgba(167,139,250,0.16); color: #a78bfa;">🧠</div>
-              <h3>Worker IA (ALPR)</h3>
-            </div>
-            <div class="comp-need-pill">
-              <strong>Besoin</strong> Détecter véhicules/plaques et lire les matricules marocains en temps réel.
-            </div>
-            <div class="tech-logo-grid">
-              <!-- FastAPI -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#092925" />
-                  <circle cx="24" cy="24" r="14" fill="#009688" />
-                  <polygon points="26,13 17,26 23,26 21,35 31,22 25,22" fill="#fff" />
-                </svg>
-                <span class="tech-logo-name">FastAPI</span>
-                <span class="tech-logo-role">Worker &amp; MJPEG</span>
-              </div>
-
-              <!-- ONNX Runtime -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#181533" />
-                  <polygon points="24,9 37,16.5 37,31.5 24,39 11,31.5 11,16.5" fill="none" stroke="#a78bfa" stroke-width="2.5" />
-                  <circle cx="24" cy="24" r="5" fill="#c4b5fd" />
-                  <line x1="24" y1="9" x2="24" y2="19" stroke="#a78bfa" stroke-width="2" />
-                  <line x1="37" y1="31.5" x2="28" y2="26.5" stroke="#a78bfa" stroke-width="2" />
-                  <line x1="11" y1="31.5" x2="20" y2="26.5" stroke="#a78bfa" stroke-width="2" />
-                </svg>
-                <span class="tech-logo-name">ONNX Runtime</span>
-                <span class="tech-logo-role">GPU CUDA / CPU</span>
-              </div>
-
-              <!-- YOLO11n -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#101f3b" />
-                  <path d="M12 18 V12 H18 M30 12 H36 V18 M36 30 V36 H30 M18 36 H12 V30" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
-                  <text x="24" y="28" text-anchor="middle" fill="#fff" font-size="11" font-weight="800" font-family="Space Grotesk, sans-serif">YOLO</text>
-                </svg>
-                <span class="tech-logo-name">YOLO11n / cls</span>
-                <span class="tech-logo-role">4 modèles ONNX</span>
-              </div>
-
-              <!-- OpenCV & RapidOCR -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#111d24" />
-                  <circle cx="24" cy="16" r="6" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="28 10" />
-                  <circle cx="16" cy="31" r="6" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="28 10" />
-                  <circle cx="32" cy="31" r="6" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="28 10" />
-                </svg>
-                <span class="tech-logo-name">OpenCV &amp; RapidOCR</span>
-                <span class="tech-logo-role">Vision &amp; OCR MA</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
+    <section class="slide" data-title="Simulation" data-time="2:30">
+      <div class="slide-head"><div class="eyebrow">09 / SIMULATION DU TRAFIC</div><h2>SUMO calcule.<br><span class="muted">Godot met la scène en image.</span></h2><p class="lede">Le scénario Maârif fournit un environnement reproductible pour tester le flux de passage et les captures.</p></div>
+      <div class="simulation-layout"><figure class="media-frame simulation-image"><img src="assets/24_godot_simulation_maarif.jpg" alt="Scène 3D Godot de la simulation routière de Maârif"><figcaption><span>SCÈNE 3D · GODOT</span><span>MAÂRIF, CASABLANCA</span></figcaption></figure><div class="simulation-copy"><div class="sim-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><div><b>SUMO</b><p>Génère les routes, les véhicules et leurs trajectoires.</p></div></div><div class="sim-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 7 7 5-7 5Z"/></svg></span><div><b>Service de simulation</b><p>Expose l’état du scénario et les commandes de contrôle.</p></div></div><div class="sim-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span><div><b>Godot</b><p>Représente le trafic en 3D et prépare les captures caméra.</p></div></div><figure class="simulation-controls"><img src="assets/16_admin_simulation.png" alt="Écran de pilotage de la simulation Maârif"><figcaption>COMMANDES ADMIN · RUNS ENREGISTRÉS</figcaption></figure><div class="port-pill">Service SUMO : <code>8090</code></div></div></div>
+      <aside class="speaker-notes">Expliquer pourquoi la simulation est utile : répétabilité, contrôle des passages et développement sans caméra physique. SUMO reste le moteur de trafic ; Godot fournit la visualisation 3D et les captures.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 10 — COMPOSANTS (2/2) : BESOINS & LOGOS TECHNOLOGIES
-         ==================================================================== -->
-    <section class="slide" data-title="Composants (2/2)">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">06 · Composants &amp; Stack Technique (2/2)</span>
-          <h2 class="slide-title">Backend Métier, Sécurité &amp; Interface Web</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Besoin &amp; Technologies</div>
-      </div>
-
-      <div class="slide-body">
-        <div class="comp-grid">
-
-          <!-- Composant 4: Backend -->
-          <div class="comp-card">
-            <div class="comp-card-header">
-              <div class="comp-icon" style="background: rgba(0,168,89,0.16); color: #00a859;">⚙️</div>
-              <h3>Backend &amp; Persistance</h3>
-            </div>
-            <div class="comp-need-pill">
-              <strong>Besoin</strong> Comparer aux signalements, dédupliquer (event_id) et pousser les alertes.
-            </div>
-            <div class="tech-logo-grid">
-              <!-- Spring Boot -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#0d2614" />
-                  <path d="M35 12 C34 15 32 17 29 18 C22 14 13 18 12 26 C11 33 17 38 24 38 C32 38 38 31 38 23 C38 19 37 15 35 12 Z" fill="#6db33f" />
-                  <path d="M16 32 C22 29 28 24 33 18" fill="none" stroke="#0d2614" stroke-width="2.5" stroke-linecap="round" />
-                </svg>
-                <span class="tech-logo-name">Spring Boot 3</span>
-                <span class="tech-logo-role">API &amp; Règles</span>
-              </div>
-
-              <!-- Java 21 -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#261510" />
-                  <path d="M14 24 H31 V30 C31 34 27 36 22.5 36 C18 36 14 34 14 30 Z" fill="#f97316" />
-                  <path d="M31 25 H34 C36 25 36 30 34 30 H31" fill="none" stroke="#f97316" stroke-width="2.5" />
-                  <path d="M20 19 Q18 15 21 12 M26 19 Q24 15 27 12" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
-                </svg>
-                <span class="tech-logo-name">Java 21</span>
-                <span class="tech-logo-role">DTOs record</span>
-              </div>
-
-              <!-- PostgreSQL -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#102033" />
-                  <ellipse cx="24" cy="15" rx="12" ry="5" fill="#336791" stroke="#7dd3fc" stroke-width="1.8" />
-                  <path d="M12 15 V33 C12 36 17 38 24 38 C31 38 36 36 36 33 V15" fill="#336791" stroke="#7dd3fc" stroke-width="1.8" />
-                  <path d="M12 24 C12 27 17 29 24 29 C31 29 36 27 36 24" fill="none" stroke="#7dd3fc" stroke-width="1.6" />
-                </svg>
-                <span class="tech-logo-name">PostgreSQL 18</span>
-                <span class="tech-logo-role">Flyway &amp; Audit</span>
-              </div>
-
-              <!-- WebSocket STOMP -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#0d262b" />
-                  <path d="M12 20 H34 L28 14 M36 28 H14 L20 34" fill="none" stroke="#00a859" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span class="tech-logo-name">WebSocket STOMP</span>
-                <span class="tech-logo-role">AFTER_COMMIT</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Composant 5: Sécurité & Infra -->
-          <div class="comp-card">
-            <div class="comp-card-header">
-              <div class="comp-icon" style="background: rgba(225,29,88,0.16); color: #fda4af;">🔐</div>
-              <h3>Sécurité &amp; Infrastructure</h3>
-            </div>
-            <div class="comp-need-pill">
-              <strong>Besoin</strong> Authentifier utilisateurs/services (RBAC), protéger les médias et déployer.
-            </div>
-            <div class="tech-logo-grid">
-              <!-- Keycloak -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#1e1433" />
-                  <polygon points="24,10 36,17 36,31 24,38 12,31 12,17" fill="#4d4d4d" stroke="#a78bfa" stroke-width="2.2" />
-                  <circle cx="24" cy="22" r="4" fill="#38bdf8" />
-                  <path d="M22 26 L20 33 H28 L26 26 Z" fill="#38bdf8" />
-                </svg>
-                <span class="tech-logo-name">Keycloak</span>
-                <span class="tech-logo-role">Realm smartroad</span>
-              </div>
-
-              <!-- OAuth2 / PKCE -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#2b101d" />
-                  <path d="M24 10 L36 15 V24 C36 31 30.5 36.5 24 39 C17.5 36.5 12 31 12 24 V15 Z" fill="none" stroke="#e11d58" stroke-width="2.8" />
-                  <path d="M18 24 L22 28 L30 20" fill="none" stroke="#6ee7b7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span class="tech-logo-name">OIDC &amp; PKCE</span>
-                <span class="tech-logo-role">JWT · S256 · RBAC</span>
-              </div>
-
-              <!-- Docker -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#0d2236" />
-                  <rect x="13" y="20" width="5" height="5" rx="1" fill="#2496ed" />
-                  <rect x="19" y="20" width="5" height="5" rx="1" fill="#2496ed" />
-                  <rect x="25" y="20" width="5" height="5" rx="1" fill="#2496ed" />
-                  <rect x="19" y="14" width="5" height="5" rx="1" fill="#2496ed" />
-                  <rect x="25" y="14" width="5" height="5" rx="1" fill="#2496ed" />
-                  <path d="M9 27 H35 C37 25 39 24 41 25 C40 28 38 29 36 29 C34 35 28 37 20 37 C13 37 9 33 9 27 Z" fill="#2496ed" />
-                </svg>
-                <span class="tech-logo-name">Docker Compose</span>
-                <span class="tech-logo-role">Stack &amp; GPU</span>
-              </div>
-
-              <!-- Presigned S3 -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#17241e" />
-                  <rect x="14" y="22" width="20" height="15" rx="3" fill="#00a859" />
-                  <path d="M18 22 V17 C18 13.5 30 13.5 30 17 V22" fill="none" stroke="#6ee7b7" stroke-width="3" />
-                  <circle cx="24" cy="29.5" r="2.5" fill="#070b14" />
-                </svg>
-                <span class="tech-logo-name">URLs Présignées</span>
-                <span class="tech-logo-role">Médias privés</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Composant 6: Frontend -->
-          <div class="comp-card">
-            <div class="comp-card-header">
-              <div class="comp-icon" style="background: rgba(56,189,248,0.16); color: #38bdf8;">🖥️</div>
-              <h3>Console de Supervision</h3>
-            </div>
-            <div class="comp-need-pill">
-              <strong>Besoin</strong> Superviser caméras/alertes live, piloter la simulation et arbitrer par rôle.
-            </div>
-            <div class="tech-logo-grid">
-              <!-- React 19 -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#0b2230" />
-                  <ellipse cx="24" cy="24" rx="15" ry="6" fill="none" stroke="#61dafb" stroke-width="2" />
-                  <ellipse cx="24" cy="24" rx="15" ry="6" fill="none" stroke="#61dafb" stroke-width="2" transform="rotate(60 24 24)" />
-                  <ellipse cx="24" cy="24" rx="15" ry="6" fill="none" stroke="#61dafb" stroke-width="2" transform="rotate(120 24 24)" />
-                  <circle cx="24" cy="24" r="3" fill="#61dafb" />
-                </svg>
-                <span class="tech-logo-name">React 19</span>
-                <span class="tech-logo-role">UI Temps Réel</span>
-              </div>
-
-              <!-- TypeScript -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#13294b" />
-                  <rect x="8" y="8" width="32" height="32" rx="6" fill="#3178c6" />
-                  <text x="24" y="31" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="Inter, sans-serif">TS</text>
-                </svg>
-                <span class="tech-logo-name">TypeScript</span>
-                <span class="tech-logo-role">Strict · Zéro any</span>
-              </div>
-
-              <!-- Leaflet -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#132914" />
-                  <path d="M14 35 C14 22 22 12 36 11 C36 25 28 35 14 35 Z" fill="#199900" />
-                  <path d="M14 35 L30 19" stroke="#d9f99d" stroke-width="2.2" stroke-linecap="round" />
-                </svg>
-                <span class="tech-logo-name">Leaflet</span>
-                <span class="tech-logo-role">Carte &amp; Caméras</span>
-              </div>
-
-              <!-- Vite -->
-              <div class="tech-logo-tile">
-                <svg class="tech-logo-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                  <rect width="48" height="48" rx="10" fill="#1f1538" />
-                  <polygon points="10,13 24,38 38,13 24,17" fill="#646cff" />
-                  <polygon points="27,10 19,24 24,24 22,34 31,20 26,20" fill="#ffd62e" />
-                </svg>
-                <span class="tech-logo-name">Vite</span>
-                <span class="tech-logo-role">Build &amp; HMR</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
+    <section class="slide" data-title="Sécurité & rôles" data-time="1:30">
+      <div class="slide-head"><div class="eyebrow">09 / SÉCURITÉ & CONTRÔLE D’ACCÈS</div><h2>Une authentification commune,<br><span class="muted">des responsabilités distinctes.</span></h2></div>
+      <div class="security-bar"><div class="keycloak-mark"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5Z"/><path d="m8 11 3 3 5-5"/></svg></span></div><div><b>Keycloak · OpenID Connect</b><small>Authentification · jetons JWT · rôles applicatifs</small></div><div class="security-route"><span>Utilisateur</span><i>→</i><span>Frontend</span><i>→</i><span>API protégée</span></div></div>
+      <div class="roles-grid"><article class="role-card role-admin"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><span class="role-key">ADMIN</span><h3>Administrateur</h3><p>Vue d’ensemble, caméras, simulation et état du worker.</p><div class="role-tags"><span>pilotage</span><span>supervision</span></div></article><article class="role-card role-operator"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><span class="role-key">OPERATOR</span><h3>Opérateur</h3><p>Surveillance temps réel et examen humain des alertes.</p><div class="role-tags"><span>temps réel</span><span>arbitrage</span></div></article><article class="role-card role-manager"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span class="role-key">REPORT_MANAGER</span><h3>Gestionnaire</h3><p>Création, consultation et suivi des signalements.</p><div class="role-tags"><span>registre</span><span>référence</span></div></article></div>
+      <div class="security-foot">Les API vérifient les droits avant d’exposer les données métier et les actions.</div>
+      <aside class="speaker-notes">Préciser que Keycloak porte l’authentification, tandis que les autorisations sont appliquées selon les rôles dans le backend et le frontend. Mentionner aussi la protection des canaux temps réel.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 11 — TESTS, MÉTRIQUES & BANC DE TEST INTERACTIF
-         ==================================================================== -->
-    <section class="slide" data-title="Tests & Validation">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">07 · Validation &amp; Démonstration</span>
-          <h2 class="slide-title">Tests, Résultats &amp; Simulateur du Pipeline</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Banc de test interactif</div>
-      </div>
-
-      <div class="slide-body">
-        <div class="test-layout">
-          <!-- Left: Real Project Metrics -->
-          <div style="display: flex; flex-direction: column; gap: 14px;">
-            <div class="metrics-grid">
-              <div class="metric-box">
-                <div class="m-val">238 / 238</div>
-                <div class="m-title">Tests Backend Maven</div>
-                <div class="m-sub">Sécurité JWT, RBAC, règles métier, transitions &amp; idempotence</div>
-              </div>
-              <div class="metric-box cyan">
-                <div class="m-val">99,92 %</div>
-                <div class="m-title">mAP@50 Détection Plaque</div>
-                <div class="m-sub">14/14 plaques détectées sur les captures Maârif</div>
-              </div>
-              <div class="metric-box purple">
-                <div class="m-val">261,5 ms</div>
-                <div class="m-title">Latence IA Moyenne</div>
-                <div class="m-sub">4 modèles ONNX sur GPU CUDA · 140/141 tests worker</div>
-              </div>
-              <div class="metric-box amber">
-                <div class="m-val">71,4 %</div>
-                <div class="m-title">OCR Marocain Exact</div>
-                <div class="m-sub">10/14 captures Maârif (3/3 sur 48021|ب|6, 5/5 sur ب)</div>
-              </div>
-            </div>
-
-            <div class="card" style="padding: 14px 18px;">
-              <div class="comp-section-label">Vérifications complémentaires validées</div>
-              <ul class="comp-highlights" style="border: none; padding-top: 4px; margin-top: 0;">
-                <li><strong>SUMO Service :</strong> 22/22 tests unitaires (génération réseau, routage caméras)</li>
-                <li><strong>Frontend React :</strong> Compilation TypeScript strict Vite réussie (0 erreur, 0 <code style="color:#38bdf8;">any</code>)</li>
-                <li><strong>Qualité &amp; Sécurité :</strong> Audit <code style="color:#6ee7b7;">SECURITE.md</code> &amp; <code style="color:#6ee7b7;">CLEAN_CODE.md</code> conforme (0 violation)</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Right: Interactive Test Simulator -->
-          <div class="sim-bench">
-            <div class="sim-bench-title">
-              <h3>🧪 Test Interactif — Exécuter un Passage Simulé</h3>
-              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--emsi-green);">POST /api/v1/internal/detections</span>
-            </div>
-
-            <div class="sim-scenarios">
-              <button class="sim-btn active" data-test="match">
-                <strong>1. 48021|ب|6 (Signalé)</strong>
-                <span>Correspondance exacte → Alerte</span>
-              </button>
-              <button class="sim-btn" data-test="replay">
-                <strong>2. Rejeu même event_id</strong>
-                <span>Test idempotence → 0 doublon</span>
-              </button>
-              <button class="sim-btn" data-test="mismatch">
-                <strong>3. 48021|ب|6 (Couleur ROUGE)</strong>
-                <span>Divergence attributs → Mismatch</span>
-              </button>
-              <button class="sim-btn" data-test="normal">
-                <strong>4. 71463|ب|6 (Non signalé)</strong>
-                <span>Passage normal → Historique seul</span>
-              </button>
-            </div>
-
-            <div class="sim-pipeline-trace" id="simTrace">
-              <span class="trace-hop done">Godot JPEG</span>
-              <span class="trace-arrow">→</span>
-              <span class="trace-hop done">MinIO + Redis</span>
-              <span class="trace-arrow">→</span>
-              <span class="trace-hop done">AI Worker</span>
-              <span class="trace-arrow">→</span>
-              <span class="trace-hop done">Spring Boot</span>
-              <span class="trace-arrow">→</span>
-              <span class="trace-hop done">React WS</span>
-            </div>
-
-            <pre class="sim-console" id="simConsole"></pre>
-          </div>
-        </div>
-      </div>
+    <section class="slide" data-title="Démo — Admin" data-time="2:00">
+      <div class="slide-head compact-head"><div class="eyebrow">11 / DÉMONSTRATION — ADMINISTRATEUR</div><h2>Une vue d’ensemble pour<br><span class="muted">piloter le système.</span></h2></div>
+      <div class="demo-layout"><figure class="media-frame demo-screen"><img src="assets/10_admin_dashboard_dark.jpg" alt="Tableau de bord administrateur SmartRoad"><figcaption><span>TABLEAU DE BORD ADMIN</span><span>INDICATEURS · ÉTAT DES SERVICES</span></figcaption></figure><div class="demo-aside"><div class="demo-item"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><p><b>Lire les indicateurs</b><small>Détections, alertes, signalements et résolution.</small></p></div><div class="demo-item"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><p><b>Explorer les analyses</b><small>Répartition des alertes et activité sur la période.</small></p></div><div class="demo-item"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><p><b>Agir sur le système</b><small>Accès aux caméras, à la simulation et au worker IA.</small></p></div><figure class="login-thumb"><img src="assets/17_login_smartroad_nouveau.jpg" alt="Écran de connexion SmartRoad avec accès Keycloak"><figcaption>ÉCRAN D’ACCÈS · KEYCLOAK</figcaption></figure><div class="demo-callout">Parcours suggéré : <strong>connexion → tableau de bord → simulation</strong></div></div></div>
+      <aside class="speaker-notes">Pendant la démonstration, se connecter avec un compte de démonstration déjà prêt. Montrer les KPI, les graphiques, l’état des services, puis ouvrir les pages simulation et worker. Les valeurs de l’écran sont celles de l’instantané de démonstration, pas des résultats d’essai formel.</aside>
     </section>
 
-    <!-- ====================================================================
-         SLIDE 12 — CONCLUSION & PERSPECTIVES
-         ==================================================================== -->
-    <section class="slide" data-title="Conclusion">
-      <div class="slide-header">
-        <div class="slide-title-group">
-          <span class="slide-kicker">08 · Bilan</span>
-          <h2 class="slide-title">Conclusion &amp; Perspectives</h2>
-        </div>
-        <div class="slide-badge"><span class="dot"></span> Soutenance PFA · EMSI</div>
-      </div>
+    <section class="slide" data-title="Démo — Supervision" data-time="2:00">
+      <div class="slide-head compact-head"><div class="eyebrow">12 / DÉMONSTRATION — SUPERVISION</div><h2>L’alerte guide l’opérateur.<br><span class="muted">La personne garde le dernier mot.</span></h2></div>
+      <div class="operator-layout"><figure class="media-frame operator-main"><img src="assets/11_admin_supervision_alertes.png" alt="Interface de supervision en temps réel des alertes"><figcaption><span>SUPERVISION EN DIRECT</span><span>CAMÉRAS · ALERTES</span></figcaption></figure><div class="operator-side"><div class="operator-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span><div><b>Recevoir</b><small>Une alerte apparaît dans le flux.</small></div></div><div class="operator-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><div><b>Examiner</b><small>Capture, plaque et signalement sont rapprochés.</small></div></div><div class="operator-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><div><b>Arbitrer</b><small>L’opérateur confirme ou rejette et trace son motif.</small></div></div><div class="operator-proofs"><figure class="decision-thumb"><img src="assets/21_operator_alerte_urgente.png" alt="Notification d’alerte urgente reçue par l’opérateur"><figcaption>NOTIFICATION URGENTE</figcaption></figure><figure class="decision-thumb"><img src="assets/23_operator_arbitrage_alerte.png" alt="Fenêtre de décision de l’opérateur"><figcaption>ÉCRAN D’ARBITRAGE</figcaption></figure></div></div></div>
+      <aside class="speaker-notes">Faire ressortir la validation humaine : l’algorithme signale une correspondance possible mais l’opérateur compare la capture aux informations de référence et prend la décision enregistrée.</aside>
+    </section>
 
-      <div class="slide-body">
-        <div class="conclusion-grid">
-          <div class="card conclusion-card">
-            <h3><span style="color: var(--emsi-green);">✔</span> Bilan des Réalisations</h3>
-            <ul class="conclusion-list">
-              <li><span class="bullet">▸</span> Architecture complète et découplée reliant <strong>SUMO, Godot 4, MinIO, MQTT, Redis Streams, FastAPI/ONNX, Spring Boot, PostgreSQL, Keycloak et React</strong>.</li>
-              <li><span class="bullet">▸</span> Pipeline Deep Learning multi-modèles fonctionnel en <strong>261,5 ms</strong> sur GPU CUDA avec OCR dédié aux <strong>plaques marocaines</strong>.</li>
-              <li><span class="bullet">▸</span> Fiabilité métier prouvée : <strong>idempotence via <code>event_id</code></strong>, 3 règles d'alertes, arbitrage humain tracé et sécurité RBAC stricte.</li>
-              <li><span class="bullet">▸</span> Qualité logicielle validée par plus de <strong>400 tests automatisés</strong> (Maven, Python, SUMO) et un code conforme Clean Code &amp; Sécurité.</li>
-            </ul>
-          </div>
+    <section class="slide" data-title="Démo — Signalements" data-time="1:00">
+      <div class="slide-head"><div class="eyebrow">13 / DÉMONSTRATION — GESTIONNAIRE</div><h2>Les signalements structurent<br><span class="muted">la comparaison.</span></h2></div>
+      <div class="manager-layout"><div class="manager-copy"><div class="manager-stat"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 2-5h10l2 5 2 3v7H3v-7ZM3 10h18M6 18v3m12-3v3M6 14h2m8 0h2"/></svg></span><span>REGISTRE</span><b>Véhicules signalés</b><small>Recherche, statut et actions de suivi</small></div><div class="manager-stat"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span>FICHE DE RÉFÉRENCE</span><b>Attributs + motif</b><small>Matricule, catégorie, couleur et photo si disponible</small></div><div class="manager-note">Les alertes rapprochent la détection d’un signalement actif ; la vérification finale est effectuée par l’opérateur.</div></div><figure class="media-frame manager-image"><img src="assets/19_manager_signalements.png" alt="Registre des signalements du gestionnaire"><figcaption><span>ESPACE GESTIONNAIRE</span><span>REGISTRE DES SIGNALEMENTS</span></figcaption></figure></div>
+      <aside class="speaker-notes">Montrer que le gestionnaire entretient les informations de référence utilisées dans le rapprochement. La fiche de signalement ne constitue pas une décision : elle fournit le contexte d’examen.</aside>
+    </section>
 
-          <div class="card conclusion-card">
-            <h3><span style="color: var(--cyan);">🚀</span> Perspectives d'Évolution</h3>
-            <ul class="conclusion-list">
-              <li><span class="bullet" style="color: var(--cyan);">▸</span> <strong>Affinage OCR arabe :</strong> enrichir le dataset d'entraînement pour les lettres proches (<code>أ</code>, <code>د</code>/<code>ذ</code>) et conditions nocturnes/pluie.</li>
-              <li><span class="bullet" style="color: var(--cyan);">▸</span> <strong>Validation OSM multi-caméras :</strong> généraliser les essais en direct sur n'importe quel secteur OpenStreetMap choisi depuis la carte.</li>
-              <li><span class="bullet" style="color: var(--cyan);">▸</span> <strong>Scalabilité horizontale :</strong> verrou distribué pour déployer plusieurs instances backend et autoscaling des workers IA sur Redis Streams.</li>
-              <li><span class="bullet" style="color: var(--cyan);">▸</span> <strong>Analytique avancée :</strong> estimation de vitesse moyenne entre deux caméras, détection de sens interdit et comptage de flux.</li>
-            </ul>
-          </div>
-        </div>
+    <section class="slide" data-title="Worker IA" data-time="1:30">
+      <div class="slide-head compact-head"><div class="eyebrow">14 / WORKER IA</div><h2>Rendre le pipeline observable<br><span class="muted">et testable.</span></h2></div>
+      <div class="worker-layout"><figure class="media-frame worker-screen"><img src="assets/13_admin_worker_ia_nouveau.jpg" alt="Page technique du worker IA montrant les modèles chargés et les outils de test"><figcaption><span>FASTAPI · ONNX RUNTIME</span><span>ÉTAT · FLUX · ANALYSE</span></figcaption></figure><div class="worker-aside"><div class="worker-badge"><span class="live-dot"></span> SERVICE DISPONIBLE</div><h3>Du diagnostic<br>à l’analyse d’une capture.</h3><div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><strong>État des modèles</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span><strong>Flux caméra</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><strong>Test d’image</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></span><strong>Résultat API</strong></div></div><div class="worker-tech"><span>FastAPI</span><span>ONNX</span><span>RapidOCR</span></div></div></div>
+      <aside class="speaker-notes">Utiliser cette page pour expliquer l’outillage du worker et le rôle de ses endpoints. L’analyse d’image montrée en interface ne doit pas être présentée comme une mesure de précision ou de performance tant que le protocole n’a pas été défini.</aside>
+    </section>
 
-        <div class="thanks-banner">
-          <div>
-            <h2>Merci pour votre attention !</h2>
-            <p>Nous sommes à votre disposition pour répondre à vos questions et lancer la démonstration.</p>
+        <section class="slide" data-title="Résultats & bilan" data-time="2:00">
+      <div class="slide-head"><div class="eyebrow">15 / RÉSULTATS & BILAN</div><h2>Un pipeline end-to-end<br><span class="muted">fonctionnel et déployable.</span></h2><p class="lede">Ce qui est livré, ce qui est mesuré, ce qui reste à établir.</p></div>
+      <div class="results-layout">
+        <figure class="media-frame results-screen">
+          <img src="assets/15_admin_dashboard_analytics.jpg" alt="Tableau de bord avec KPI et graphes">
+          <figcaption><span>TABLEAU DE BORD · KPI EN TEMPS RÉEL</span><span>DONNÉES DE DÉMONSTRATION</span></figcaption>
+        </figure>
+        <div class="results-side">
+          <div class="metric-snapshot" style="grid-column:1/-1;border-color:#43e3b444"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></span>
+            <span>LIVRABLES FONCTIONNELS</span>
+            <b style="font-size:clamp(14px,1.4vw,18px);letter-spacing:-.01em;color:var(--mint)">Pipeline complet opérationnel</b>
+            <small style="font-size:clamp(12px,1.2vw,15px);color:var(--muted);margin-top:4px;display:block">Simulation → captures → analyse IA → supervision. Services conteneurisés avec Docker Compose.</small>
           </div>
-          <div style="text-align: right;">
-            <div style="font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: #fff;">
-              Ayman Yassine &amp; Islam Chaachaa
-            </div>
-            <div style="font-size: 0.8rem; color: var(--emsi-green); margin-top: 3px;">
-              EMSI Casablanca Centre — Encadrant : M. EL BOUZIRI ADIL
-            </div>
+          <div class="metric-snapshot"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span>
+            <span>DÉTECTIONS ENREGISTRÉES</span>
+            <b>982</b>
+          </div>
+          <div class="metric-snapshot"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span>
+            <span>ALERTES GÉNÉRÉES</span>
+            <b style="color:var(--red)">152</b>
           </div>
         </div>
       </div>
+      <div class="bilan-pair"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><p><b>Intégration présentée</b><span>Pipeline · rôles · alertes · interfaces</span></p></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span><p><b>Mesures à établir</b><span>Précision OCR · latence · charge</span></p></div></div><aside class="speaker-notes">Commencer par les livrables concrets avant de parler des chiffres. Présenter les services intégrés et les étapes de lancement de la démonstration. Les 982 détections et 152 alertes sont des données de démonstration sur un run SUMO. Le taux de résolution (alertes décidées / alertes totales) dépend des décisions prises manuellement pendant la démo — ce n'est pas une métrique de précision IA. Les métriques à établir formellement sont : précision OCR sur un jeu de test, latence de bout en bout, comportement sous charge.</aside>
+    </section>
+
+<section class="slide" data-title="Limites & perspectives" data-time="1:30">
+      <div class="slide-head"><div class="eyebrow">16 / LIMITES & PERSPECTIVES</div><h2>La suite : valider, enrichir,<br><span class="muted">puis changer d’échelle.</span></h2></div>
+      <div class="roadmap"><div class="roadmap-line"></div><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><span class="roadmap-step">MAINTENANT</span><b>Évaluer</b><p>Protocole de test, mesures OCR et latence de bout en bout.</p><small>Résultats reproductibles</small></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5Z"/><path d="m8 11 3 3 5-5"/></svg></span><span class="roadmap-step">ENSUITE</span><b>Renforcer</b><p>Données variées, scènes difficiles et seuils calibrés.</p><small>Robustesse de l’analyse</small></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13-2 6 6 0 0 1 0 12Z"/></svg></span><span class="roadmap-step">À TERME</span><b>Étendre</b><p>Caméras IP, déploiement cloud et interface mobile.</p><small>Évolution du prototype</small></article></div>
+      <div class="roadmap-caution"><span>PRÉREQUIS</span> Une validation sur données représentatives avant tout passage vers un usage réel.</div>
+      <aside class="speaker-notes">Présenter les perspectives par ordre de dépendance. D’abord établir les performances dans le cadre simulé, ensuite améliorer la robustesse, puis envisager l’intégration avec des caméras physiques et un déploiement à plus grande échelle.</aside>
+    </section>
+
+        <section class="slide slide-ending" data-title="Conclusion" data-time="1:30">
+      <div class="ending-orbit"></div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> 11 / CONCLUSION</div>
+      <h2>Une route observée.<br><span class="gradient-text">Une décision humaine.</span></h2><div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><strong>Simuler</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><strong>Analyser</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span><strong>Alerter</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><strong>Décider</strong></div></div><p>Un prototype intégré, de la capture simulée à l’examen de l’alerte.</p><div class="thanks">Merci pour votre attention <span>·</span> Questions ?</div>
+      <aside class="speaker-notes">Conclure en listant ce qui est livré concrètement. Ne pas survendre les résultats IA — l'honnêteté sur ce qui reste à mesurer est un point fort, pas une faiblesse. Le jury appréciera la maîtrise du périmètre. Ouvrir les questions en invitant le jury à tester la démo si souhaité.</aside>
     </section>
 
   </main>
 
-  <!-- Bottom Navigation Bar -->
-  <nav class="nav-bar" aria-label="Navigation des diapositives">
-    <div class="nav-left">
-      <span class="nav-brand-dot"></span>
-      <span>AI Smart Road Surveillance · PFA EMSI</span>
-    </div>
-
-    <div class="nav-dots" id="navDots"></div>
-
-    <div class="nav-controls">
-      <span class="slide-counter" id="slideCounter">01 / 12</span>
-      <button class="nav-btn" id="prevBtn" title="Diapositive précédente (←)">← Préc.</button>
-      <button class="nav-btn" id="nextBtn" title="Diapositive suivante (→)">Suiv. →</button>
-      <button class="nav-btn" id="fullscreenBtn" title="Plein écran (F)">⛶</button>
-    </div>
-  </nav>
-
-  <script src="app.js"></script>
+  <footer class="controls">
+    <div class="deck-meta"><span id="slide-time">0:30</span><span class="meta-divider"></span><span>≈ 35 MIN</span></div>
+    <div class="navigation"><button id="previous-button" class="nav-button" type="button" aria-label="Diapositive précédente">←</button><span class="counter"><b id="current-slide">01</b><span>/</span><span id="total-slides">19</span></span><button id="next-button" class="nav-button nav-next" type="button" aria-label="Diapositive suivante">→</button></div>
+    <div class="key-hint"><kbd>←</kbd><kbd>→</kbd><span>POUR NAVIGUER</span></div>
+  </footer>
+  <div id="notes-panel" class="notes-panel" aria-live="polite" hidden><span class="notes-title">NOTES ORATEUR</span><p id="notes-content"></p></div>
+<dialog id="image-viewer" aria-label="Capture agrandie"><button type="button" id="close-image" autofocus>Fermer ×</button><img alt=""><p></p></dialog>
 </body>
 </html>

@@ -7,23 +7,33 @@ import {
   FileWarning,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
 } from "lucide-react";
-import { PlateDisplay } from "./PlateDisplay";
 import { closeSignalement, fetchSignalements } from "../api/signalements";
 import { useAuth } from "../auth/AuthContext";
 import { SmartRoadRole } from "../auth/roles";
 import { extractApiErrorMessage, formatDateTime } from "../lib/formatters";
-import {
-  SIGNALEMENT_STATUS_LABELS,
-  SIGNALEMENT_STATUS_STYLES,
-} from "../lib/labels";
+import { SIGNALEMENT_STATUS_LABELS } from "../lib/labels";
 import {
   SignalementStatus,
   type PageResponse,
   type SignalementResponse,
 } from "../types/domain";
+import { PlateDisplay } from "./PlateDisplay";
 import { SignalementFormModal } from "./SignalementFormModal";
+import { Button } from "./ui/Button";
+import { EmptyState, ErrorAlert, TableSkeleton } from "./ui/FeedbackStates";
+import { Input, Select } from "./ui/FormField";
+import {
+  Panel,
+  PanelAction,
+  PanelBody,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "./ui/Panel";
+import { StatusBadge } from "./ui/StatusBadge";
 
 const PAGE_SIZE = 10;
 
@@ -45,8 +55,10 @@ export function SignalementsPanel() {
   }>({ open: false, editing: null });
 
   const trimmedMatricule = matriculeFilter.trim();
+  const hasActiveFilters =
+    trimmedMatricule.length > 0 || statusFilter !== "ALL";
 
-  const { data, isLoading, isError } = useQuery<
+  const { data, isLoading, isError, refetch } = useQuery<
     PageResponse<SignalementResponse>
   >({
     queryKey: ["signalements", statusFilter, trimmedMatricule, page],
@@ -72,207 +84,290 @@ export function SignalementsPanel() {
     },
     onError: (err: unknown) => {
       setActionError(
-        extractApiErrorMessage(err, "Impossible de clôturer le signalement.")
+        extractApiErrorMessage(err, "Impossible de clôturer le signalement."),
       );
     },
   });
 
+  const resetFilters = () => {
+    setMatriculeFilter("");
+    setStatusFilter("ALL");
+    setPage(0);
+  };
+
   const items = data?.content ?? [];
+  const totalElements = data?.totalElements ?? 0;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <FileWarning className="h-4 w-4 text-rose-700" />
-          <h2 className="text-sm font-semibold text-slate-800">
-            Signalements véhicules ({data?.totalElements ?? 0})
-          </h2>
-          {!canManage && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-              Lecture seule
-            </span>
-          )}
+    <Panel>
+      <PanelHeader>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <FileWarning
+            className="size-4 shrink-0 text-destructive"
+            aria-hidden="true"
+          />
+          <PanelTitle className="tabular-nums">
+            Signalements véhicules ({totalElements})
+          </PanelTitle>
+          {!canManage && <StatusBadge tone="neutral">Lecture seule</StatusBadge>}
         </div>
 
         {canManage && (
-          <button
-            type="button"
-            onClick={() => setModalState({ open: true, editing: null })}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Nouveau signalement
-          </button>
+          <PanelAction>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setModalState({ open: true, editing: null })}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Nouveau signalement
+            </Button>
+          </PanelAction>
         )}
-      </div>
+      </PanelHeader>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={matriculeFilter}
+      <PanelBody className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-56 flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              aria-label="Rechercher par matricule"
+              value={matriculeFilter}
+              onChange={(event) => {
+                setMatriculeFilter(event.target.value);
+                setPage(0);
+              }}
+              placeholder="Rechercher par matricule..."
+              className="pl-8"
+            />
+          </div>
+
+          <Select
+            aria-label="Filtrer par statut"
+            value={statusFilter}
             onChange={(event) => {
-              setMatriculeFilter(event.target.value);
+              const value = event.target.value;
+              if (
+                value === SignalementStatus.ACTIF ||
+                value === SignalementStatus.CLOS
+              ) {
+                setStatusFilter(value);
+              } else {
+                setStatusFilter("ALL");
+              }
               setPage(0);
             }}
-            placeholder="Rechercher par matricule..."
-            className="w-full rounded-lg border border-slate-300 py-1.5 pr-3 pl-8 text-slate-900 focus:border-slate-500 focus:outline-none"
-          />
+            className="w-full sm:w-44"
+          >
+            <option value="ALL">Tous les statuts</option>
+            <option value={SignalementStatus.ACTIF}>Actifs</option>
+            <option value={SignalementStatus.CLOS}>Clos</option>
+          </Select>
+
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={resetFilters}>
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              Réinitialiser
+            </Button>
+          )}
         </div>
 
-        <select
-          aria-label="Filtrer par statut"
-          value={statusFilter}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (
-              value === SignalementStatus.ACTIF ||
-              value === SignalementStatus.CLOS
-            ) {
-              setStatusFilter(value);
-            } else {
-              setStatusFilter("ALL");
+        {actionError !== null && <ErrorAlert message={actionError} />}
+
+        {isError && (
+          <ErrorAlert
+            title="Erreur de chargement"
+            message="Impossible de charger les signalements (GET /api/v1/signalements)."
+            retryAction={
+              <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+                Réessayer
+              </Button>
             }
-            setPage(0);
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 focus:border-slate-500 focus:outline-none"
-        >
-          <option value="ALL">Tous les statuts</option>
-          <option value={SignalementStatus.ACTIF}>Actifs</option>
-          <option value={SignalementStatus.CLOS}>Clos</option>
-        </select>
-      </div>
+          />
+        )}
 
-      {actionError && (
-        <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-          {actionError}
-        </p>
-      )}
-
-      {isError && (
-        <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-          Impossible de charger les signalements (
-          <code>GET /api/v1/signalements</code>).
-        </p>
-      )}
-
-      {isLoading ? (
-        <p className="py-6 text-center text-sm text-slate-500">
-          Chargement des signalements...
-        </p>
-      ) : items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-500">
-          Aucun signalement ne correspond aux critères.
-        </p>
-      ) : (
-        <>
-          <div className="overflow-x-auto">
+        {isLoading ? (
+          <TableSkeleton rows={5} columns={canManage ? 7 : 6} />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={<FileWarning className="size-5" />}
+            title={
+              hasActiveFilters
+                ? "Aucun signalement ne correspond aux critères"
+                : "Aucun signalement enregistré"
+            }
+            description={
+              hasActiveFilters
+                ? "Modifiez ou réinitialisez les filtres pour afficher l'ensemble du registre."
+                : "Les véhicules fictifs signalés apparaîtront ici dès leur création."
+            }
+            action={
+              hasActiveFilters ? (
+                <Button variant="secondary" size="sm" onClick={resetFilters}>
+                  Réinitialiser les filtres
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div
+            role="region"
+            aria-label="Liste des signalements"
+            tabIndex={0}
+            className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="py-2 pr-3 font-medium">Matricule</th>
-                  <th className="py-2 pr-3 font-medium">Statut</th>
-                  <th className="py-2 pr-3 font-medium">Véhicule</th>
-                  <th className="py-2 pr-3 font-medium">Couleur / Cat.</th>
-                  <th className="py-2 pr-3 font-medium">Motif</th>
-                  <th className="py-2 pr-3 font-medium">Créé le</th>
+                <tr className="border-b border-border bg-muted/40 text-muted-foreground">
+                  <th
+                    scope="col"
+                    className="sticky start-0 z-10 border-e border-border bg-muted/95 px-3 py-2.5 font-semibold backdrop-blur-xs"
+                  >
+                    Matricule
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Statut
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Véhicule
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Couleur / Cat.
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Motif
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Créé le
+                  </th>
                   {canManage && (
-                    <th className="py-2 text-right font-medium">Actions</th>
+                    <th
+                      scope="col"
+                      className="px-3 py-2.5 text-right font-semibold"
+                    >
+                      Actions
+                    </th>
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((sig) => (
-                  <tr key={sig.id} className="text-slate-700">
-                    <td className="py-2.5 pr-3">
-                      <PlateDisplay value={sig.matricule} />
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${SIGNALEMENT_STATUS_STYLES[sig.statut]}`}
-                      >
-                        {SIGNALEMENT_STATUS_LABELS[sig.statut]}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {[sig.marque, sig.modele].filter(Boolean).join(" ") ||
-                        "—"}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {[sig.couleur, sig.categorie]
-                        .filter(Boolean)
-                        .join(" / ") || "—"}
-                    </td>
-                    <td className="max-w-xs truncate py-2.5 pr-3" title={sig.motif}>
-                      {sig.motif}
-                    </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
-                      {formatDateTime(sig.createdAt)}
-                    </td>
-                    {canManage && (
-                      <td className="py-2.5 text-right">
-                        {sig.statut === SignalementStatus.ACTIF ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setModalState({ open: true, editing: sig })
-                              }
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                            >
-                              <Pencil className="h-3 w-3" />
-                              Modifier
-                            </button>
-                            <button
-                              type="button"
-                              disabled={closeMutation.isPending}
-                              onClick={() => closeMutation.mutate(sig.id)}
-                              className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-800 hover:bg-rose-100 disabled:opacity-50"
-                            >
-                              <Archive className="h-3 w-3" />
-                              Clôturer
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">Clos</span>
-                        )}
+              <tbody className="divide-y divide-border">
+                {items.map((sig) => {
+                  const isActive = sig.statut === SignalementStatus.ACTIF;
+                  const isClosingRow =
+                    closeMutation.isPending &&
+                    closeMutation.variables === sig.id;
+
+                  return (
+                    <tr
+                      key={sig.id}
+                      className="group text-foreground transition-colors hover:bg-muted/30 motion-reduce:transition-none"
+                    >
+                      <td className="sticky start-0 z-10 border-e border-border bg-card px-3 py-2.5 group-hover:bg-muted/30">
+                        <PlateDisplay value={sig.matricule} />
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <StatusBadge
+                          tone={isActive ? "danger" : "neutral"}
+                          dot
+                        >
+                          {SIGNALEMENT_STATUS_LABELS[sig.statut]}
+                        </StatusBadge>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {[sig.marque, sig.modele].filter(Boolean).join(" ") ||
+                          "—"}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                        {[sig.couleur, sig.categorie]
+                          .filter(Boolean)
+                          .join(" / ") || "—"}
+                      </td>
+                      <td
+                        className="max-w-xs truncate px-3 py-2.5"
+                        title={sig.motif}
+                      >
+                        {sig.motif}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
+                        {formatDateTime(sig.createdAt)}
+                      </td>
+                      {canManage && (
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                          {isActive ? (
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() =>
+                                  setModalState({ open: true, editing: sig })
+                                }
+                              >
+                                <Pencil
+                                  className="size-3"
+                                  aria-hidden="true"
+                                />
+                                Modifier
+                              </Button>
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                loading={isClosingRow}
+                                disabled={closeMutation.isPending}
+                                onClick={() => closeMutation.mutate(sig.id)}
+                              >
+                                {!isClosingRow && (
+                                  <Archive
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                Clôturer
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">Clos</span>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+        )}
+      </PanelBody>
 
-          {data && data.totalPages > 1 && (
-            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600">
-              <span>
-                Page {data.page + 1} sur {data.totalPages}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={data.first}
-                  onClick={() => setPage((current) => Math.max(0, current - 1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Précédent
-                </button>
-                <button
-                  type="button"
-                  disabled={data.last}
-                  onClick={() => setPage((current) => current + 1)}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  Suivant
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-        </>
+      {data && data.totalPages > 1 && (
+        <PanelFooter className="text-xs text-muted-foreground">
+          <span className="tabular-nums">
+            Page {data.page + 1} sur {data.totalPages}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={data.first}
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
+            >
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
+              Précédent
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={data.last}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Suivant
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        </PanelFooter>
       )}
 
       {modalState.open && (
@@ -282,6 +377,6 @@ export function SignalementsPanel() {
           onClose={() => setModalState({ open: false, editing: null })}
         />
       )}
-    </section>
+    </Panel>
   );
 }
