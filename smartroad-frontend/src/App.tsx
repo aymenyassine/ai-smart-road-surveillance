@@ -26,6 +26,9 @@ const AdminSupervisionPage = lazy(() =>
 const AdminCamerasPage = lazy(() =>
   import("./pages/admin/AdminCamerasPage").then((m) => ({ default: m.AdminCamerasPage })),
 );
+const AdminUsersPage = lazy(() =>
+  import("./pages/admin/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage })),
+);
 const AiWorkerPage = lazy(() =>
   import("./pages/admin/AiWorkerPage").then((m) => ({ default: m.AiWorkerPage })),
 );
@@ -126,6 +129,7 @@ export default function App() {
               <Route path="history" element={<AdminHistoryPage />} />
               <Route path="simulation" element={<AdminSimulationPage />} />
               <Route path="cameras" element={<AdminCamerasPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
               <Route path="ai-worker" element={<AiWorkerPage />} />
             </Route>
           </Route>

@@ -58,6 +58,7 @@ Ces points décrivent l’état initial du commit `625da8a`, avant le lot d’or
 - **Lot F4 — Registre des Signalements, Formulaires & Historique/Statistiques — ✅ Validé** (`SignalementsPanel`, `SignalementFormFields` partagé, `SignalementFormModal`, `ManagerNouveauSignalementPage`, `HistoryStatsPanel`, pages Admin/Manager/Operator, audit zéro `any`/inline/hex/slate + `npm run build` OK).
 - **Lot F5 — Tableau de bord Admin, Pilotage Simulation, Caméras & Worker IA — ✅ Validé** (`AdminDashboardPage` sans `any`/courbe fictive, `SimulationPanel`, `SimulationConfigurationForm`, `SimulationLocationMap`, `AdminCamerasPage`, `CameraPositionPickerMap`, `AiWorkerPage`, audit zéro `any`/inline/hex/slate + `npm run build` OK).
 - **Lot F6 — Performance, WCAG 2.2 AA & Revue Visuelle 8 axes — ✅ Validé** (code-splitting `React.lazy` + `manualChunks` sans chunk > 500 Ko, suppression CSS hérité inutilisé, thématisation Leaflet clair/sombre OKLCH, correctifs P1/P2 `PanelTitle` `<h2>`, reflow `320px` et `labels.ts`, audit global 56 fichiers 0 `any`/hex/slate + `npm run build` OK ; vérifications navigateur live Mode A restantes à exécuter après démarrage des services).
+- **Gestion des comptes ADMIN (`feat/admin-user-creation`) — ✅ Validé** (`GET`/`POST /api/v1/admin/users` réservé `ADMIN`, synchronisation Keycloak Admin REST + `utilisateurs` + `audit_logs` `USER_CREATED`, page React `/admin/users` `AdminUsersPage`, `mvn test` 258/258 OK, `npm run build` OK).
 
 ## 1. Objectif du PFA
 
