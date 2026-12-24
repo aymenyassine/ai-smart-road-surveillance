@@ -13,6 +13,7 @@ import {
   Radar,
   ShieldAlert,
   Sun,
+  UserPlus,
   Video,
   X,
   type LucideIcon,
@@ -426,6 +427,7 @@ const adminNavigation: readonly WorkspaceNavItem[] = [
   },
   { path: "/admin/simulation", label: "Simulation", icon: Play },
   { path: "/admin/cameras", label: "Caméras", icon: Video },
+  { path: "/admin/users", label: "Utilisateurs", icon: UserPlus },
   { path: "/admin/ai-worker", label: "Worker IA", icon: Cpu },
 ];
 

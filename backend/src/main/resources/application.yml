@@ -38,6 +38,14 @@ smartroad:
     jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
     expected-audience: ${KEYCLOAK_EXPECTED_AUDIENCE:smartroad-api}
     allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  keycloak-admin:
+    base-url: ${KEYCLOAK_ADMIN_BASE_URL:http://localhost:8180}
+    realm: ${KEYCLOAK_REALM:smartroad}
+    admin-realm: ${KEYCLOAK_ADMIN_REALM:master}
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:admin-cli}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+    username: ${KEYCLOAK_ADMIN_USERNAME:admin}
+    password: ${KEYCLOAK_ADMIN_PASSWORD:}
   minio:
     endpoint: http://${MINIO_HOST:localhost}:${MINIO_API_PORT:9000}
     access-key: ${MINIO_ROOT_USER:}

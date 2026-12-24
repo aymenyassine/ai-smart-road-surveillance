@@ -33,7 +33,7 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties({SmartRoadSecurityProperties.class, SumoServiceProperties.class})
+@EnableConfigurationProperties({SmartRoadSecurityProperties.class, SumoServiceProperties.class, KeycloakAdminProperties.class})
 public class SecurityConfig {
 
     @Bean
