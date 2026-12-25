@@ -41,12 +41,14 @@ L.Icon.Default.mergeOptions({
 
 export interface UrgentAlertPopupProps {
   alert: AlertListItemResponse;
+  pendingCount: number;
   onDismiss: () => void;
   onExamine: (alertId: number) => void;
 }
 
 export function UrgentAlertPopup({
   alert,
+  pendingCount,
   onDismiss,
   onExamine,
 }: UrgentAlertPopupProps) {
@@ -54,7 +56,7 @@ export function UrgentAlertPopup({
   const [soundError, setSoundError] = useState(false);
 
   // Charge la caméra pour avoir ses coordonnées GPS
-  const { data: camera } = useQuery({
+  const { data: camera, isLoading: cameraLoading } = useQuery({
     queryKey: ["camera", alert.cameraId],
     queryFn: () => fetchCameraById(alert.cameraId!),
     enabled: alert.cameraId !== null,
@@ -117,23 +119,28 @@ export function UrgentAlertPopup({
       }}
       size="lg"
       closeLabel="Fermer l'alerte"
-      className="border-2 border-danger/60"
+      className={isVehicleMatch ? "border-2 border-danger/60" : "border-2 border-warning/60"}
       dialogClassName="z-[2000]"
     >
-      <ModalHeader className="border-danger/30 bg-destructive-surface">
+      <ModalHeader className={isVehicleMatch ? "border-danger/30 bg-destructive-surface" : "border-warning/30 bg-warning-surface"}>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="danger" dot>
+          <StatusBadge tone={isVehicleMatch ? "danger" : "warning"} dot>
             <AlertTriangle className="size-3" aria-hidden="true" />
-            Alerte urgente
+            {isVehicleMatch ? "Alerte urgente" : "Vérification requise"}
           </StatusBadge>
-          <ModalTitle className="text-destructive-foreground">
-            Véhicule recherché détecté
+          <ModalTitle className={isVehicleMatch ? "text-destructive-foreground" : "text-warning-foreground"}>
+            {isVehicleMatch ? "Véhicule recherché détecté" : "Incohérence d’attributs détectée"}
           </ModalTitle>
         </div>
-        <ModalDescription className="text-destructive-foreground/80 tabular-nums">
-          {isVehicleMatch ? "Correspondance exacte" : "Incohérence attributs"} ·
+        <ModalDescription className={isVehicleMatch ? "text-destructive-foreground/80 tabular-nums" : "text-warning-foreground/80 tabular-nums"}>
+          {isVehicleMatch ? "Correspondance exacte" : "Vérification des attributs"} ·
           Détectée le {formatDateTime(alert.createdAt)}
         </ModalDescription>
+        {pendingCount > 1 && (
+            <p className="mt-2 text-sm font-medium text-foreground">
+            {pendingCount - 1} autre{pendingCount > 2 ? "s" : ""} alerte{pendingCount > 2 ? "s" : ""} urgente{pendingCount > 2 ? "s" : ""} en attente.
+          </p>
+        )}
       </ModalHeader>
 
       <ModalBody className="space-y-4">
@@ -251,8 +258,12 @@ export function UrgentAlertPopup({
                   </Marker>
                 </MapContainer>
               </div>
-            ) : (
+            ) : cameraLoading && alert.cameraId !== null ? (
               <Skeleton className="min-h-44 flex-1 rounded-xl" />
+            ) : (
+              <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                Localisation indisponible.
+              </p>
             )}
 
             {camera && (
@@ -273,10 +284,9 @@ export function UrgentAlertPopup({
           Ignorer pour l&apos;instant
         </Button>
         <Button
-          variant="danger"
+          variant="primary"
           onClick={() => {
             onExamine(alert.id);
-            onDismiss();
           }}
         >
           <Search className="size-3.5" aria-hidden="true" />

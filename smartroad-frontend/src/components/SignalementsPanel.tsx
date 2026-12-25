@@ -26,6 +26,14 @@ import { Button } from "./ui/Button";
 import { EmptyState, ErrorAlert, TableSkeleton } from "./ui/FeedbackStates";
 import { Input, Select } from "./ui/FormField";
 import {
+  ModalBody,
+  ModalDescription,
+  ModalDialog,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+} from "./ui/ModalDialog";
+import {
   Panel,
   PanelAction,
   PanelBody,
@@ -49,6 +57,7 @@ export function SignalementsPanel() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [page, setPage] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [closingSignalement, setClosingSignalement] = useState<SignalementResponse | null>(null);
   const [modalState, setModalState] = useState<{
     open: boolean;
     editing: SignalementResponse | null;
@@ -80,6 +89,7 @@ export function SignalementsPanel() {
     mutationFn: (id: number) => closeSignalement(id),
     onSuccess: () => {
       setActionError(null);
+      setClosingSignalement(null);
       invalidateRelated();
     },
     onError: (err: unknown) => {
@@ -97,6 +107,43 @@ export function SignalementsPanel() {
 
   const items = data?.content ?? [];
   const totalElements = data?.totalElements ?? 0;
+  const dismissClosing = () => {
+    if (closeMutation.isPending) return;
+    setClosingSignalement(null);
+    setActionError(null);
+  };
+
+  const renderActions = (sig: SignalementResponse) => {
+    if (!canManage) return null;
+    if (sig.statut !== SignalementStatus.ACTIF) {
+      return <span className="text-muted-foreground">Clos</span>;
+    }
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setModalState({ open: true, editing: sig })}
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+          Modifier
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          loading={closeMutation.isPending && closeMutation.variables === sig.id}
+          disabled={closeMutation.isPending}
+          onClick={() => {
+            setActionError(null);
+            setClosingSignalement(sig);
+          }}
+        >
+          <Archive className="size-3.5" aria-hidden="true" />
+          Clôturer
+        </Button>
+      </div>
+    );
+  };
 
   return (
     <Panel>
@@ -214,11 +261,38 @@ export function SignalementsPanel() {
             }
           />
         ) : (
+          <>
+          <div className="grid gap-3 @2xl/panel:grid-cols-2 @4xl/panel:hidden">
+            {items.map((sig) => (
+              <article key={sig.id} className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <PlateDisplay value={sig.matricule} />
+                  <StatusBadge tone={sig.statut === SignalementStatus.ACTIF ? "warning" : "neutral"} dot>
+                    {SIGNALEMENT_STATUS_LABELS[sig.statut]}
+                  </StatusBadge>
+                </div>
+                <dl className="space-y-2 text-sm">
+                  {[
+                    ["Véhicule", [sig.marque, sig.modele].filter(Boolean).join(" ") || "—"],
+                    ["Couleur / catégorie", [sig.couleur, sig.categorie].filter(Boolean).join(" / ") || "—"],
+                    ["Motif", sig.motif],
+                    ["Créé le", formatDateTime(sig.createdAt)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{label}</dt>
+                      <dd className="break-words text-foreground">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {canManage && <div className="border-t border-border pt-3">{renderActions(sig)}</div>}
+              </article>
+            ))}
+          </div>
           <div
             role="region"
             aria-label="Liste des signalements"
             tabIndex={0}
-            className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="hidden overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background @4xl/panel:block"
           >
             <table className="w-full border-collapse text-left text-xs">
               <thead>
@@ -257,9 +331,6 @@ export function SignalementsPanel() {
               <tbody className="divide-y divide-border">
                 {items.map((sig) => {
                   const isActive = sig.statut === SignalementStatus.ACTIF;
-                  const isClosingRow =
-                    closeMutation.isPending &&
-                    closeMutation.variables === sig.id;
 
                   return (
                     <tr
@@ -271,7 +342,7 @@ export function SignalementsPanel() {
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <StatusBadge
-                          tone={isActive ? "danger" : "neutral"}
+                          tone={isActive ? "warning" : "neutral"}
                           dot
                         >
                           {SIGNALEMENT_STATUS_LABELS[sig.statut]}
@@ -297,40 +368,7 @@ export function SignalementsPanel() {
                       </td>
                       {canManage && (
                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                          {isActive ? (
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() =>
-                                  setModalState({ open: true, editing: sig })
-                                }
-                              >
-                                <Pencil
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                                Modifier
-                              </Button>
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                loading={isClosingRow}
-                                disabled={closeMutation.isPending}
-                                onClick={() => closeMutation.mutate(sig.id)}
-                              >
-                                {!isClosingRow && (
-                                  <Archive
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                Clôturer
-                              </Button>
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground">Clos</span>
-                          )}
+                          {renderActions(sig)}
                         </td>
                       )}
                     </tr>
@@ -339,6 +377,7 @@ export function SignalementsPanel() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </PanelBody>
 
@@ -376,6 +415,37 @@ export function SignalementsPanel() {
           onSaved={invalidateRelated}
           onClose={() => setModalState({ open: false, editing: null })}
         />
+      )}
+      {closingSignalement && (
+        <ModalDialog
+          open
+          size="sm"
+          dismissible={!closeMutation.isPending}
+          closeLabel="Fermer la confirmation"
+          onOpenChange={(open) => {
+            if (!open) dismissClosing();
+          }}
+        >
+          <ModalHeader>
+            <ModalTitle>Clôturer le signalement ?</ModalTitle>
+            <ModalDescription>
+              Le signalement du véhicule {closingSignalement.matricule} sera marqué comme clos.
+            </ModalDescription>
+          </ModalHeader>
+          {actionError && <ModalBody><ErrorAlert message={actionError} /></ModalBody>}
+          <ModalFooter>
+            <Button variant="secondary" disabled={closeMutation.isPending} onClick={dismissClosing}>
+              Annuler
+            </Button>
+            <Button
+              variant="danger"
+              loading={closeMutation.isPending}
+              onClick={() => closeMutation.mutate(closingSignalement.id)}
+            >
+              Confirmer la clôture
+            </Button>
+          </ModalFooter>
+        </ModalDialog>
       )}
     </Panel>
   );

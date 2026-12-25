@@ -19,7 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { SmartRoadRole } from "../auth/roles";
 import { Button } from "../components/ui/Button";
@@ -37,6 +38,7 @@ interface WorkspaceNavItem {
   readonly path: string;
   readonly label: string;
   readonly icon: LucideIcon;
+  readonly group?: string;
 }
 
 interface RoleWorkspaceShellProps {
@@ -60,21 +62,61 @@ function RoleWorkspaceShell({
 }: RoleWorkspaceShellProps) {
   const { user, logout, hasRole } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { pathname } = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
 
   const sidebarId = useId();
+  const sidebarRef = useRef<HTMLElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const currentItem = navigationItems.find((item) => pathname.replace(/\/$/, "") === item.path);
 
   useEffect(() => {
-    if (!mobileNavOpen) {
+    const media = window.matchMedia("(min-width: 1024px)");
+    function handleChange(): void {
+      setIsDesktop(media.matches);
+      setTooltip(null);
+      if (media.matches) setMobileNavOpen(false);
+    }
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (mobileNavOpen && !isDesktop) mobileCloseRef.current?.focus();
+  }, [mobileNavOpen, isDesktop]);
+
+  function closeMobileNavigation(): void {
+    setMobileNavOpen(false);
+    requestAnimationFrame(() => mobileMenuButtonRef.current?.focus());
+  }
+
+  useEffect(() => {
+    if (!mobileNavOpen || isDesktop) {
       return;
     }
 
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.key === "Escape") {
         setMobileNavOpen(false);
-        mobileMenuButtonRef.current?.focus();
+        requestAnimationFrame(() => mobileMenuButtonRef.current?.focus());
+      }
+      if (event.key === "Tab" && sidebarRef.current) {
+        const controls = sidebarRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     }
 
@@ -82,7 +124,24 @@ function RoleWorkspaceShell({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [mobileNavOpen]);
+  }, [mobileNavOpen, isDesktop]);
+
+  function showNavTooltip(element: HTMLElement, label: string): void {
+    if (!isDesktop || !isCollapsed) return;
+    const rect = element.getBoundingClientRect();
+    setTooltip({ label, top: rect.top + rect.height / 2, left: rect.right + 8 });
+  }
+
+  function handleNavigation(): void {
+    setTooltip(null);
+    if (!isDesktop && mobileNavOpen) {
+      setMobileNavOpen(false);
+      // Focus the content once the new route has rendered.
+      requestAnimationFrame(() => mainRef.current?.focus());
+    }
+  }
+
+  const navGroups = Array.from(new Set(navigationItems.map((item) => item.group ?? "Espace de travail")));
 
   if (!hasRole(requiredRole)) {
     return (
@@ -132,6 +191,7 @@ function RoleWorkspaceShell({
     >
       <a
         href="#main-content"
+        inert={!isDesktop && mobileNavOpen}
         className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-10 focus:items-center focus:rounded-md focus:border focus:border-border focus:bg-card focus:px-3 focus:text-sm focus:font-medium focus:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
       >
         Aller au contenu
@@ -140,13 +200,15 @@ function RoleWorkspaceShell({
       {mobileNavOpen && (
         <div
           aria-hidden="true"
-          onClick={() => setMobileNavOpen(false)}
+          onClick={closeMobileNavigation}
           className="fixed inset-0 z-30 bg-background/80 backdrop-blur-xs lg:hidden"
         />
       )}
 
       <aside
         id={sidebarId}
+        ref={sidebarRef}
+        inert={!isDesktop && !mobileNavOpen}
         aria-label="Barre latérale"
         className={cn(
           "fixed inset-y-0 start-0 z-40 flex h-full w-[244px] shrink-0 flex-col justify-between border-e border-border bg-card transition-[transform,width] duration-200 motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0",
@@ -154,7 +216,10 @@ function RoleWorkspaceShell({
           isCollapsed ? "lg:w-[68px]" : "lg:w-[244px]",
         )}
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+          onScroll={() => setTooltip(null)}
+        >
           <div
             className={cn(
               "flex h-14 shrink-0 items-center justify-between border-b border-border px-4",
@@ -179,9 +244,10 @@ function RoleWorkspaceShell({
             </div>
 
             <Button
+              ref={mobileCloseRef}
               variant="ghost"
               size="icon"
-              onClick={() => setMobileNavOpen(false)}
+              onClick={closeMobileNavigation}
               aria-label="Fermer le menu de navigation"
               className="lg:hidden"
             >
@@ -199,37 +265,54 @@ function RoleWorkspaceShell({
               {roleLabel}
             </div>
 
-            <nav aria-label={navAriaLabel}>
-              <ul className="space-y-1" role="list">
-                {navigationItems.map(({ path, label, icon: Icon }) => (
-                  <li key={path}>
-                    <NavLink
-                      to={path}
-                      title={isCollapsed ? label : undefined}
-                      onClick={() => setMobileNavOpen(false)}
-                      className={({ isActive }) =>
-                        cn(
-                          "group flex min-h-10 w-full items-center gap-3 rounded-md border px-2.5 py-2 text-start text-sm font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card pointer-coarse:min-h-11 motion-reduce:transition-none",
-                          isCollapsed && "lg:justify-center lg:px-0",
-                          isActive
-                            ? "border-primary/25 bg-primary/10 text-primary"
-                            : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                        )
-                      }
-                    >
-                      <Icon className="size-4 shrink-0" aria-hidden="true" />
-                      <span
-                        className={cn(
-                          "min-w-0 flex-1 truncate",
-                          isCollapsed && "lg:sr-only",
-                        )}
-                      >
-                        {label}
-                      </span>
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
+            <nav aria-label={navAriaLabel} className="space-y-4">
+              {navGroups.map((group, index) => (
+                <div key={group} className={cn(index > 0 && "border-t border-border pt-3")}>
+                  {navGroups.length > 1 && (
+                    <p className={cn(
+                      "px-2.5 pb-1.5 text-xs font-semibold text-muted-foreground",
+                      isCollapsed && "lg:sr-only",
+                    )}>
+                      {group}
+                    </p>
+                  )}
+                  <ul className="space-y-1" role="list">
+                    {navigationItems
+                      .filter((item) => (item.group ?? "Espace de travail") === group)
+                      .map(({ path, label, icon: Icon }) => (
+                        <li key={path}>
+                          <NavLink
+                            to={path}
+                            onClick={handleNavigation}
+                            onMouseEnter={(event) => showNavTooltip(event.currentTarget, label)}
+                            onMouseLeave={() => setTooltip(null)}
+                            onFocus={(event) => showNavTooltip(event.currentTarget, label)}
+                            onBlur={() => setTooltip(null)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Escape") setTooltip(null);
+                            }}
+                            className={({ isActive }) =>
+                              cn(
+                                "group flex min-h-10 w-full items-center gap-3 rounded-md border px-2.5 py-2 text-start text-sm font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card pointer-coarse:min-h-11 motion-reduce:transition-none",
+                                isCollapsed && "lg:justify-center lg:px-0",
+                                isActive
+                                  ? "border-primary/35 bg-primary/10 font-semibold text-primary"
+                                  : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                              )
+                            }
+                          >
+                            <Icon className="size-4 shrink-0" aria-hidden="true" />
+                            <span
+                              className={cn("min-w-0 flex-1 truncate", isCollapsed && "lg:sr-only")}
+                            >
+                              {label}
+                            </span>
+                          </NavLink>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
             </nav>
           </div>
         </div>
@@ -257,7 +340,7 @@ function RoleWorkspaceShell({
         </div>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col" inert={!isDesktop && mobileNavOpen}>
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -311,14 +394,14 @@ function RoleWorkspaceShell({
                 AI SMART ROAD SURVEILLANCE
               </div>
               <div className="truncate text-sm font-medium text-foreground">
-                Surveillance multi-zones
+                {currentItem?.label ?? "Surveillance multi-zones"}
               </div>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             {user?.username && (
-              <span className="hidden truncate font-mono text-xs text-muted-foreground sm:inline">
+              <span className="hidden max-w-40 truncate font-mono text-xs text-muted-foreground sm:inline">
                 {user.username}
               </span>
             )}
@@ -363,6 +446,7 @@ function RoleWorkspaceShell({
         <main
           id="main-content"
           tabIndex={-1}
+          ref={mainRef}
           className="min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-16 bg-background focus:outline-hidden"
         >
           <div className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
@@ -370,6 +454,16 @@ function RoleWorkspaceShell({
           </div>
         </main>
       </div>
+      {tooltip && isDesktop && isCollapsed && createPortal(
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-border bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-overlay"
+          style={{ top: tooltip.top, left: tooltip.left }}
+        >
+          {tooltip.label}
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
@@ -417,18 +511,19 @@ export function OperatorLayout() {
 }
 
 const adminNavigation: readonly WorkspaceNavItem[] = [
-  { path: "/admin/dashboard", label: "Vue générale", icon: LayoutGrid },
-  { path: "/admin/supervision", label: "Supervision & alertes", icon: Radar },
-  { path: "/admin/signalements", label: "Signalements", icon: FileWarning },
+  { path: "/admin/dashboard", label: "Vue générale", icon: LayoutGrid, group: "Supervision" },
+  { path: "/admin/supervision", label: "Supervision & alertes", icon: Radar, group: "Supervision" },
+  { path: "/admin/signalements", label: "Signalements", icon: FileWarning, group: "Supervision" },
   {
     path: "/admin/history",
     label: "Historique & statistiques",
     icon: History,
+    group: "Supervision",
   },
-  { path: "/admin/simulation", label: "Simulation", icon: Play },
-  { path: "/admin/cameras", label: "Caméras", icon: Video },
-  { path: "/admin/users", label: "Utilisateurs", icon: UserPlus },
-  { path: "/admin/ai-worker", label: "Worker IA", icon: Cpu },
+  { path: "/admin/simulation", label: "Simulation", icon: Play, group: "Configuration" },
+  { path: "/admin/cameras", label: "Caméras", icon: Video, group: "Configuration" },
+  { path: "/admin/users", label: "Utilisateurs", icon: UserPlus, group: "Administration" },
+  { path: "/admin/ai-worker", label: "Worker IA", icon: Cpu, group: "Administration" },
 ];
 
 export function AdminLayout() {

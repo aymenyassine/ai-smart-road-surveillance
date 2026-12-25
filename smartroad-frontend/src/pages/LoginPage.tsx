@@ -62,7 +62,7 @@ export function LoginPage() {
       {/* Colonne éditoriale et télémétrie (7/12 sur desktop, en-tête compact sur mobile) */}
       <section
         aria-label="Présentation de la plateforme"
-        className="relative flex flex-col justify-between border-b border-border bg-muted/30 px-6 py-8 sm:px-10 sm:py-10 lg:col-span-7 lg:border-e lg:border-b-0 lg:px-14 lg:py-14"
+        className="login-introduction relative flex flex-col justify-between border-b border-border bg-muted/30 px-6 py-8 sm:px-10 sm:py-10 lg:col-span-7 lg:border-e lg:border-b-0 lg:px-14 lg:py-14"
       >
         <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
           <span className="type-eyebrow text-muted-foreground">
@@ -123,7 +123,7 @@ export function LoginPage() {
       {/* Colonne d'authentification (5/12 sur desktop) */}
       <section
         aria-label="Authentification"
-        className="relative flex flex-col justify-between px-6 py-8 sm:px-10 lg:col-span-5 lg:px-12 lg:py-10"
+        className="login-authentication relative flex flex-col justify-between px-6 py-8 sm:px-10 lg:col-span-5 lg:px-12 lg:py-10"
       >
         <div className="flex items-center justify-end">
           <Button

@@ -352,27 +352,7 @@ export function SimulationPanel() {
             </div>
           </div>
 
-          <SimulationConfigurationForm
-            latitude={latitude}
-            longitude={longitude}
-            radiusMeters={radiusMeters}
-            vehicleCount={vehicleCount}
-            cameras={cameras}
-            vehicles={activeVehicles}
-            mapMode={mapMode}
-            disabled={currentState !== SimulationState.STOPPED || isBusy}
-            backendCamerasInZoneCount={backendCamerasInZone.length}
-            onLatitudeChange={setLatitude}
-            onLongitudeChange={setLongitude}
-            onRadiusChange={setRadiusMeters}
-            onVehicleCountChange={setVehicleCount}
-            onCamerasChange={setCameras}
-            onMapModeChange={setMapMode}
-            onLoadBackendCameras={loadBackendCamerasInZone}
-          />
-        </PanelBody>
-
-        <PanelFooter>
+        <div className="rounded-lg border border-border bg-surface-subtle p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -419,7 +399,29 @@ export function SimulationPanel() {
               Arrêter
             </Button>
           </div>
-        </PanelFooter>
+        </div>
+
+          <SimulationConfigurationForm
+            latitude={latitude}
+            longitude={longitude}
+            radiusMeters={radiusMeters}
+            vehicleCount={vehicleCount}
+            cameras={cameras}
+            vehicles={activeVehicles}
+            mapMode={mapMode}
+            disabled={currentState !== SimulationState.STOPPED || isBusy}
+            backendCamerasInZoneCount={backendCamerasInZone.length}
+            onLatitudeChange={setLatitude}
+            onLongitudeChange={setLongitude}
+            onRadiusChange={setRadiusMeters}
+            onVehicleCountChange={setVehicleCount}
+            onCamerasChange={setCameras}
+            onMapModeChange={setMapMode}
+            onLoadBackendCameras={loadBackendCamerasInZone}
+          />
+        </PanelBody>
+
+
       </Panel>
 
       <Panel>

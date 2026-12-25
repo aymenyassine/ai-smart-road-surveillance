@@ -125,6 +125,12 @@ export function HistoryStatsPanel() {
 
   return (
     <div className="space-y-6">
+      <a
+        href="#history-detections"
+        className="inline-flex min-h-10 items-center rounded-lg border border-border bg-card px-3.5 text-sm font-semibold text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        Accéder aux détections
+      </a>
       <section aria-labelledby="history-kpi-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -305,7 +311,7 @@ export function HistoryStatsPanel() {
         )}
       </section>
 
-      <Panel>
+      <Panel id="history-detections" className="scroll-mt-4">
         <PanelHeader>
           <PanelTitle className="flex items-center gap-2">
             <History
@@ -435,7 +441,7 @@ export function HistoryStatsPanel() {
               tabIndex={0}
               role="region"
               aria-label="Tableau de l'historique des détections"
-              className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="responsive-records overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <table className="w-full border-collapse text-start text-xs">
                 <thead>
@@ -471,13 +477,13 @@ export function HistoryStatsPanel() {
                       key={item.id}
                       className="text-foreground transition-colors hover:bg-muted/30"
                     >
-                      <td className="px-3 py-2.5 whitespace-nowrap">
+                      <td data-label="Plaque lue" className="px-3 py-2.5 whitespace-nowrap">
                         <PlateDisplay value={item.matriculeLu} />
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
+                      <td data-label="Caméra" className="px-3 py-2.5 whitespace-nowrap">
                         {item.cameraNom ?? item.cameraId ?? "—"}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td data-label="Marque / Modèle IA" className="px-3 py-2.5">
                         <span>
                           {formatVehicleMakeModel(item.marqueIa, item.modeleIa)}
                         </span>
@@ -487,12 +493,12 @@ export function HistoryStatsPanel() {
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-muted-foreground">
+                      <td data-label="Catégorie / Couleur" className="px-3 py-2.5 text-muted-foreground">
                         {[item.categorieIa, item.couleurIa]
                           .filter(Boolean)
                           .join(" / ") || "—"}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
+                      <td data-label="YOLO / OCR" className="px-3 py-2.5 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 font-mono tabular-nums">
                           <span className="text-muted-foreground">
                             {formatPercent(item.confianceYolo)}
@@ -510,11 +516,11 @@ export function HistoryStatsPanel() {
                           </StatusBadge>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 font-mono whitespace-nowrap text-muted-foreground tabular-nums">
+                      <td data-label="Capturée le" className="px-3 py-2.5 font-mono whitespace-nowrap text-muted-foreground tabular-nums">
                         {formatDateTime(item.capturedAt)}
                       </td>
                       {canViewCapture && (
-                        <td className="px-3 py-2.5 text-end whitespace-nowrap">
+                        <td data-label="Capture" className="px-3 py-2.5 text-end whitespace-nowrap">
                           {item.imageS3Key ? (
                             <Button
                               variant="secondary"

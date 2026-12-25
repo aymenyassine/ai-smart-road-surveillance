@@ -1,6 +1,10 @@
 {
   "realm": "smartroad",
   "displayName": "Smart Road Surveillance",
+  "loginTheme": "smartroad",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
   "enabled": true,
   "registrationAllowed": false,
   "roles": {
