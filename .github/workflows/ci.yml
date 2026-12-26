@@ -199,3 +199,56 @@ jobs:
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/smartroad-ai-worker:${{ github.sha }}
             ${{ vars.DOCKERHUB_USERNAME }}/smartroad-ai-worker:latest
+
+  deploy-recette:
+    name: Deploy Recette
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: recette
+    steps:
+      - name: Download backend JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: artifacts/backend
+
+      - name: Download frontend dist
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: artifacts/frontend
+
+      - name: Verify artifacts and publish deployment summary
+        run: |
+          ls -lh artifacts/backend/*.jar && test -f artifacts/frontend/index.html
+          {
+            echo "### Recette Deployment Summary"
+            echo "- **Environment:** \`recette\`"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Backend JAR:**"
+            echo '```'
+            ls -lh artifacts/backend/*.jar
+            echo '```'
+            echo "- **Frontend entrypoint:** \`artifacts/frontend/index.html\` verified"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download backend JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*.jar
+          generate_release_notes: true
