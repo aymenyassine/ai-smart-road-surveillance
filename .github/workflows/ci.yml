@@ -132,3 +132,70 @@ jobs:
 
       - name: Run unit tests
         run: python3 -m unittest discover -v
+
+  package:
+    name: Package Artifacts
+    needs: [backend-build, frontend-build, sumo-test, ai-worker-test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download backend JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+
+      - name: Verify JAR artifact
+        run: ls -lh *.jar
+
+  docker:
+    name: Build & Push Docker Images
+    needs: package
+    if: github.ref == 'refs/heads/main' && vars.DOCKERHUB_USERNAME != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push smartroad-backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-backend:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-backend:latest
+
+      - name: Build and push smartroad-frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./smartroad-frontend
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-frontend:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-frontend:latest
+
+      - name: Build and push smartroad-sumo-service
+        uses: docker/build-push-action@v6
+        with:
+          context: ./sumo-service
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-sumo-service:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-sumo-service:latest
+
+      - name: Build and push smartroad-ai-worker
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai-worker
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-ai-worker:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/smartroad-ai-worker:latest
