@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { Camera, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
   createCamera,
@@ -34,6 +35,7 @@ import {
   PanelTitle,
 } from "../../components/ui/Panel";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { generateCameraId } from "../../lib/cameraId";
 import type { CameraResponse } from "../../types/domain";
 
 const CAMERAS_PAGE_SIZE = 10;
@@ -91,6 +93,7 @@ export function AdminCamerasPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<CameraForm | null>(null);
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [formError, setFormError] = useState("");
 
   const cameras = useQuery({
@@ -107,8 +110,18 @@ export function AdminCamerasPage() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (form: CameraForm) =>
-      createCamera({ ...toCameraRequest(form), id: form.id.trim() }),
+    mutationFn: async (form: CameraForm) => {
+      let id = form.id;
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          return await createCamera({ ...toCameraRequest(form), id });
+        } catch (error: unknown) {
+          // The API remains the authority on uniqueness, including concurrent creates.
+          if (!isAxiosError(error) || error.response?.status !== 409 || attempt >= 2) throw error;
+          id = generateCameraId();
+        }
+      }
+    },
     onSuccess: () => {
       refresh();
       setEditing(null);
@@ -127,10 +140,6 @@ export function AdminCamerasPage() {
   });
 
   const pending = createMutation.isPending || updateMutation.isPending;
-  const isEditingExisting = Boolean(
-    editing && cameraItems.some((camera) => camera.id === editing.id),
-  );
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editing) return;
@@ -146,13 +155,16 @@ export function AdminCamerasPage() {
 
   function editCamera(camera: CameraResponse) {
     setFormError("");
+    setIsEditingExisting(true);
     setEditing(formFromCamera(camera));
   }
 
   function openNewCameraAt(latitude: number, longitude: number) {
     setFormError("");
+    setIsEditingExisting(false);
     setEditing({
       ...emptyForm,
+      id: generateCameraId(),
       latitude: latitude.toFixed(6),
       longitude: longitude.toFixed(6),
     });
@@ -176,7 +188,8 @@ export function AdminCamerasPage() {
           type="button"
           variant="primary"
           onClick={() => {
-            setEditing({ ...emptyForm });
+            setIsEditingExisting(false);
+            setEditing({ ...emptyForm, id: generateCameraId() });
             setFormError("");
           }}
         >
@@ -227,7 +240,7 @@ export function AdminCamerasPage() {
                 tabIndex={0}
                 role="region"
                 aria-label="Registre des caméras"
-                className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="responsive-records overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
@@ -247,17 +260,17 @@ export function AdminCamerasPage() {
                         key={camera.id}
                         className="text-foreground transition-colors hover:bg-muted/25 motion-reduce:transition-none"
                       >
-                        <td className="px-3 py-2.5 font-mono font-medium text-foreground tabular-nums">
+                        <td data-label="ID" className="px-3 py-2.5 font-mono font-medium text-foreground tabular-nums">
                           {camera.id}
                         </td>
-                        <td className="px-3 py-2.5 text-foreground">
+                        <td data-label="Nom" className="px-3 py-2.5 text-foreground">
                           {camera.nom}
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-muted-foreground tabular-nums">
+                        <td data-label="Position" className="px-3 py-2.5 font-mono text-muted-foreground tabular-nums">
                           {camera.latitude.toFixed(4)},{" "}
                           {camera.longitude.toFixed(4)}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="État" className="px-3 py-2.5">
                           <StatusBadge
                             tone={camera.active ? "success" : "neutral"}
                             dot
@@ -265,7 +278,7 @@ export function AdminCamerasPage() {
                             {camera.active ? "Active" : "Inactive"}
                           </StatusBadge>
                         </td>
-                        <td className="px-3 py-2.5 text-right">
+                        <td data-label="Actions" className="px-3 py-2.5 text-right">
                           <Button
                             type="button"
                             variant="secondary"
@@ -340,16 +353,10 @@ export function AdminCamerasPage() {
           <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
             <ModalBody className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="ID de la caméra" required>
+                <FormField label="ID de la caméra" hint={isEditingExisting ? undefined : "Généré automatiquement."}>
                   <Input
-                    required
-                    maxLength={64}
-                    pattern="[A-Za-z0-9_-]+"
-                    disabled={isEditingExisting}
+                    readOnly
                     value={editing.id}
-                    onChange={(event) =>
-                      setEditing({ ...editing, id: event.target.value })
-                    }
                     className="font-mono"
                   />
                 </FormField>

@@ -381,7 +381,7 @@ export function AdminUsersPage() {
               tabIndex={0}
               role="region"
               aria-label="Liste des comptes utilisateurs"
-              className="overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="responsive-records overflow-x-auto rounded-lg border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
@@ -401,18 +401,18 @@ export function AdminUsersPage() {
                         key={user.id}
                         className="text-foreground transition-colors hover:bg-muted/25 motion-reduce:transition-none"
                       >
-                        <td className="px-3 py-2.5 font-mono font-medium text-foreground">
+                        <td data-label="Identifiant" className="px-3 py-2.5 font-mono font-medium text-foreground">
                           {user.login}
                         </td>
-                        <td className="px-3 py-2.5 text-foreground">
+                        <td data-label="Nom complet" className="px-3 py-2.5 text-foreground">
                           {user.prenom} {user.nom}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Rôle" className="px-3 py-2.5">
                           <StatusBadge tone={roleMeta.tone}>
                             {roleMeta.label}
                           </StatusBadge>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td data-label="Statut" className="px-3 py-2.5">
                           <StatusBadge
                             tone={user.actif ? "success" : "neutral"}
                             dot
@@ -420,7 +420,7 @@ export function AdminUsersPage() {
                             {user.actif ? "Actif" : "Inactif"}
                           </StatusBadge>
                         </td>
-                        <td className="px-3 py-2.5 font-mono text-muted-foreground tabular-nums">
+                        <td data-label="Créé le" className="px-3 py-2.5 font-mono text-muted-foreground tabular-nums">
                           {formatDateTime(user.createdAt)}
                         </td>
                       </tr>

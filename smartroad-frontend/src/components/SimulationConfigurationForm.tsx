@@ -30,6 +30,7 @@ export function SimulationConfigurationForm(props: Props) {
   };
 
   const handleMapClick = (latitude: number, longitude: number) => {
+    if (props.disabled) return;
     if (props.mapMode === "center") {
       moveCenter(latitude, longitude);
     } else if (props.cameras.length < 8) {
@@ -62,19 +63,57 @@ export function SimulationConfigurationForm(props: Props) {
 
   return (
     <div className="space-y-4 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={props.mapMode === "center" ? "primary" : "secondary"}
+          disabled={props.disabled}
+          onClick={() => props.onMapModeChange("center")}
+        >
+          Choisir le centre
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={props.mapMode === "camera" ? "primary" : "secondary"}
+          disabled={props.disabled || props.cameras.length >= 8}
+          onClick={() => props.onMapModeChange("camera")}
+          className="tabular-nums"
+        >
+          Ajouter caméra ({props.cameras.length}/8)
+        </Button>
+        {props.onLoadBackendCameras && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={props.disabled}
+            onClick={props.onLoadBackendCameras}
+            className="tabular-nums"
+          >
+            Charger caméras de la zone ({props.backendCamerasInZoneCount ?? 0})
+          </Button>
+        )}
+      </div>
+
       <SimulationLocationMap
         latitude={props.latitude}
         longitude={props.longitude}
         radiusMeters={props.radiusMeters}
         cameras={props.cameras}
         vehicles={props.vehicles}
-        onMapClick={handleMapClick}
+        onMapClick={props.disabled ? undefined : handleMapClick}
       />
-      <p className="text-xs text-muted-foreground">
-        Carte © OpenStreetMap contributors. Clique pour choisir le centre ou ajouter une caméra.
+      <p className="text-sm text-muted-foreground" role="status">
+        {props.disabled
+          ? "Configuration verrouillée pendant la simulation."
+          : props.mapMode === "center"
+            ? "Mode centre · Cliquez sur la carte pour déplacer le centre."
+            : "Mode caméra · Cliquez sur la carte pour ajouter une caméra."}
       </p>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
         <FormField label="Latitude">
           <Input
             type="number"
@@ -129,40 +168,6 @@ export function SimulationConfigurationForm(props: Props) {
         Les départs et destinations restent aléatoires. Chaque trajet passe par le segment routier d’une caméra configurée; l’affectation tourne entre les caméras, et chacune reçoit au moins un trajet si leur nombre ne dépasse pas celui des véhicules.
       </p>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={props.mapMode === "center" ? "primary" : "secondary"}
-          disabled={props.disabled}
-          onClick={() => props.onMapModeChange("center")}
-        >
-          Choisir le centre
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={props.mapMode === "camera" ? "primary" : "secondary"}
-          disabled={props.disabled || props.cameras.length >= 8}
-          onClick={() => props.onMapModeChange("camera")}
-          className="tabular-nums"
-        >
-          Ajouter caméra ({props.cameras.length}/8)
-        </Button>
-        {props.onLoadBackendCameras && (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={props.disabled}
-            onClick={props.onLoadBackendCameras}
-            className="tabular-nums"
-          >
-            Charger caméras de la zone ({props.backendCamerasInZoneCount ?? 0})
-          </Button>
-        )}
-      </div>
-
       {props.cameras.length === 0 && (
         <p
           role="status"
@@ -177,9 +182,9 @@ export function SimulationConfigurationForm(props: Props) {
           {props.cameras.map((camera, index) => (
             <div
               key={camera.id}
-              className="grid grid-cols-2 items-end gap-2.5 rounded-lg border border-border bg-muted/25 p-3 sm:grid-cols-4 lg:grid-cols-8"
+              className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-end gap-3 rounded-lg border border-border bg-muted/25 p-3"
             >
-              <div className="col-span-2 flex items-center justify-between gap-2 self-center sm:col-span-4 lg:col-span-1">
+              <div className="col-span-full flex min-w-0 items-center justify-between gap-2 self-center">
                 <strong className="truncate font-mono text-xs font-semibold text-foreground tabular-nums">
                   {camera.id}
                 </strong>
@@ -261,7 +266,7 @@ export function SimulationConfigurationForm(props: Props) {
                   className="min-h-8 px-2 py-1 text-xs tabular-nums"
                 />
               </FormField>
-              <div className="col-span-2 flex justify-end sm:col-span-4 lg:col-span-1">
+              <div className="col-span-full flex justify-end">
                 <Button
                   type="button"
                   variant="danger"

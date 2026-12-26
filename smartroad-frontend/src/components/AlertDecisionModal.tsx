@@ -333,6 +333,7 @@ export function AlertDecisionModal({
   return (
     <ModalDialog
       open
+      dismissible={!isBusy}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -399,18 +400,37 @@ export function AlertDecisionModal({
 
         {detail && (
           <>
-            {isAttributeMismatchAlert && (
-              <div
-                role="status"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-surface px-3.5 py-2.5 text-xs text-warning-foreground"
-              >
-                <span className="font-medium">
-                  Divergence d&apos;attributs détectée entre l&apos;observation IA et
-                  la fiche de référence.
-                </span>
-                <StatusBadge tone="warning">Vérification requise</StatusBadge>
+            <section
+              aria-label="Synthèse de l’alerte"
+              className={cn(
+                "space-y-3 rounded-xl border p-4",
+                isAttributeMismatchAlert
+                  ? "border-warning/40 bg-warning-surface"
+                  : "border-border bg-surface-subtle",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">Synthèse de l’alerte</h3>
+                <StatusBadge tone={ALERT_TYPE_TONES[detail.typeAlerte]}>
+                  {ALERT_TYPE_LABELS[detail.typeAlerte]}
+                </StatusBadge>
               </div>
-            )}
+              {isAttributeMismatchAlert && (
+                <p className="text-sm text-warning-foreground">
+                  Divergence d&apos;attributs détectée entre l&apos;observation IA et la fiche de référence.
+                </p>
+              )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="rounded-lg border border-border bg-card px-3 py-2">
+                  <p className="mb-1 text-xs text-muted-foreground">Plaque lue</p>
+                  <PlateDisplay value={detail.detection?.matriculeLu ?? null} />
+                </div>
+                <div className="rounded-lg border border-border bg-card px-3 py-2">
+                  <p className="mb-1 text-xs text-muted-foreground">Matricule de référence</p>
+                  <PlateDisplay value={detail.signalement?.matricule ?? null} />
+                </div>
+              </div>
+            </section>
 
             <div className="grid gap-4 md:grid-cols-2">
               <section
@@ -647,7 +667,7 @@ export function AlertDecisionModal({
               </Button>
             </>
           ) : (
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" disabled={isBusy} onClick={onClose}>
               Fermer
             </Button>
           )}

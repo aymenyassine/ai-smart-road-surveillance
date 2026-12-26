@@ -7,194 +7,167 @@
 /* Tier 1 & Tier 2 — OKLCH Design Tokens (Dark Graphite Default)              */
 /* ========================================================================== */
 
-:root,
-.dark,
-[data-theme="dark"] {
-  /* Tier 1 — Private OKLCH Primitives (Stylesheet-Internal Only) */
-  --_neutral-0: oklch(1 0 0);
-  --_neutral-50: oklch(0.985 0.004 255);
-  --_neutral-100: oklch(0.955 0.006 255);
-  --_neutral-200: oklch(0.905 0.008 255);
-  --_neutral-300: oklch(0.82 0.01 255);
-  --_neutral-500: oklch(0.44 0.014 255);
-  --_neutral-700: oklch(0.26 0.012 255);
-  --_neutral-750: oklch(0.215 0.011 255);
-  --_neutral-850: oklch(0.175 0.01 255);
-  --_neutral-900: oklch(0.135 0.009 255);
-  --_neutral-950: oklch(0.115 0.008 255);
-
-  /* Scarce Operational Steel-Blue Accent */
-  --_accent-400: oklch(0.68 0.145 250);
-  --_accent-600: oklch(0.49 0.165 250);
-  --_accent-950: oklch(0.14 0.025 250);
-
-  /* Semantic Status Primitives */
-  --_red-100: oklch(0.955 0.024 25);
-  --_red-200: oklch(0.89 0.075 25);
-  --_red-400: oklch(0.68 0.185 25);
-  --_red-600: oklch(0.51 0.205 25);
-  --_red-700: oklch(0.42 0.175 25);
-  --_red-950: oklch(0.22 0.055 25);
-
-  --_amber-100: oklch(0.96 0.032 82);
-  --_amber-200: oklch(0.9 0.085 78);
-  --_amber-400: oklch(0.78 0.15 72);
-  --_amber-600: oklch(0.56 0.145 66);
-  --_amber-800: oklch(0.41 0.115 62);
-  --_amber-950: oklch(0.23 0.048 68);
-
-  --_green-100: oklch(0.958 0.026 155);
-  --_green-200: oklch(0.89 0.075 155);
-  --_green-400: oklch(0.73 0.148 155);
-  --_green-600: oklch(0.5 0.14 155);
-  --_green-800: oklch(0.38 0.105 155);
-  --_green-950: oklch(0.22 0.048 155);
-
-  --_blue-100: oklch(0.958 0.022 232);
-  --_blue-200: oklch(0.89 0.068 232);
-  --_blue-400: oklch(0.72 0.135 232);
-  --_blue-600: oklch(0.5 0.15 232);
-  --_blue-800: oklch(0.39 0.12 232);
-  --_blue-950: oklch(0.22 0.048 232);
-
-  /* Tier 2 — Semantic Tokens (Dark Mode Default) */
-  color-scheme: dark;
-
-  --surface-subtle: var(--_neutral-950);
-  --background: var(--_neutral-900);
-  --foreground: oklch(0.96 0.005 255);
-
-  --card: var(--_neutral-850);
-  --card-foreground: oklch(0.96 0.005 255);
-
-  --popover: var(--_neutral-750);
-  --popover-foreground: oklch(0.96 0.005 255);
-
-  --muted: var(--_neutral-750);
-  --muted-foreground: oklch(0.72 0.012 255);
-
-  --primary: var(--_accent-400);
-  --primary-foreground: var(--_accent-950);
-
-  --secondary: var(--_neutral-700);
-  --secondary-foreground: oklch(0.96 0.005 255);
-
-  --accent: var(--_neutral-700);
-  --accent-foreground: oklch(0.96 0.005 255);
-
-  --border: oklch(1 0 0 / 0.1);
-  --border-strong: oklch(1 0 0 / 0.18);
-  --input: oklch(1 0 0 / 0.18);
-  --ring: var(--_accent-400);
-  --bezel-highlight: oklch(1 0 0 / 0.08);
-
-  /* Semantic Status Triplets */
-  --destructive: var(--_red-400);
-  --destructive-foreground: var(--_red-200);
-  --destructive-surface: var(--_red-950);
-
-  --danger: var(--destructive);
-  --danger-foreground: var(--destructive-foreground);
-  --danger-surface: var(--destructive-surface);
-
-  --warning: var(--_amber-400);
-  --warning-foreground: var(--_amber-200);
-  --warning-surface: var(--_amber-950);
-
-  --success: var(--_green-400);
-  --success-foreground: var(--_green-200);
-  --success-surface: var(--_green-950);
-
-  --info: var(--_blue-400);
-  --info-foreground: var(--_blue-200);
-  --info-surface: var(--_blue-950);
-
-  /* Recharts Palette */
-  --chart-1: var(--_accent-400);
-  --chart-2: var(--_green-400);
-  --chart-3: var(--_amber-400);
-  --chart-4: var(--_red-400);
-
-  /* Geometry & Typography */
-  --radius-base: 0.5rem;
-  --font-ui-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-ui-mono: "JetBrains Mono", "Geist Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-editorial-display: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-
-  /* Fluid Type Scale (WCAG 1.4.4 200% zoom safe) */
-  --fluid-display: clamp(1.75rem, 1.35rem + 1.8vw, 2.625rem);
-  --fluid-kpi: clamp(1.5rem, 1.25rem + 0.9vw, 2.125rem);
-
-  /* Tight Ambient Occlusion (Floating overlays only) */
-  --elevation-overlay: 0 16px 36px -12px oklch(0.05 0.01 255 / 0.55);
+/* SmartRoad · forest and sage palette. Private primitives feed the semantic tokens below. */
+:root {
+  --_sr-light-background: oklch(0.9733 0.0041 157.18);
+  --_sr-light-subtle: oklch(0.9562 0.0075 151.89);
+  --_sr-light-card: oklch(1.0000 0.0000 89.88);
+  --_sr-light-popover: oklch(1.0000 0.0000 89.88);
+  --_sr-light-foreground: oklch(0.2694 0.0293 169.82);
+  --_sr-light-muted: oklch(0.9512 0.0109 149.86);
+  --_sr-light-mutedInk: oklch(0.4903 0.0298 161.02);
+  --_sr-light-primary: oklch(0.4721 0.0892 166.32);
+  --_sr-light-primaryInk: oklch(1.0000 0.0000 89.88);
+  --_sr-light-secondary: oklch(0.9582 0.0092 150.69);
+  --_sr-light-accent: oklch(0.9354 0.0199 159.74);
+  --_sr-light-accentInk: oklch(0.3981 0.0708 164.32);
+  --_sr-light-border: oklch(0.9134 0.0125 156.98);
+  --_sr-light-strong: oklch(0.8243 0.0265 158.08);
+  --_sr-light-input: oklch(0.8243 0.0265 158.08);
+  --_sr-light-ring: oklch(0.4721 0.0892 166.32);
+  --_sr-light-success: oklch(0.4728 0.0915 159.56);
+  --_sr-light-successInk: oklch(0.3996 0.0773 158.96);
+  --_sr-light-successBg: oklch(0.9479 0.0199 154.90);
+  --_sr-light-warning: oklch(0.5337 0.1064 69.29);
+  --_sr-light-warningInk: oklch(0.4420 0.0925 65.94);
+  --_sr-light-warningBg: oklch(0.9574 0.0297 85.56);
+  --_sr-light-danger: oklch(0.5250 0.1669 25.00);
+  --_sr-light-dangerInk: oklch(0.4458 0.1428 25.10);
+  --_sr-light-dangerBg: oklch(0.9475 0.0201 28.90);
+  --_sr-light-info: oklch(0.5252 0.0906 185.82);
+  --_sr-light-infoInk: oklch(0.4498 0.0777 182.73);
+  --_sr-light-infoBg: oklch(0.9467 0.0197 181.11);
+  --_sr-light-chart2: oklch(0.6002 0.1038 184.70);
+  --_sr-light-chart3: oklch(0.6305 0.1220 70.96);
+  --_sr-light-chart4: oklch(0.5763 0.1573 25.61);
+  --_sr-dark-background: oklch(0.2202 0.0219 169.79);
+  --_sr-dark-subtle: oklch(0.2499 0.0285 164.38);
+  --_sr-dark-card: oklch(0.2878 0.0329 162.79);
+  --_sr-dark-popover: oklch(0.3245 0.0371 161.64);
+  --_sr-dark-foreground: oklch(0.9625 0.0116 153.67);
+  --_sr-dark-muted: oklch(0.3396 0.0379 159.83);
+  --_sr-dark-mutedInk: oklch(0.7820 0.0263 148.99);
+  --_sr-dark-primary: oklch(0.7977 0.0989 160.70);
+  --_sr-dark-primaryInk: oklch(0.2534 0.0371 162.29);
+  --_sr-dark-secondary: oklch(0.3539 0.0395 159.01);
+  --_sr-dark-accent: oklch(0.4039 0.0498 157.22);
+  --_sr-dark-accentInk: oklch(0.9356 0.0349 153.23);
+  --_sr-dark-border: oklch(0.4049 0.0395 165.87);
+  --_sr-dark-strong: oklch(0.5223 0.0448 162.64);
+  --_sr-dark-input: oklch(0.5223 0.0448 162.64);
+  --_sr-dark-ring: oklch(0.7977 0.0989 160.70);
+  --_sr-dark-success: oklch(0.8019 0.1058 156.20);
+  --_sr-dark-successInk: oklch(0.8812 0.0734 156.16);
+  --_sr-dark-successBg: oklch(0.3241 0.0523 159.05);
+  --_sr-dark-warning: oklch(0.8252 0.1100 78.13);
+  --_sr-dark-warningInk: oklch(0.8723 0.0882 79.67);
+  --_sr-dark-warningBg: oklch(0.3160 0.0456 72.80);
+  --_sr-dark-danger: oklch(0.7471 0.1233 26.48);
+  --_sr-dark-dangerInk: oklch(0.8461 0.0843 27.97);
+  --_sr-dark-dangerBg: oklch(0.3124 0.0523 27.55);
+  --_sr-dark-info: oklch(0.7936 0.0956 182.69);
+  --_sr-dark-infoInk: oklch(0.8705 0.0699 183.51);
+  --_sr-dark-infoBg: oklch(0.3234 0.0435 178.87);
+  --_sr-dark-chart2: oklch(0.7603 0.0945 181.48);
+  --_sr-dark-chart3: oklch(0.7799 0.1126 75.60);
+  --_sr-dark-chart4: oklch(0.7116 0.1259 26.06);
 }
-
-/* ========================================================================== */
-/* Tier 2 — Semantic Tokens (Light Theme Override)                            */
-/* ========================================================================== */
-
 [data-theme="light"] {
   color-scheme: light;
-
-  --surface-subtle: var(--_neutral-100);
-  --background: var(--_neutral-50);
-  --foreground: oklch(0.18 0.012 255);
-
-  --card: var(--_neutral-0);
-  --card-foreground: oklch(0.18 0.012 255);
-
-  --popover: var(--_neutral-0);
-  --popover-foreground: oklch(0.18 0.012 255);
-
-  --muted: var(--_neutral-100);
-  --muted-foreground: var(--_neutral-500);
-
-  --primary: var(--_accent-600);
-  --primary-foreground: var(--_neutral-0);
-
-  --secondary: var(--_neutral-200);
-  --secondary-foreground: oklch(0.18 0.012 255);
-
-  --accent: var(--_neutral-100);
-  --accent-foreground: oklch(0.18 0.012 255);
-
-  --border: oklch(0.18 0.012 255 / 0.13);
-  --border-strong: oklch(0.18 0.012 255 / 0.24);
-  --input: var(--_neutral-300);
-  --ring: var(--_accent-600);
+  --surface-subtle: var(--_sr-light-subtle);
+  --background: var(--_sr-light-background);
+  --foreground: var(--_sr-light-foreground);
+  --card: var(--_sr-light-card);
+  --card-foreground: var(--_sr-light-foreground);
+  --popover: var(--_sr-light-popover);
+  --popover-foreground: var(--_sr-light-foreground);
+  --muted: var(--_sr-light-muted);
+  --muted-foreground: var(--_sr-light-mutedInk);
+  --primary: var(--_sr-light-primary);
+  --primary-foreground: var(--_sr-light-primaryInk);
+  --secondary: var(--_sr-light-secondary);
+  --secondary-foreground: var(--_sr-light-foreground);
+  --accent: var(--_sr-light-accent);
+  --accent-foreground: var(--_sr-light-accentInk);
+  --border: var(--_sr-light-border);
+  --border-strong: var(--_sr-light-strong);
+  --input: var(--_sr-light-input);
+  --ring: var(--_sr-light-ring);
+  --destructive: var(--_sr-light-danger);
+  --destructive-foreground: var(--_sr-light-dangerInk);
+  --destructive-surface: var(--_sr-light-dangerBg);
+  --danger: var(--_sr-light-danger);
+  --danger-foreground: var(--_sr-light-dangerInk);
+  --danger-surface: var(--_sr-light-dangerBg);
+  --warning: var(--_sr-light-warning);
+  --warning-foreground: var(--_sr-light-warningInk);
+  --warning-surface: var(--_sr-light-warningBg);
+  --success: var(--_sr-light-success);
+  --success-foreground: var(--_sr-light-successInk);
+  --success-surface: var(--_sr-light-successBg);
+  --info: var(--_sr-light-info);
+  --info-foreground: var(--_sr-light-infoInk);
+  --info-surface: var(--_sr-light-infoBg);
+  --chart-1: var(--_sr-light-primary);
+  --chart-2: var(--_sr-light-chart2);
+  --chart-3: var(--_sr-light-chart3);
+  --chart-4: var(--_sr-light-chart4);
   --bezel-highlight: oklch(1 0 0 / 0.8);
-
-  --destructive: var(--_red-600);
-  --destructive-foreground: var(--_red-700);
-  --destructive-surface: var(--_red-100);
-
-  --danger: var(--destructive);
-  --danger-foreground: var(--destructive-foreground);
-  --danger-surface: var(--destructive-surface);
-
-  --warning: var(--_amber-600);
-  --warning-foreground: var(--_amber-800);
-  --warning-surface: var(--_amber-100);
-
-  --success: var(--_green-600);
-  --success-foreground: var(--_green-800);
-  --success-surface: var(--_green-100);
-
-  --info: var(--_blue-600);
-  --info-foreground: var(--_blue-800);
-  --info-surface: var(--_blue-100);
-
-  --chart-1: var(--_accent-600);
-  --chart-2: var(--_green-600);
-  --chart-3: var(--_amber-600);
-  --chart-4: var(--_red-600);
-
-  --elevation-overlay: 0 12px 30px -12px oklch(0.15 0.01 255 / 0.16);
+  --elevation-overlay: 0 16px 36px -14px oklch(0.25 0.04 155 / 0.22);
 }
-
-/* ========================================================================== */
-/* Tailwind CSS v4 Theme Bindings                                             */
-/* ========================================================================== */
+:root:not([data-theme="light"]),
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-subtle: var(--_sr-dark-subtle);
+  --background: var(--_sr-dark-background);
+  --foreground: var(--_sr-dark-foreground);
+  --card: var(--_sr-dark-card);
+  --card-foreground: var(--_sr-dark-foreground);
+  --popover: var(--_sr-dark-popover);
+  --popover-foreground: var(--_sr-dark-foreground);
+  --muted: var(--_sr-dark-muted);
+  --muted-foreground: var(--_sr-dark-mutedInk);
+  --primary: var(--_sr-dark-primary);
+  --primary-foreground: var(--_sr-dark-primaryInk);
+  --secondary: var(--_sr-dark-secondary);
+  --secondary-foreground: var(--_sr-dark-foreground);
+  --accent: var(--_sr-dark-accent);
+  --accent-foreground: var(--_sr-dark-accentInk);
+  --border: var(--_sr-dark-border);
+  --border-strong: var(--_sr-dark-strong);
+  --input: var(--_sr-dark-input);
+  --ring: var(--_sr-dark-ring);
+  --destructive: var(--_sr-dark-danger);
+  --destructive-foreground: var(--_sr-dark-dangerInk);
+  --destructive-surface: var(--_sr-dark-dangerBg);
+  --danger: var(--_sr-dark-danger);
+  --danger-foreground: var(--_sr-dark-dangerInk);
+  --danger-surface: var(--_sr-dark-dangerBg);
+  --warning: var(--_sr-dark-warning);
+  --warning-foreground: var(--_sr-dark-warningInk);
+  --warning-surface: var(--_sr-dark-warningBg);
+  --success: var(--_sr-dark-success);
+  --success-foreground: var(--_sr-dark-successInk);
+  --success-surface: var(--_sr-dark-successBg);
+  --info: var(--_sr-dark-info);
+  --info-foreground: var(--_sr-dark-infoInk);
+  --info-surface: var(--_sr-dark-infoBg);
+  --chart-1: var(--_sr-dark-primary);
+  --chart-2: var(--_sr-dark-chart2);
+  --chart-3: var(--_sr-dark-chart3);
+  --chart-4: var(--_sr-dark-chart4);
+  --bezel-highlight: oklch(0.94 0.025 155 / 0.05);
+  --elevation-overlay: 0 16px 36px -14px oklch(0.08 0.025 155 / 0.65);
+}
+:root {
+  --radius-base: 0.625rem;
+  --font-ui-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-ui-mono: "JetBrains Mono", "Segoe UI", ui-monospace, SFMono-Regular, monospace;
+  --font-editorial-display: var(--font-ui-sans);
+  --fluid-display: clamp(1.75rem, 1.35rem + 1.35vw, 2.625rem);
+  --fluid-kpi: clamp(1.5rem, 1.25rem + 0.8vw, 2.125rem);
+}
 
 @theme {
   --spacing: 0.25rem;
@@ -477,4 +450,243 @@
   color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* SmartRoad surfaces and controls. Keep Tailwind layout utilities intact. */
+@layer components {
+  [data-slot="panel"], [data-slot="metric-card"] {
+    border-radius: var(--radius-base);
+    box-shadow: inset 0 1px 0 var(--bezel-highlight),
+      0 2px 5px color-mix(in oklch, var(--foreground) 5%, transparent);
+  }
+
+  [data-slot="panel-header"] {
+    background-color: color-mix(in oklch, var(--surface-subtle) 75%, var(--card));
+  }
+
+  [data-slot="panel-title"], [data-slot="dialog-title"] {
+    letter-spacing: -0.025em;
+  }
+
+  [data-slot="metric-card"] {
+    background-color: var(--card);
+  }
+
+  [data-slot="metric-card"] .type-kpi {
+    font-weight: 650;
+    letter-spacing: -0.045em;
+  }
+
+  [data-slot="button"] {
+    border-radius: 0.5rem;
+    letter-spacing: 0.005em;
+  }
+
+  [data-slot="input"], [data-slot="select"], [data-slot="textarea"] {
+    background-color: var(--card);
+    border-color: var(--input);
+    border-radius: 0.5rem;
+  }
+
+  [data-slot="form-label"] {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  [data-slot="status-badge"] {
+    border-radius: 999px;
+    padding-inline: 0.625rem;
+  }
+
+  [data-slot="dialog-header"], [data-slot="dialog-footer"] {
+    background-color: var(--surface-subtle);
+  }
+
+  aside[aria-label="Barre latérale"] nav a[aria-current="page"] {
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+
+  header:has(+ #main-content) {
+    box-shadow: 0 1px 4px color-mix(in oklch, var(--foreground) 6%, transparent);
+  }
+
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+    border-color: var(--border-strong);
+  }
+
+  .recharts-cartesian-grid line {
+    stroke: var(--border);
+  }
+
+  .recharts-cartesian-axis-tick text {
+    fill: var(--muted-foreground);
+  }
+}
+
+@layer base {
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :where(input, select, textarea, button, a):focus-visible {
+    outline-color: var(--ring);
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+/* Shared workspace refinements */
+.login-introduction {
+  background-color: color-mix(in oklch, var(--primary) 9%, var(--background));
+}
+
+#main-content h1 {
+  font-size: clamp(1.625rem, 1.3rem + 1vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+[data-slot="panel-title"], [data-slot="dialog-title"] {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+[data-slot="panel-description"], [data-slot="dialog-description"] {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+[data-slot="input"], [data-slot="select"], [data-slot="textarea"] {
+  border-color: color-mix(in oklch, var(--foreground) 52%, var(--card));
+}
+
+[data-slot="input"][aria-invalid="true"],
+[data-slot="select"][aria-invalid="true"],
+[data-slot="textarea"][aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+[data-slot="button"] {
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+[data-slot="dialog-header"], [data-slot="dialog-footer"] {
+  flex-shrink: 0;
+}
+
+[data-slot="dialog-body"] {
+  min-height: 0;
+}
+
+/* Change table presentation when the available panel width is small. */
+.responsive-records {
+  container: records / inline-size;
+}
+
+@container records (max-width: 42rem) {
+  .responsive-records table,
+  .responsive-records tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .responsive-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .responsive-records tbody tr {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.875rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .responsive-records tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .responsive-records td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: end;
+    border: 0;
+  }
+
+  .responsive-records td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted-foreground);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: start;
+  }
+}
+
+@container panel (max-width: 32rem) {
+  [data-slot="panel-header"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-slot="panel-header"] [data-slot="panel-action"] {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  [data-slot="dialog"] {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+  }
+
+  [data-slot="dialog-surface"] {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  [data-slot="input"], [data-slot="select"], [data-slot="textarea"] {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  .login-authentication {
+    order: -1;
+    min-height: min(100svh, 38rem);
+  }
+}
+
+@media (pointer: coarse) {
+  [data-slot="button"], [data-slot="input"], [data-slot="select"] {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html, #main-content {
+    scroll-behavior: auto;
+  }
 }

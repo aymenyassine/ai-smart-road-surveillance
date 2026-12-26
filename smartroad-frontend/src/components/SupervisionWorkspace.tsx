@@ -1,0 +1,106 @@
+import { lazy, Suspense, useCallback, useState } from "react";
+import { Radio, WifiOff } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAlertStream } from "../hooks/useAlertStream";
+import { useUrgentAlertQueue } from "../hooks/useUrgentAlertQueue";
+import type { AlertDetailResponse, AlertListItemResponse } from "../types/domain";
+import { AlertDecisionModal } from "./AlertDecisionModal";
+import { AlertsLivePanel, toAlertListItem } from "./AlertsLivePanel";
+import { CameraMap } from "./CameraMap";
+import { ErrorAlert } from "./ui/FeedbackStates";
+import { StatusBadge } from "./ui/StatusBadge";
+
+const UrgentAlertPopup = lazy(() =>
+  import("./UrgentAlertPopup").then((m) => ({ default: m.UrgentAlertPopup })),
+);
+
+export function SupervisionWorkspace({ audience }: { audience: "ADMINISTRATEUR" | "OPÉRATEUR" }) {
+  const queryClient = useQueryClient();
+  const { currentAlert, pendingCount, enqueue, acknowledge } = useUrgentAlertQueue();
+  const [liveAlerts, setLiveAlerts] = useState<AlertListItemResponse[]>([]);
+  const [examineAlertId, setExamineAlertId] = useState<number | null>(null);
+  const [panelOverlayOpen, setPanelOverlayOpen] = useState(false);
+  const receiveAlert = useCallback((alert: AlertListItemResponse) => {
+    setLiveAlerts((current) => [alert, ...current.filter((item) => item.id !== alert.id)]);
+    enqueue(alert);
+  }, [enqueue]);
+  const { status, lastError } = useAlertStream({ enabled: true, onAlert: receiveAlert });
+  const handleAlertUpdated = useCallback((updated: AlertDetailResponse) => {
+    // Keep the decision open after taking ownership. The modal closes itself
+    // after a final decision has been recorded.
+    void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+    void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+    setLiveAlerts((current) => current.map((alert) =>
+      alert.id === updated.id ? toAlertListItem(updated, alert) : alert,
+    ));
+  }, [queryClient]);
+
+  function examineUrgent(id: number) {
+    acknowledge(id);
+    setExamineAlertId(id);
+  }
+
+  function dismissUrgent(alert: AlertListItemResponse) {
+    acknowledge(alert.id);
+  }
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div className="min-w-0 space-y-1">
+          <p className="type-eyebrow text-muted-foreground">{audience} · SUPERVISION</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">
+            Supervision et alertes
+          </h1>
+          <p className="text-sm text-muted-foreground text-pretty">
+            Carte des caméras et traitement des alertes reçues en temps réel.
+          </p>
+        </div>
+        <StatusBadge tone={status === "connected" ? "success" : "warning"} dot>
+          {status === "connected" ? <Radio className="size-3" aria-hidden="true" /> : <WifiOff className="size-3" aria-hidden="true" />}
+          Alertes en direct · {status === "connected" ? "connecté" : "déconnecté"}
+        </StatusBadge>
+      </header>
+      {lastError !== null && <ErrorAlert title="Interruption du flux temps réel" message={lastError} />}
+      {pendingCount > 0 && (examineAlertId !== null || panelOverlayOpen) && (
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning-surface px-4 py-2 text-sm text-warning-foreground">
+          {pendingCount} alerte{pendingCount > 1 ? "s" : ""} urgente{pendingCount > 1 ? "s" : ""} en attente.
+        </p>
+      )}
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
+          <AlertsLivePanel
+            enabled
+            streamStatus={status}
+            streamError={lastError}
+            liveAlerts={liveAlerts}
+            setLiveAlerts={setLiveAlerts}
+            onOverlayChange={setPanelOverlayOpen}
+          />
+        </div>
+        <div className="min-w-0 xl:col-start-1 xl:row-start-1 xl:sticky xl:top-6">
+          <CameraMap />
+        </div>
+      </div>
+      {currentAlert && examineAlertId === null && !panelOverlayOpen && (
+        <Suspense fallback={null}>
+          <UrgentAlertPopup
+            key={currentAlert.id}
+            alert={currentAlert}
+            pendingCount={pendingCount}
+            onDismiss={() => dismissUrgent(currentAlert)}
+            onExamine={examineUrgent}
+          />
+        </Suspense>
+      )}
+      {examineAlertId !== null && (
+        <AlertDecisionModal
+          key={examineAlertId}
+          alertId={examineAlertId}
+          onAlertUpdated={handleAlertUpdated}
+          onClose={() => setExamineAlertId(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -11,7 +11,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { fetchAlerts, startAlertReview } from "../api/alerts";
-import { useAlertStream } from "../hooks/useAlertStream";
+import type { AlertStreamStatus } from "../hooks/useAlertStream";
 import { cn } from "../lib/cn";
 import {
   extractApiErrorMessage,
@@ -44,6 +44,11 @@ import { StatusBadge, type StatusBadgeTone } from "./ui/StatusBadge";
 
 export interface AlertsLivePanelProps {
   enabled: boolean;
+  streamStatus: AlertStreamStatus;
+  streamError: string | null;
+  liveAlerts: AlertListItemResponse[];
+  setLiveAlerts: Dispatch<SetStateAction<AlertListItemResponse[]>>;
+  onOverlayChange?: (open: boolean) => void;
 }
 
 type StatusFilter = "ALL" | AlertStatus;
@@ -81,7 +86,7 @@ const ALERT_TYPE_ACCENT_BORDER: Record<AlertType, string> = {
   [AlertType.LOW_CONFIDENCE]: "border-l-info",
 };
 
-function toAlertListItem(
+export function toAlertListItem(
   detail: AlertDetailResponse,
   existing?: AlertListItemResponse,
 ): AlertListItemResponse {
@@ -104,18 +109,26 @@ function toAlertListItem(
 
 const ALERTS_PAGE_SIZE = 10;
 
-export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
+export function AlertsLivePanel({
+  enabled, streamStatus: status, streamError: lastError, liveAlerts, setLiveAlerts, onOverlayChange,
+}: AlertsLivePanelProps) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
-  const [liveAlerts, setLiveAlerts] = useState<AlertListItemResponse[]>([]);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const lastAnnouncedId = useRef<number | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
   const [quickActionError, setQuickActionError] = useState<string | null>(null);
   const [selectedCapture, setSelectedCapture] = useState<{
     detectionId: number;
     plateLabel: string;
   } | null>(null);
+
+  // Defer urgent dialogs while the user is examining a decision or capture.
+  useEffect(() => {
+    onOverlayChange?.(selectedAlertId !== null || selectedCapture !== null);
+    return () => onOverlayChange?.(false);
+  }, [onOverlayChange, selectedAlertId, selectedCapture]);
 
   const {
     data: initialPage,
@@ -133,18 +146,17 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
     enabled,
   });
 
-  const handleIncomingAlert = useCallback((incoming: AlertListItemResponse) => {
-    setLiveAlerts((previous) => [
-      incoming,
-      ...previous.filter((item) => item.id !== incoming.id),
-    ]);
+  useEffect(() => {
+    const incoming = liveAlerts[0];
+    if (!incoming || incoming.id === lastAnnouncedId.current) return;
+    lastAnnouncedId.current = incoming.id;
     const plateInfo = incoming.matriculeLu
       ? ` — Plaque ${incoming.matriculeLu}`
       : "";
     setLiveAnnouncement(
       `Nouvelle alerte : ${ALERT_TYPE_LABELS[incoming.typeAlerte]}${plateInfo}`,
     );
-  }, []);
+  }, [liveAlerts]);
 
   const handleAlertUpdated = useCallback(
     (updated: AlertDetailResponse) => {
@@ -156,7 +168,7 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
       void queryClient.invalidateQueries({ queryKey: ["alerts"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
     },
-    [queryClient],
+    [queryClient, setLiveAlerts],
   );
 
   const quickReviewMutation = useMutation({
@@ -172,14 +184,10 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
     },
   });
 
-  const { status, lastError } = useAlertStream({
-    enabled,
-    onAlert: handleIncomingAlert,
-  });
-
   const alerts = useMemo<AlertListItemResponse[]>(() => {
     const merged: AlertListItemResponse[] = [];
     const seenIds = new Set<number>();
+    const liveById = new Map(liveAlerts.map((alert) => [alert.id, alert]));
 
     if (page === 0) {
       for (const alert of liveAlerts) {
@@ -192,8 +200,10 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
       }
     }
 
-    for (const alert of initialPage?.content ?? []) {
-      if (!seenIds.has(alert.id)) {
+    for (const item of initialPage?.content ?? []) {
+      const alert = liveById.get(item.id) ?? item;
+      const matchesFilter = statusFilter === "ALL" || alert.statut === statusFilter;
+      if (matchesFilter && !seenIds.has(alert.id)) {
         seenIds.add(alert.id);
         merged.push(alert);
       }

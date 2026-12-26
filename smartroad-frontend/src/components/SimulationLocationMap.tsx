@@ -10,7 +10,7 @@ interface Props {
   radiusMeters: number;
   cameras: SimulationCameraRequest[];
   vehicles?: SimulationVehicle[];
-  onMapClick: (latitude: number, longitude: number) => void;
+  onMapClick?: (latitude: number, longitude: number) => void;
 }
 
 function resolveCssToken(tokenName: string, fallback: string): string {
@@ -40,7 +40,7 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     }).addTo(map);
     const layers = L.layerGroup().addTo(map);
     const vehiclesLayer = L.layerGroup().addTo(map);
-    map.on("click", (event: L.LeafletMouseEvent) => clickRef.current(event.latlng.lat, event.latlng.lng));
+    map.on("click", (event: L.LeafletMouseEvent) => clickRef.current?.(event.latlng.lat, event.latlng.lng));
     mapRef.current = map;
     layersRef.current = layers;
     vehiclesLayerRef.current = vehiclesLayer;
@@ -94,7 +94,7 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     <div
       ref={elementRef}
       className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-border bg-surface-subtle"
-      aria-label="Carte OpenStreetMap; cliquer pour choisir un emplacement"
+      aria-label={onMapClick ? "Carte OpenStreetMap, choisir un emplacement" : "Carte OpenStreetMap, configuration verrouillée"}
     />
   );
 }

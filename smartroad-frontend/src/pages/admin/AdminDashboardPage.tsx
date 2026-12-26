@@ -193,9 +193,9 @@ export function AdminDashboardPage() {
 
   const alerteStatusData = d
     ? [
-        { name: "Nouvelles", value: d.alertesByStatus.newAlerts, color: "var(--chart-1)" },
-        { name: "En examen", value: d.alertesByStatus.underReview, color: "var(--chart-3)" },
-        { name: "Confirmées", value: d.alertesByStatus.confirmed, color: "var(--chart-2)" },
+        { name: "Nouvelles", value: d.alertesByStatus.newAlerts, color: "var(--destructive)" },
+        { name: "En examen", value: d.alertesByStatus.underReview, color: "var(--warning)" },
+        { name: "Confirmées", value: d.alertesByStatus.confirmed, color: "var(--success)" },
         { name: "Rejetées", value: d.alertesByStatus.dismissed, color: "var(--muted-foreground)" },
       ]
     : [];
@@ -248,7 +248,13 @@ export function AdminDashboardPage() {
 
         <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground tabular-nums">
           <RefreshCw className="size-3.5" aria-hidden="true" />
-          <span>Actualisation · 30 s</span>
+          <span>
+            {stats.isError
+              ? "Actualisation indisponible"
+              : stats.dataUpdatedAt
+                ? `Mis à jour · ${new Date(stats.dataUpdatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
+                : "Actualisation · 30 s"}
+          </span>
         </div>
       </header>
 
@@ -267,6 +273,26 @@ export function AdminDashboardPage() {
           }
         />
       )}
+
+      <nav aria-label="Raccourcis d'administration" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {QUICK_LINKS.map(({ to, eyebrow, label, description, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            className="surface-raised group flex min-w-0 flex-col gap-2 rounded-xl p-4 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="type-eyebrow text-muted-foreground">{eyebrow}</span>
+              <Icon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm font-semibold text-foreground">{label}</strong>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary motion-reduce:transform-none" aria-hidden="true" />
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+          </Link>
+        ))}
+      </nav>
 
       <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
@@ -486,25 +512,7 @@ export function AdminDashboardPage() {
         </PanelBody>
       </Panel>
 
-      <nav aria-label="Raccourcis d'administration" className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {QUICK_LINKS.map(({ to, eyebrow, label, description, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className="surface-raised group flex min-w-0 flex-col gap-2 rounded-xl p-4 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="type-eyebrow text-muted-foreground">{eyebrow}</span>
-              <Icon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <strong className="text-sm font-semibold text-foreground">{label}</strong>
-              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary motion-reduce:transform-none" aria-hidden="true" />
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
-          </Link>
-        ))}
-      </nav>
+
     </div>
   );
 }

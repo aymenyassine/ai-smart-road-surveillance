@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { uploadSignalementPhoto } from "../api/media";
@@ -19,6 +19,7 @@ import { Button } from "./ui/Button";
 import { ErrorAlert } from "./ui/FeedbackStates";
 import {
   ModalBody,
+  ModalDescription,
   ModalDialog,
   ModalFooter,
   ModalHeader,
@@ -55,6 +56,12 @@ export function SignalementFormModal({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const initialValues = useRef(values);
+  const isDirty =
+    JSON.stringify(values) !== JSON.stringify(initialValues.current) ||
+    selectedFile !== null ||
+    existingPhotoKey !== (initialSignalement?.photoRefKey ?? null);
 
   useEffect(() => {
     if (selectedFile === null) {
@@ -145,11 +152,19 @@ export function SignalementFormModal({
     });
   };
 
+  const requestClose = () => {
+    if (mutation.isPending) return;
+    if (isDirty) setConfirmDiscard(true);
+    else onClose();
+  };
+
   return (
+    <>
     <ModalDialog
       open
+      dismissible={!mutation.isPending}
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
+        if (!isOpen) requestClose();
       }}
       size="lg"
       closeLabel="Fermer le formulaire"
@@ -204,7 +219,7 @@ export function SignalementFormModal({
       </ModalBody>
 
       <ModalFooter>
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="secondary" disabled={mutation.isPending} onClick={requestClose}>
           Annuler
         </Button>
         <Button
@@ -224,5 +239,23 @@ export function SignalementFormModal({
         </Button>
       </ModalFooter>
     </ModalDialog>
+    {confirmDiscard && (
+      <ModalDialog
+        open
+        size="sm"
+        closeLabel="Fermer la confirmation"
+        onOpenChange={(open) => { if (!open) setConfirmDiscard(false); }}
+      >
+        <ModalHeader>
+          <ModalTitle>Abandonner les modifications ?</ModalTitle>
+          <ModalDescription>Les informations non enregistrées seront perdues.</ModalDescription>
+        </ModalHeader>
+        <ModalFooter>
+          <Button variant="secondary" onClick={() => setConfirmDiscard(false)}>Continuer la saisie</Button>
+          <Button variant="danger" onClick={onClose}>Abandonner</Button>
+        </ModalFooter>
+      </ModalDialog>
+    )}
+    </>
   );
 }
