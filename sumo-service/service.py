@@ -130,6 +130,17 @@ def _bbox(config: dict[str, Any]) -> tuple[float, float, float, float]:
     return max(-180.0, lon - lon_pad), max(-90.0, lat - lat_pad), min(180.0, lon + lon_pad), min(90.0, lat + lat_pad)
 
 
+def _osm_http_error_message(code: int) -> str:
+    """Map an OpenStreetMap HTTP error status code to a safe user-facing message."""
+    if code == 400:
+        return "OpenStreetMap rejected this area (too many map elements); try a smaller radius"
+    if code in (429, 509):
+        return "OpenStreetMap rate limit reached; wait a moment and try again"
+    if 500 <= code < 600:
+        return f"OpenStreetMap service returned HTTP {code}; try again or use a smaller radius"
+    return f"OpenStreetMap returned HTTP {code}; check the selected location"
+
+
 def _fetch_osm(config: dict[str, Any], target: Path) -> Path:
     west, south, east, north = _bbox(config)
     url = f"{OSM_URL}?bbox={west:.6f},{south:.6f},{east:.6f},{north:.6f}"
@@ -141,7 +152,15 @@ def _fetch_osm(config: dict[str, Any], target: Path) -> Path:
             if length and int(length) > MAX_OSM_BYTES:
                 raise RequestError("OSM network exceeds the 12 MiB response limit")
             payload = response.read(MAX_OSM_BYTES + 1)
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except urllib.error.HTTPError as exc:
+        code = exc.code
+        exc.close()
+        raise RequestError(_osm_http_error_message(code)) from exc
+    except TimeoutError as exc:
+        raise RequestError("OpenStreetMap timed out; try a smaller radius or retry") from exc
+    except (urllib.error.URLError, OSError) as exc:
+        if isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, TimeoutError):
+            raise RequestError("OpenStreetMap timed out; try a smaller radius or retry") from exc
         raise RequestError("OpenStreetMap could not be reached; check the selected location and network") from exc
     if len(payload) > MAX_OSM_BYTES:
         raise RequestError("OSM network exceeds the 12 MiB response limit")

@@ -224,6 +224,47 @@ class OSMGenerationTests(unittest.TestCase):
                 with self.assertRaisesRegex(service.RequestError, "could not be reached"):
                     service._fetch_osm(configuration, Path(directory))
 
+    def test_fetch_osm_maps_http_errors_to_specific_request_errors(self) -> None:
+        configuration = service.validate_configuration(valid_configuration())
+        cases = (
+            (400, "too many map elements"),
+            (429, "rate limit"),
+            (504, "HTTP 504"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            for code, expected_fragment in cases:
+                def raise_http_error(_request: object, timeout: float, status: int = code) -> FakeResponse:
+                    raise urllib.error.HTTPError(
+                        service.OSM_URL,
+                        status,
+                        "error",
+                        http.client.HTTPMessage(),
+                        None,
+                    )
+
+                opener = SimpleNamespace(open=raise_http_error)
+                with self.subTest(code=code):
+                    with patch.object(service.urllib.request, "build_opener", return_value=opener):
+                        with self.assertRaisesRegex(service.RequestError, expected_fragment):
+                            service._fetch_osm(configuration, Path(directory))
+
+    def test_fetch_osm_maps_timeout_errors_to_timeout_request_error(self) -> None:
+        configuration = service.validate_configuration(valid_configuration())
+        errors = (
+            TimeoutError("timed out"),
+            urllib.error.URLError(TimeoutError("timed out")),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            for error in errors:
+                def raise_timeout(_request: object, timeout: float, exc: BaseException = error) -> FakeResponse:
+                    raise exc
+
+                opener = SimpleNamespace(open=raise_timeout)
+                with self.subTest(error=type(error).__name__):
+                    with patch.object(service.urllib.request, "build_opener", return_value=opener):
+                        with self.assertRaisesRegex(service.RequestError, "timed out"):
+                            service._fetch_osm(configuration, Path(directory))
+
     def test_network_generation_times_out_or_rejects_failed_netconvert(self) -> None:
         configuration = service.validate_configuration(valid_configuration())
         with tempfile.TemporaryDirectory() as directory:
