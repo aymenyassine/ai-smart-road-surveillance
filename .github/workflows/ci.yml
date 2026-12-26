@@ -1,0 +1,134 @@
+name: CI SmartRoad
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-build:
+    name: Backend (Maven + JaCoCo)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Build and verify with Maven
+        run: chmod +x mvnw && ./mvnw -B -ntp clean verify
+
+      - name: Publish Surefire and JaCoCo summary
+        if: always()
+        run: |
+          {
+            echo "### Backend Test & Coverage Summary"
+            if ls target/surefire-reports/*.txt >/dev/null 2>&1; then
+              echo '```'
+              grep -h "Tests run:" target/surefire-reports/*.txt || true
+              echo '```'
+            else
+              echo "No Surefire reports found."
+            fi
+            if [ -f target/site/jacoco/jacoco.csv ]; then
+              COV=$(awk -F, 'NR>1 {m+=$8; c+=$9} END {if (m+c>0) printf "%.1f", 100*c/(m+c); else print "0.0"}' target/site/jacoco/jacoco.csv)
+              echo "**JaCoCo Line Coverage:** ${COV}%"
+            else
+              echo "No JaCoCo report found."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Surefire and JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            backend/target/surefire-reports/
+            backend/target/site/jacoco/
+
+      - name: Upload backend JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/*.jar
+
+  frontend-build:
+    name: Frontend (React + Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smartroad-frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: smartroad-frontend/package-lock.json
+
+      - name: Install dependencies and build
+        run: npm ci && npm run build
+
+      - name: Upload frontend dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: smartroad-frontend/dist/
+
+  sumo-test:
+    name: SUMO Service (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sumo-service
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -v
+
+  ai-worker-test:
+    name: AI Worker (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-worker
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -v
