@@ -1,227 +1,89 @@
-import { ArrowRight, Camera, LogOut, Moon, Radio, ShieldAlert, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Bell, Camera, LockKeyhole, MapPin, Moon, Radio, Sun, Video } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { SmartRoadRole } from "../auth/roles";
-import { Button } from "../components/ui/Button";
-import { ErrorAlert } from "../components/ui/FeedbackStates";
-import { Panel, PanelBody, PanelFooter, PanelHeader } from "../components/ui/Panel";
 import { useTheme } from "../theme/ThemeContext";
+import "./login.css";
 
-interface CapabilityRow {
-  readonly index: string;
-  readonly title: string;
-  readonly description: string;
-  readonly icon: typeof Camera;
+function RoadBrandMark() {
+  return <svg className="sr-login-mark" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M2 40C11 23 23 12 46 7 32 15 25 25 22 40H2Zm17-12 2-3 1.5.7-2 3-1.5-.7Zm4.8-6.3 2.9-3.1 1.3 1-2.8 3.1-1.4-1Zm5.9-5.5 3.9-2.6.9 1.3-3.7 2.7-1.1-1.4Z"/></svg>;
 }
 
-const CAPABILITIES: readonly CapabilityRow[] = [
-  {
-    index: "01",
-    title: "Capture virtuelle",
-    description:
-      "Ingestion continue des clichés simulés et extraction OCR des plaques minéralogiques.",
-    icon: Camera,
-  },
-  {
-    index: "02",
-    title: "Rapprochement signalements",
-    description:
-      "Comparaison déterministe des véhicules détectés avec les avis de recherche actifs.",
-    icon: ShieldAlert,
-  },
-  {
-    index: "03",
-    title: "Flux temps réel STOMP",
-    description:
-      "Diffusion instantanée des alertes prioritaires vers les postes d'arbitrage opérateur.",
-    icon: Radio,
-  },
-];
+function RoadPreview() {
+  return <div className="sr-map" role="img" aria-label="Carte illustrative des zones de surveillance à Casablanca">
+    <svg viewBox="0 0 620 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="sr-blocks" width="68" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+          <rect width="68" height="48" fill="#dce8d9"/>
+          <rect x="5" y="5" width="26" height="15" rx="3" fill="#cbdcc8"/>
+          <rect x="36" y="5" width="26" height="15" rx="3" fill="#cedfcb"/>
+          <rect x="5" y="26" width="57" height="16" rx="3" fill="#c8dac5"/>
+          <path d="M0 0H68 M0 23H68 M0 0V48 M34 0V23" stroke="#f5f7ed" strokeWidth="5" fill="none"/>
+        </pattern>
+      </defs>
+      <rect width="620" height="300" fill="url(#sr-blocks)"/>
+      <path d="M0 0H156L132 45 104 72 83 119 48 160 0 185Z" fill="#a9cbc1"/>
+      <path d="M156 0 132 45 104 72 83 119 48 160 0 185" stroke="#f1f4df" strokeWidth="7" fill="none"/>
+      <path d="M-10 258 Q130 190 238 168 T420 101 T640 52 M188 -15 Q220 70 292 130 T440 320 M40 318 Q160 250 260 253 T635 188" fill="none" stroke="#a9bd9f" strokeWidth="15"/>
+      <path d="M-10 258 Q130 190 238 168 T420 101 T640 52 M188 -15 Q220 70 292 130 T440 320 M40 318 Q160 250 260 253 T635 188" fill="none" stroke="#faf9e9" strokeWidth="10"/>
+      <path d="M116 204 Q185 177 238 168 T343 139" stroke="#318365" strokeWidth="5" strokeLinecap="round" fill="none"/>
+      <g fill="#435e48" fontSize="12" fontFamily="Segoe UI, sans-serif">
+        <text x="162" y="95">Anfa</text><text x="370" y="73">Centre-ville</text><text x="445" y="239">Roches Noires</text>
+        <text x="18" y="92" fill="#527d73">Atlantique</text>
+      </g>
+      {[[238,168],[420,101],[292,130],[150,224]].map(([x,y],i)=><g key={x} transform={`translate(${x} ${y})`}>
+        <circle r="23" fill={i===2 ? "#d89240" : "#398763"} opacity=".18"/>
+        <circle r="12" fill={i===2 ? "#b66a24" : "#176649"} stroke="#fff" strokeWidth="2.5"/>
+        <path d="M-5 -3H2V3H-5Z M2 -1 6 -4V4L2 1Z" fill="#fff"/>
+      </g>)}
+    </svg>
+    <span className="sr-map-caption"><MapPin size={13}/> Casablanca · aperçu</span>
+  </div>;
+}
 
 export function LoginPage() {
   const { initialized, authenticated, error, login, logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
-
+  const redirectStarted = useRef(false);
+  const [redirectError, setRedirectError] = useState(false);
+  useEffect(() => {
+    if (!initialized || authenticated || error || redirectStarted.current) return;
+    redirectStarted.current = true;
+    void login().catch(() => setRedirectError(true));
+  }, [initialized, authenticated, error, login]);
   if (authenticated) {
-    if (user?.roles.includes(SmartRoadRole.ADMIN)) {
-      return <Navigate to="/admin/dashboard" replace />;
-    }
-    if (user?.roles.includes(SmartRoadRole.REPORT_MANAGER)) {
-      return <Navigate to="/manager/signalements" replace />;
-    }
-    if (user?.roles.includes(SmartRoadRole.OPERATOR)) {
-      return <Navigate to="/operator/supervision" replace />;
-    }
+    if (user?.roles.includes(SmartRoadRole.ADMIN)) return <Navigate to="/admin/dashboard" replace />;
+    if (user?.roles.includes(SmartRoadRole.REPORT_MANAGER)) return <Navigate to="/manager/signalements" replace />;
+    if (user?.roles.includes(SmartRoadRole.OPERATOR)) return <Navigate to="/operator/supervision" replace />;
   }
-
-  const nextThemeLabel =
-    theme === "dark" ? "Activer le thème clair" : "Activer le thème sombre";
-
-  return (
-    <main className="grid min-h-dvh grid-cols-1 bg-background text-foreground lg:grid-cols-12">
-      {/* Colonne éditoriale et télémétrie (7/12 sur desktop, en-tête compact sur mobile) */}
-      <section
-        aria-label="Présentation de la plateforme"
-        className="login-introduction relative flex flex-col justify-between border-b border-border bg-muted/30 px-6 py-8 sm:px-10 sm:py-10 lg:col-span-7 lg:border-e lg:border-b-0 lg:px-14 lg:py-14"
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
-          <span className="type-eyebrow text-muted-foreground">
-            CASABLANCA · MAÂRIF — SURVEILLANCE ROUTIÈRE
-          </span>
-          <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
-            SMARTROAD OPS
-          </span>
-        </div>
-
-        <div className="my-8 space-y-5 lg:my-auto lg:py-12">
-          <p className="type-display max-w-[18ch] text-foreground">
-            Supervision routière assistée par IA
-          </p>
-          <p className="max-w-[58ch] text-sm leading-relaxed text-muted-foreground text-pretty sm:text-base">
-            Plateforme de lecture automatisée de plaques, de rapprochement avec les
-            signalements actifs et d&apos;arbitrage opérateur en temps réel.
-          </p>
-
-          <ul className="mt-8 grid grid-cols-1 gap-px border border-border bg-border">
-            {CAPABILITIES.map(({ index, title, description, icon: Icon }) => (
-              <li
-                key={index}
-                className="grid grid-cols-[auto_1fr] items-start gap-4 bg-background px-4 py-3.5 sm:px-5 sm:py-4"
-              >
-                <div className="flex items-center gap-3 pt-0.5">
-                  <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
-                    {index}
-                  </span>
-                  <span
-                    className="flex size-8 items-center justify-center rounded-md border border-border bg-card text-foreground"
-                    aria-hidden="true"
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                </div>
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-semibold text-foreground">{title}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
-                    {description}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="hidden border-t border-border pt-5 lg:flex lg:items-center lg:justify-between">
-          <span className="font-mono text-xs text-muted-foreground">
-            PIPELINE VIDÉO · OCR · AUDIT MÉTIER
-          </span>
-          <span className="font-mono text-xs text-muted-foreground">
-            ACCÈS RESTREINT PAR RÔLE
-          </span>
-        </div>
-      </section>
-
-      {/* Colonne d'authentification (5/12 sur desktop) */}
-      <section
-        aria-label="Authentification"
-        className="login-authentication relative flex flex-col justify-between px-6 py-8 sm:px-10 lg:col-span-5 lg:px-12 lg:py-10"
-      >
-        <div className="flex items-center justify-end">
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            onClick={toggleTheme}
-            aria-label={nextThemeLabel}
-            title={nextThemeLabel}
-          >
-            {theme === "dark" ? (
-              <Sun className="size-4" aria-hidden="true" />
-            ) : (
-              <Moon className="size-4" aria-hidden="true" />
-            )}
-          </Button>
-        </div>
-
-        <div className="mx-auto my-8 w-full max-w-md lg:my-auto">
-          <Panel density="comfortable">
-            <PanelHeader>
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-primary text-sm font-bold text-primary-foreground"
-                  aria-hidden="true"
-                >
-                  SR
-                </div>
-                <div className="min-w-0">
-                  <p className="type-eyebrow text-primary">AI SMART ROAD</p>
-                  <p className="type-eyebrow text-muted-foreground">SURVEILLANCE</p>
-                </div>
-              </div>
-            </PanelHeader>
-
-            <PanelBody className="space-y-6">
-              <div className="space-y-1.5">
-                <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground text-balance">
-                  {!initialized ? "Chargement…" : "Connexion"}
-                </h1>
-                <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
-                  {!initialized
-                    ? "Vérification de la session Keycloak en cours…"
-                    : "Authentifiez-vous pour accéder à votre console de supervision."}
-                </p>
-              </div>
-
-              {error && (
-                <ErrorAlert
-                  title="Erreur d'authentification"
-                  message={`Keycloak ne répond pas : ${error}`}
-                />
-              )}
-
-              {authenticated && (
-                <ErrorAlert
-                  title="Rôle non autorisé"
-                  message={`Le compte ${user?.username ?? "utilisateur"} ne possède pas un rôle autorisé.`}
-                />
-              )}
-
-              <Button
-                type="button"
-                variant="primary"
-                loading={!initialized}
-                onClick={() => void (authenticated ? logout() : login())}
-                className="min-h-11 w-full text-sm"
-              >
-                {!initialized ? (
-                  "Vérification en cours…"
-                ) : authenticated ? (
-                  <>
-                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
-                    <span>Se déconnecter</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Se connecter avec Keycloak</span>
-                    <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                  </>
-                )}
-              </Button>
-            </PanelBody>
-
-            <PanelFooter className="justify-center">
-              <p className="text-center font-mono text-[11px] text-muted-foreground">
-                Keycloak PKCE S256 · ADMIN · REPORT_MANAGER · OPERATOR
-              </p>
-            </PanelFooter>
-          </Panel>
-        </div>
-
-        <div className="text-center lg:text-end">
-          <span className="font-mono text-[11px] text-muted-foreground">
-            Realm SmartRoad
-          </span>
-        </div>
-      </section>
-    </main>
-  );
+  return <main className="sr-login">
+    <section className="sr-preview" aria-label="Aperçu de démonstration">
+      <header className="sr-login-brand"><RoadBrandMark/><strong>SmartRoad</strong><span>CASABLANCA</span></header>
+      <div className="sr-preview-heading"><span className="sr-eyebrow"><Radio size={15}/> CENTRE DE SUPERVISION</span>
+        <h2>Vue du réseau routier</h2><p>Un aperçu de la console de surveillance assistée par IA.</p></div>
+      <div className="sr-map-panel"><div className="sr-panel-heading"><span><MapPin size={17}/> Carte des zones</span><small>Démo</small></div><RoadPreview/></div>
+      <div className="sr-preview-cards">
+        <article><span className="sr-icon"><Video size={20}/></span><div><h3>Caméras</h3><p>Suivi des points de capture</p></div><Camera size={16} className="sr-card-end"/></article>
+        <article><span className="sr-icon"><Bell size={20}/></span><div><h3>Alertes IA</h3><p>Détections et signalements</p></div></article>
+      </div>
+      <p className="sr-demo-note">Illustration de démonstration · données opérationnelles protégées</p>
+    </section>
+    <section className="sr-access" aria-label="Connexion opérateur">
+      <button className="sr-theme" type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Activer le thème clair" : "Activer le thème sombre"}>{theme === "dark" ? <Sun size={19}/> : <Moon size={19}/>}</button>
+      <div className="sr-access-inner"><span className="sr-icon sr-lock"><LockKeyhole size={23}/></span>
+        <span className="sr-eyebrow">ACCÈS OPÉRATEUR</span>
+        <h1>Connexion</h1><p>Connectez-vous pour accéder à votre console de supervision routière.</p>
+        {redirectError && <div className="sr-error" role="alert">Impossible d’ouvrir Keycloak. Réessayez.</div>}
+        {error && <div className="sr-error" role="alert">Erreur Keycloak : {error}</div>}
+        {authenticated && <div className="sr-error" role="alert">Ce compte ne possède pas de rôle autorisé.</div>}
+        <button className="sr-login-button" type="button" disabled={!initialized} onClick={() => void (authenticated ? logout() : login())}>
+          { !initialized ? "Vérification de la session…" : authenticated ? "Se déconnecter" : "Se connecter avec Keycloak" } <ArrowRight size={18}/>
+        </button>
+        <div className="sr-secure"><LockKeyhole size={15}/> Authentification sécurisée par Keycloak</div>
+      </div>
+    </section>
+  </main>;
 }
+
+

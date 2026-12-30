@@ -10,6 +10,7 @@ interface Props {
   radiusMeters: number;
   cameras: SimulationCameraRequest[];
   vehicles?: SimulationVehicle[];
+  searchFocus?: { latitude: number; longitude: number } | null;
   onMapClick?: (latitude: number, longitude: number) => void;
 }
 
@@ -23,7 +24,7 @@ function resolveCssToken(tokenName: string, fallback: string): string {
   return value || fallback;
 }
 
-export function SimulationLocationMap({ latitude, longitude, radiusMeters, cameras, vehicles, onMapClick }: Props) {
+export function SimulationLocationMap({ latitude, longitude, radiusMeters, cameras, vehicles, searchFocus, onMapClick }: Props) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layersRef = useRef<L.LayerGroup | null>(null);
@@ -66,8 +67,18 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     for (const camera of cameras) {
       L.marker([camera.latitude, camera.longitude]).bindTooltip(`Caméra ${camera.id}`).addTo(layers);
     }
-    map.panTo(center);
   }, [latitude, longitude, radiusMeters, cameras]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const center: L.LatLngTuple = [latitude, longitude];
+    if (searchFocus?.latitude === latitude && searchFocus.longitude === longitude) {
+      map.flyTo(center, 15, { animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+    } else {
+      map.panTo(center);
+    }
+  }, [latitude, longitude, searchFocus]);
 
   useEffect(() => {
     const vehiclesLayer = vehiclesLayerRef.current;
@@ -93,7 +104,7 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
   return (
     <div
       ref={elementRef}
-      className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-border bg-surface-subtle"
+      className="isolate relative z-0 h-[clamp(18rem,46vh,32rem)] w-full overflow-hidden rounded-lg border border-border bg-surface-subtle"
       aria-label={onMapClick ? "Carte OpenStreetMap, choisir un emplacement" : "Carte OpenStreetMap, configuration verrouillée"}
     />
   );

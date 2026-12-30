@@ -1,20 +1,26 @@
 /* SmartRoad login · forest and sage, shared with the React workspace. */
 :root {
+  --sr-forest: oklch(.258 .046 152);
+  --sr-forest-raised: oklch(.303 .045 151);
+  --sr-forest-ink: oklch(.954 .015 91);
+  --sr-forest-muted: oklch(.815 .030 130);
+  --sr-forest-line: oklch(.381 .045 151);
+  --sr-forest-accent: oklch(.852 .068 137);
   color-scheme: light;
-  --sr-background: oklch(0.9733 0.0041 157.18);
-  --sr-surface: oklch(1 0 0);
-  --sr-subtle: oklch(0.9562 0.0075 151.89);
-  --sr-ink: oklch(0.2694 0.0293 169.82);
-  --sr-muted: oklch(0.4903 0.0298 161.02);
-  --sr-primary: oklch(0.4721 0.0892 166.32);
-  --sr-primary-hover: oklch(0.3981 0.0708 164.32);
-  --sr-accent: oklch(0.9354 0.0199 159.74);
-  --sr-border: oklch(0.9134 0.0125 156.98);
-  --sr-input: oklch(0.65 0.032 160);
-  --sr-danger: oklch(0.4458 0.1428 25.1);
-  --sr-danger-bg: oklch(0.9475 0.0201 28.9);
-  --sr-warning: oklch(0.442 0.0925 65.94);
-  --sr-warning-bg: oklch(0.9574 0.0297 85.56);
+  --sr-background: oklch(.974 .009 92);
+  --sr-surface: oklch(.995 .004 90);
+  --sr-subtle: oklch(.951 .012 88);
+  --sr-ink: oklch(.253 .013 75);
+  --sr-muted: oklch(.465 .018 75);
+  --sr-primary: oklch(.445 .071 155);
+  --sr-primary-hover: oklch(.397 .059 155);
+  --sr-accent: oklch(.920 .028 139);
+  --sr-border: oklch(.892 .013 82);
+  --sr-input: oklch(.645 .021 83);
+  --sr-danger: oklch(.433 .121 24);
+  --sr-danger-bg: oklch(.948 .027 30);
+  --sr-warning: oklch(.402 .083 57);
+  --sr-warning-bg: oklch(.949 .041 83);
 }
 
 html, .login-pf {

@@ -1,20 +1,19 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 export const metricCardVariants = cva(
   [
-    "@container/metric flex min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-4 text-card-foreground",
-    "shadow-[inset_0_1px_0_0_var(--bezel-highlight)]",
+    "@container/metric flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground",
   ],
   {
     variants: {
       tone: {
         default: "border-border",
-        info: "border-info/35",
-        success: "border-success/35",
-        warning: "border-warning/35",
-        danger: "border-destructive/35",
+        info: "border-border",
+        success: "border-border",
+        warning: "border-border",
+        danger: "border-border",
       },
     },
     defaultVariants: {
@@ -33,12 +32,14 @@ export interface MetricCardProps
   label: string;
   value: string;
   detail?: string;
+  icon?: ReactNode;
 }
 
 export function MetricCard({
   label,
   value,
   detail,
+  icon,
   tone = "default",
   className,
   ref,
@@ -54,8 +55,11 @@ export function MetricCard({
       className={cn(metricCardVariants({ tone: resolvedTone }), className)}
       {...props}
     >
-      <span className="type-eyebrow text-muted-foreground">{label}</span>
-      <strong className="type-kpi tabular-nums text-foreground">{value}</strong>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-sm font-medium leading-snug text-muted-foreground">{label}</span>
+        {icon && <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", resolvedTone === "danger" ? "bg-danger-surface text-danger-foreground" : resolvedTone === "warning" ? "bg-warning-surface text-warning-foreground" : "bg-accent text-accent-foreground")}>{icon}</span>}
+      </div>
+      <strong className="type-kpi tabular-nums leading-none text-foreground">{value}</strong>
       {detail !== undefined && (
         <span className="text-xs leading-relaxed text-muted-foreground">
           {detail}

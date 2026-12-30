@@ -6,20 +6,20 @@ import { cn } from "../../lib/cn";
 export const buttonVariants = cva(
   [
     "inline-flex min-h-9 pointer-coarse:min-h-11 items-center justify-center gap-2",
-    "rounded-md border font-semibold whitespace-nowrap select-none",
+    "rounded-lg border font-semibold whitespace-nowrap select-none",
     "transition-[background-color,border-color,color,filter] duration-150 motion-reduce:transition-none",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-    "disabled:pointer-events-none disabled:opacity-50",
+    "disabled:pointer-events-none disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none",
   ],
   {
     variants: {
       variant: {
         primary: [
           "border-transparent bg-primary text-primary-foreground",
-          "hover:brightness-110 active:brightness-95",
+          "hover:bg-primary-hover active:bg-primary-active",
         ],
         secondary: [
-          "border-border-strong bg-secondary text-secondary-foreground",
+          "border-border bg-card text-foreground",
           "hover:bg-accent hover:text-accent-foreground",
         ],
         ghost: [
@@ -36,8 +36,8 @@ export const buttonVariants = cva(
         ],
       },
       size: {
-        sm: "px-3 py-1.5 text-xs",
-        md: "px-3.5 py-2 text-xs",
+        sm: "px-3 py-1.5 text-sm",
+        md: "px-4 py-2 text-sm",
         icon: "w-9 pointer-coarse:w-11 px-0",
       },
     },

@@ -1,27 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Gavel,
   Image as ImageIcon,
-  Radio,
-  WifiOff,
+  Video,
 } from "lucide-react";
 import { fetchAlerts, startAlertReview } from "../api/alerts";
-import type { AlertStreamStatus } from "../hooks/useAlertStream";
-import { cn } from "../lib/cn";
-import {
-  extractApiErrorMessage,
-  formatDateTime,
-  formatPercent,
-} from "../lib/formatters";
+import { extractApiErrorMessage, formatDateTime, formatPercent } from "../lib/formatters";
 import { ALERT_STATUS_LABELS, ALERT_TYPE_LABELS } from "../lib/labels";
 import {
   AlertStatus,
-  AlertType,
   type AlertDetailResponse,
   type AlertListItemResponse,
   type PageResponse,
@@ -30,60 +29,42 @@ import { AlertDecisionModal } from "./AlertDecisionModal";
 import { CaptureModal } from "./CaptureModal";
 import { PlateDisplay } from "./PlateDisplay";
 import { Button } from "./ui/Button";
-import { EmptyState, ErrorAlert, Skeleton } from "./ui/FeedbackStates";
-import {
-  Panel,
-  PanelAction,
-  PanelBody,
-  PanelDescription,
-  PanelFooter,
-  PanelHeader,
-  PanelTitle,
-} from "./ui/Panel";
+import { ErrorAlert, Skeleton } from "./ui/FeedbackStates";
 import { StatusBadge, type StatusBadgeTone } from "./ui/StatusBadge";
+import "./alerts-live.css";
 
 export interface AlertsLivePanelProps {
   enabled: boolean;
-  streamStatus: AlertStreamStatus;
   streamError: string | null;
   liveAlerts: AlertListItemResponse[];
   setLiveAlerts: Dispatch<SetStateAction<AlertListItemResponse[]>>;
   onOverlayChange?: (open: boolean) => void;
+  onCameraHighlight?: (cameraId: string | null) => void;
 }
 
 type StatusFilter = "ALL" | AlertStatus;
 
-const STATUS_FILTER_OPTIONS: ReadonlyArray<{
-  readonly value: StatusFilter;
-  readonly label: string;
-}> = [
+const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
   { value: "ALL", label: "Toutes" },
-  { value: AlertStatus.NEW, label: ALERT_STATUS_LABELS[AlertStatus.NEW] },
-  {
-    value: AlertStatus.UNDER_REVIEW,
-    label: ALERT_STATUS_LABELS[AlertStatus.UNDER_REVIEW],
-  },
-  {
-    value: AlertStatus.CONFIRMED,
-    label: ALERT_STATUS_LABELS[AlertStatus.CONFIRMED],
-  },
-  {
-    value: AlertStatus.DISMISSED,
-    label: ALERT_STATUS_LABELS[AlertStatus.DISMISSED],
-  },
+  { value: AlertStatus.NEW, label: "Nouvelles" },
+  { value: AlertStatus.UNDER_REVIEW, label: "En cours" },
+  { value: AlertStatus.CONFIRMED, label: "Confirmées" },
+  { value: AlertStatus.DISMISSED, label: "Écartées" },
 ];
+
+const EMPTY_MESSAGES: Record<StatusFilter, string> = {
+  ALL: "Aucune alerte enregistrée",
+  [AlertStatus.NEW]: "Aucune nouvelle alerte",
+  [AlertStatus.UNDER_REVIEW]: "Aucune alerte en cours",
+  [AlertStatus.CONFIRMED]: "Aucune alerte confirmée",
+  [AlertStatus.DISMISSED]: "Aucune alerte écartée",
+};
 
 const ALERT_STATUS_TONES: Record<AlertStatus, StatusBadgeTone> = {
   [AlertStatus.NEW]: "danger",
   [AlertStatus.UNDER_REVIEW]: "warning",
   [AlertStatus.CONFIRMED]: "success",
   [AlertStatus.DISMISSED]: "neutral",
-};
-
-const ALERT_TYPE_ACCENT_BORDER: Record<AlertType, string> = {
-  [AlertType.VEHICLE_MATCH]: "border-l-destructive",
-  [AlertType.ATTRIBUTE_MISMATCH]: "border-l-warning",
-  [AlertType.LOW_CONFIDENCE]: "border-l-info",
 };
 
 export function toAlertListItem(
@@ -99,8 +80,7 @@ export function toAlertListItem(
     matriculeLu: detail.detection?.matriculeLu ?? existing?.matriculeLu ?? null,
     cameraId: detail.detection?.cameraId ?? existing?.cameraId ?? null,
     cameraNom: detail.detection?.cameraNom ?? existing?.cameraNom ?? null,
-    confianceOcr:
-      detail.detection?.confianceOcr ?? existing?.confianceOcr ?? null,
+    confianceOcr: detail.detection?.confianceOcr ?? existing?.confianceOcr ?? null,
     signalementId: detail.signalement?.id ?? existing?.signalementId ?? null,
     decidedBy: detail.decidedBy,
     decidedAt: detail.decidedAt,
@@ -109,10 +89,43 @@ export function toAlertListItem(
 
 const ALERTS_PAGE_SIZE = 10;
 
+// Simulation names contain a long machine ID. Keep the full, selectable value one tap away.
+function CameraName({ name }: { name: string }) {
+  const short = name.replace(/^(Simulation CAM-[a-f0-9]{6})[a-f0-9]{12,}([a-f0-9]{4})$/i, "$1…$2");
+  const label = (
+    <>
+      <Video size={14} aria-hidden="true" />
+      <span className="sr-only">Caméra </span>
+      <span>{short}</span>
+    </>
+  );
+
+  return short === name ? (
+    <span className="live-camera-name">{label}</span>
+  ) : (
+    <details className="live-camera-details">
+      <summary className="live-camera-name" title={name}>
+        {label}
+        <ChevronDown size={14} aria-hidden="true" />
+      </summary>
+      <span>{name}</span>
+    </details>
+  );
+}
+
 export function AlertsLivePanel({
-  enabled, streamStatus: status, streamError: lastError, liveAlerts, setLiveAlerts, onOverlayChange,
+  enabled,
+  streamError: lastError,
+  liveAlerts,
+  setLiveAlerts,
+  onOverlayChange,
+  onCameraHighlight,
 }: AlertsLivePanelProps) {
   const queryClient = useQueryClient();
+  const panelRef = useRef<HTMLElement>(null);
+  const allFilterRef = useRef<HTMLButtonElement>(null);
+  const focusedCameraId = useRef<string | null>(null);
+  const reviewFocus = useRef<{ id: number; button: HTMLButtonElement } | null>(null);
   const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
@@ -150,20 +163,14 @@ export function AlertsLivePanel({
     const incoming = liveAlerts[0];
     if (!incoming || incoming.id === lastAnnouncedId.current) return;
     lastAnnouncedId.current = incoming.id;
-    const plateInfo = incoming.matriculeLu
-      ? ` — Plaque ${incoming.matriculeLu}`
-      : "";
-    setLiveAnnouncement(
-      `Nouvelle alerte : ${ALERT_TYPE_LABELS[incoming.typeAlerte]}${plateInfo}`,
-    );
+    const plateInfo = incoming.matriculeLu ? ` — Plaque ${incoming.matriculeLu}` : "";
+    setLiveAnnouncement(`Nouvelle alerte : ${ALERT_TYPE_LABELS[incoming.typeAlerte]}${plateInfo}`);
   }, [liveAlerts]);
 
   const handleAlertUpdated = useCallback(
     (updated: AlertDetailResponse) => {
       setLiveAlerts((previous) =>
-        previous.map((item) =>
-          item.id === updated.id ? toAlertListItem(updated, item) : item,
-        ),
+        previous.map((item) => (item.id === updated.id ? toAlertListItem(updated, item) : item)),
       );
       void queryClient.invalidateQueries({ queryKey: ["alerts"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
@@ -176,11 +183,38 @@ export function AlertsLivePanel({
     onSuccess: (updated) => {
       setQuickActionError(null);
       handleAlertUpdated(updated);
+      const previous = reviewFocus.current;
+      reviewFocus.current = null;
+      if (previous) {
+        requestAnimationFrame(() => {
+          if (
+            document.activeElement !== previous.button &&
+            document.activeElement !== document.body
+          )
+            return;
+          const activeFilter = panelRef.current?.querySelector<HTMLButtonElement>(
+            '.live-alerts-filters [aria-pressed="true"]',
+          );
+          const target =
+            statusFilter === AlertStatus.NEW
+              ? activeFilter
+              : panelRef.current?.querySelector<HTMLButtonElement>(
+                  `[data-examine-alert="${previous.id}"]`,
+                );
+          (target ?? activeFilter)?.focus();
+        });
+      }
     },
     onError: (err: unknown) => {
-      setQuickActionError(
-        extractApiErrorMessage(err, "Impossible de prendre en charge l'alerte."),
-      );
+      const previous = reviewFocus.current;
+      reviewFocus.current = null;
+      if (previous) {
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body && previous.button.isConnected)
+            previous.button.focus();
+        });
+      }
+      setQuickActionError(extractApiErrorMessage(err, "Impossible de prendre en charge l'alerte."));
     },
   });
 
@@ -191,8 +225,7 @@ export function AlertsLivePanel({
 
     if (page === 0) {
       for (const alert of liveAlerts) {
-        const matchesFilter =
-          statusFilter === "ALL" || alert.statut === statusFilter;
+        const matchesFilter = statusFilter === "ALL" || alert.statut === statusFilter;
         if (matchesFilter && !seenIds.has(alert.id)) {
           seenIds.add(alert.id);
           merged.push(alert);
@@ -213,96 +246,53 @@ export function AlertsLivePanel({
   }, [liveAlerts, initialPage, page, statusFilter]);
 
   const handleSelectFilter = (nextFilter: StatusFilter) => {
+    focusedCameraId.current = null;
+    onCameraHighlight?.(null);
     setStatusFilter(nextFilter);
     setPage(0);
   };
 
-  const isConnected = status === "connected";
-
   return (
-    <Panel density="compact">
-      <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className="sr-only"
-      >
+    <section ref={panelRef} className="live-alerts-panel" aria-labelledby="live-alerts-heading">
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
       </div>
 
-      <PanelHeader>
-        <div className="flex items-center gap-2">
-          <Bell className="size-4 shrink-0 text-destructive" aria-hidden="true" />
-          <PanelTitle className="tabular-nums">
-            Alertes temps réel ({alerts.length})
-          </PanelTitle>
-        </div>
-        <PanelDescription>
-          File de triage en direct et historique paginé des alertes.
-        </PanelDescription>
-        <PanelAction>
-          <StatusBadge tone={isConnected ? "success" : "neutral"} dot>
-            {isConnected ? (
-              <Radio className="size-3" aria-hidden="true" />
-            ) : (
-              <WifiOff className="size-3" aria-hidden="true" />
-            )}
-            {isConnected ? "Connecté" : "Déconnecté"}
-          </StatusBadge>
-        </PanelAction>
-      </PanelHeader>
-
-      <PanelBody className="space-y-4">
-        <div
-          role="group"
-          aria-label="Filtrer les alertes par statut"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {STATUS_FILTER_OPTIONS.map((option) => {
-            const isActive = statusFilter === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => handleSelectFilter(option.value)}
-                className={cn(
-                  "inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  isActive
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-surface-subtle text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {lastError !== null && (
-          <ErrorAlert
-            title="Flux WebSocket interrompu"
-            message={lastError}
-          />
+      <header className="live-alerts-header">
+        <h2 id="live-alerts-heading">Alertes</h2>
+        {initialPage && (
+          <span className="live-alerts-count">
+            {alerts.length}
+            <span className="sr-only">
+              {alerts.length > 1 ? " alertes affichées" : " alerte affichée"}
+            </span>
+          </span>
         )}
+      </header>
 
-        {quickActionError !== null && (
-          <ErrorAlert message={quickActionError} />
-        )}
+      <div className="live-alerts-filters" role="group" aria-label="Filtrer les alertes par statut">
+        {STATUS_FILTER_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            ref={option.value === "ALL" ? allFilterRef : undefined}
+            aria-pressed={statusFilter === option.value}
+            onClick={() => handleSelectFilter(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
 
+      <div className="live-alerts-content">
+        {lastError !== null && <ErrorAlert title="Flux WebSocket interrompu" message={lastError} />}
+        {quickActionError !== null && <ErrorAlert message={quickActionError} />}
         {isError && (
           <ErrorAlert
             title="Chargement impossible"
-            message="Impossible de charger les alertes initiales (GET /api/v1/alerts)."
+            message="Impossible de charger les alertes initiales."
             retryAction={
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  void refetch();
-                }}
-              >
+              <Button variant="secondary" size="sm" onClick={() => void refetch()}>
                 Réessayer
               </Button>
             }
@@ -310,171 +300,155 @@ export function AlertsLivePanel({
         )}
 
         {isLoading ? (
-          <div
-            className="space-y-2"
-            aria-busy="true"
-            aria-label="Chargement des alertes"
-          >
+          <div className="live-alerts-loading" aria-busy="true" aria-label="Chargement des alertes">
             {Array.from({ length: 4 }, (_, index) => (
-              <div
-                key={`alert-skeleton-${index}`}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle px-3.5 py-3"
-              >
-                <div className="space-y-2">
-                  <Skeleton className="h-3.5 w-44" />
-                  <Skeleton className="h-3 w-64" />
-                </div>
-                <Skeleton className="h-8 w-28" />
+              <div key={index} className="live-alerts-skeleton">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
               </div>
             ))}
           </div>
-        ) : alerts.length === 0 ? (
-          <EmptyState
-            icon={<Bell className="size-4" />}
-            title={
-              statusFilter === "ALL"
-                ? "Aucune alerte enregistrée"
-                : `Aucune alerte « ${ALERT_STATUS_LABELS[statusFilter]} »`
-            }
-            description={
-              statusFilter === "ALL"
-                ? "Les nouvelles détections à arbitrer apparaîtront automatiquement ici."
-                : "Aucune alerte ne correspond au filtre sélectionné."
-            }
-            action={
-              statusFilter !== "ALL" ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleSelectFilter("ALL")}
-                >
-                  Afficher toutes les alertes
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <ul
-            className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-subtle"
-            aria-label="Liste des alertes"
-          >
-            {alerts.map((alert) => (
-              <li
-                key={alert.id}
-                className={cn(
-                  "flex flex-col gap-3 border-l-2 bg-card px-3.5 py-3 transition-colors duration-150 hover:bg-muted/35 motion-reduce:transition-none sm:flex-row sm:items-center sm:justify-between",
-                  ALERT_TYPE_ACCENT_BORDER[alert.typeAlerte],
-                )}
+        ) : isError && alerts.length === 0 ? null : alerts.length === 0 ? (
+          <div className="live-alerts-empty" role="status">
+            <p>{EMPTY_MESSAGES[statusFilter]}</p>
+            {statusFilter === "ALL" ? (
+              <span>Les nouvelles alertes apparaîtront ici.</span>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  handleSelectFilter("ALL");
+                  allFilterRef.current?.focus();
+                }}
               >
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-foreground">
-                      {ALERT_TYPE_LABELS[alert.typeAlerte]}
-                    </span>
+                Afficher toutes les alertes
+              </Button>
+            )}
+          </div>
+        ) : (
+          <ul className="live-alerts-list" aria-label="Liste des alertes">
+            {alerts.map((alert) => {
+              const camera = alert.cameraNom ?? alert.cameraId ?? "—";
+              const reviewing =
+                quickReviewMutation.isPending && quickReviewMutation.variables === alert.id;
+              return (
+                <li
+                  className="live-alerts-item"
+                  key={alert.id}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") onCameraHighlight?.(alert.cameraId);
+                  }}
+                  onPointerLeave={() => onCameraHighlight?.(focusedCameraId.current)}
+                  onFocus={() => {
+                    focusedCameraId.current = alert.cameraId;
+                    onCameraHighlight?.(alert.cameraId);
+                  }}
+                  onBlur={(event) => {
+                    if (event.currentTarget.contains(event.relatedTarget)) return;
+                    focusedCameraId.current = null;
+                    onCameraHighlight?.(null);
+                  }}
+                >
+                  <div className="live-alerts-item-heading">
+                    <span className="live-alerts-type">{ALERT_TYPE_LABELS[alert.typeAlerte]}</span>
                     <StatusBadge tone={ALERT_STATUS_TONES[alert.statut]} dot>
                       {ALERT_STATUS_LABELS[alert.statut]}
                     </StatusBadge>
-                    <PlateDisplay value={alert.matriculeLu} />
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <div className="live-alerts-reading">
                     <span>
-                      Caméra :{" "}
-                      <span className="text-foreground">
-                        {alert.cameraNom ?? alert.cameraId ?? "—"}
-                      </span>
+                      Plaque <PlateDisplay value={alert.matriculeLu} />
                     </span>
-                    <span className="tabular-nums">
-                      OCR :{" "}
-                      <span className="font-medium text-foreground">
-                        {formatPercent(alert.confianceOcr)}
-                      </span>
+                    <span>
+                      OCR <strong>{formatPercent(alert.confianceOcr)}</strong>
                     </span>
-                    <time
-                      dateTime={alert.createdAt}
-                      className="tabular-nums text-muted-foreground"
-                    >
-                      {formatDateTime(alert.createdAt)}
-                    </time>
                   </div>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
-                  {alert.statut === AlertStatus.NEW && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={
-                        quickReviewMutation.isPending &&
-                        quickReviewMutation.variables === alert.id
-                      }
-                      disabled={quickReviewMutation.isPending}
-                      onClick={() => quickReviewMutation.mutate(alert.id)}
+                  <div className="live-alerts-meta">
+                    <CameraName name={camera} />
+                    <time dateTime={alert.createdAt}>{formatDateTime(alert.createdAt)}</time>
+                  </div>
+                  <div className="live-alerts-actions">
+                    <button
+                      type="button"
+                      className="live-alerts-examine"
+                      data-examine-alert={alert.id}
+                      onClick={() => setSelectedAlertId(alert.id)}
+                      aria-label={`Examiner l’alerte ${alert.id}`}
                     >
-                      <ClipboardCheck className="size-3.5" aria-hidden="true" />
-                      Prendre en charge
-                    </Button>
-                  )}
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setSelectedAlertId(alert.id)}
-                  >
-                    <Gavel className="size-3.5" aria-hidden="true" />
-                    Examiner / Décider
-                  </Button>
-                  {alert.detectionId !== null && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        const detectionId = alert.detectionId;
-                        if (detectionId !== null) {
-                          setSelectedCapture({
-                            detectionId,
-                            plateLabel: alert.matriculeLu ?? "Inconnue",
-                          });
-                        }
-                      }}
-                    >
-                      <ImageIcon className="size-3.5" aria-hidden="true" />
-                      Voir capture
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
+                      Examiner
+                    </button>
+                    {alert.statut === AlertStatus.NEW && (
+                      <button
+                        type="button"
+                        className="live-alerts-take"
+                        disabled={quickReviewMutation.isPending}
+                        aria-busy={reviewing || undefined}
+                        onClick={(event) => {
+                          if (quickReviewMutation.isPending) return;
+                          reviewFocus.current = { id: alert.id, button: event.currentTarget };
+                          quickReviewMutation.mutate(alert.id);
+                        }}
+                        aria-label={`Prendre en charge l’alerte ${alert.id}`}
+                      >
+                        <ClipboardCheck size={15} aria-hidden="true" />
+                        {reviewing ? "Prise en charge…" : "Prendre en charge"}
+                      </button>
+                    )}
+                    {alert.detectionId !== null && (
+                      <button
+                        type="button"
+                        className="live-alerts-capture"
+                        title="Voir la capture"
+                        aria-label={`Voir la capture de l’alerte ${alert.id}`}
+                        onClick={() => {
+                          const detectionId = alert.detectionId;
+                          if (detectionId !== null)
+                            setSelectedCapture({
+                              detectionId,
+                              plateLabel: alert.matriculeLu ?? "Inconnue",
+                            });
+                        }}
+                      >
+                        <ImageIcon size={17} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
-      </PanelBody>
+      </div>
 
       {initialPage && initialPage.totalPages > 1 && (
-        <PanelFooter className="text-xs text-muted-foreground">
-          <span className="tabular-nums">
-            Page {initialPage.page + 1} sur {initialPage.totalPages} (
-            {initialPage.totalElements} alerte(s))
+        <footer className="live-alerts-footer">
+          <span>
+            Page {initialPage.page + 1} sur {initialPage.totalPages} sur un total de{" "}
+            {initialPage.totalElements} alertes
           </span>
-          <div className="flex items-center gap-1.5">
+          <div>
             <Button
               variant="secondary"
-              size="sm"
+              size="icon"
+              aria-label="Page précédente"
               disabled={initialPage.first}
               onClick={() => setPage((current) => Math.max(0, current - 1))}
             >
-              <ChevronLeft className="size-3.5" aria-hidden="true" />
-              Précédent
+              <ChevronLeft size={16} aria-hidden="true" />
             </Button>
             <Button
               variant="secondary"
-              size="sm"
+              size="icon"
+              aria-label="Page suivante"
               disabled={initialPage.last}
               onClick={() => setPage((current) => current + 1)}
             >
-              Suivant
-              <ChevronRight className="size-3.5" aria-hidden="true" />
+              <ChevronRight size={16} aria-hidden="true" />
             </Button>
           </div>
-        </PanelFooter>
+        </footer>
       )}
 
       {selectedAlertId !== null && (
@@ -484,7 +458,6 @@ export function AlertsLivePanel({
           onClose={() => setSelectedAlertId(null)}
         />
       )}
-
       {selectedCapture && (
         <CaptureModal
           detectionId={selectedCapture.detectionId}
@@ -492,6 +465,6 @@ export function AlertsLivePanel({
           onClose={() => setSelectedCapture(null)}
         />
       )}
-    </Panel>
+    </section>
   );
 }

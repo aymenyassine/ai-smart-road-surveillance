@@ -2,6 +2,8 @@
 
 Ce guide permet de lancer l'architecture de développement : l'infrastructure Docker, le backend Spring Boot et l'interface par rôles `smartroad-frontend/`.
 
+La recherche de lieux des écrans Caméras et Simulation envoie le texte saisi au fournisseur Nominatim lors de la validation explicite. `GEOCODING_BASE_URL` permet de choisir un serveur compatible. Par défaut, il s'agit du service public OpenStreetMap. Celui-ci impose notamment une limite de 1 requête par seconde pour l'application et interdit l'autocomplétion. Le backend limite les requêtes et met les résultats en cache en mémoire pour une instance. En cas de déploiement multi-instance, prévoir une limitation partagée ou un fournisseur adapté. Éviter de saisir des données confidentielles. Voir la [politique Nominatim](https://operations.osmfoundation.org/policies/nominatim/).
+
 ## 0. Préparer les secrets locaux (`.env`, ignoré par Git)
 
 ```bash

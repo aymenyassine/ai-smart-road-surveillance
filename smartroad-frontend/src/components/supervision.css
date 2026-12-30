@@ -1,0 +1,144 @@
+.supervision-workspace {
+  container: supervision / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--console-gap);
+}
+.supervision-tools,
+.supervision-jump {
+  display: flex;
+  align-items: center;
+}
+.supervision-tools { flex-wrap: wrap; gap: .25rem 1rem; }
+.supervision-tools [data-slot="status-badge"] { font-size: .8125rem; padding-block: .3125rem; }
+.supervision-jump {
+  justify-content: center;
+  min-height: 2.75rem;
+  gap: .375rem;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+.supervision-jump:hover { text-decoration: underline; text-underline-offset: .25em; }
+.supervision-body {
+  display: grid;
+  align-items: start;
+  gap: var(--console-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+.supervision-map, .supervision-queue { min-width: 0; }
+.supervision-map, #supervision-top { scroll-margin-block: 1rem; }
+.supervision-map:focus-visible, #supervision-top:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: .25rem;
+}
+.network-map-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 3.75rem;
+  padding: .375rem 1.25rem;
+}
+.network-map-header h2 {
+  font-size: 1.125rem;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.network-camera-count {
+  min-width: 1.5625rem;
+  padding: .125rem .4375rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.network-map-header .map-fit-button {
+  margin-inline-start: auto;
+  padding: .375rem .625rem;
+  gap: .375rem;
+  border-radius: .375rem;
+  color: var(--primary);
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.supervision-map [data-slot="panel-footer"] {
+  font-size: .8125rem;
+  min-height: 3rem;
+  padding: .625rem 1.25rem;
+}
+.supervision-map .sr-expanded-map {
+  height: clamp(19rem, 60dvh, 36rem);
+  font-family: inherit;
+}
+.sr-expanded-map .sr-camera-marker:is(.is-highlighted, :focus-visible) span {
+  background: var(--primary-foreground);
+  color: var(--primary);
+  outline: 3px solid var(--primary);
+  outline-offset: 1px;
+}
+.sr-expanded-map .leaflet-popup-content-wrapper,
+.sr-expanded-map .leaflet-popup-tip {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.sr-expanded-map .leaflet-popup-content {
+  max-width: min(17rem, 100cqi - 4rem);
+  margin: .875rem 1rem;
+  overflow-wrap: anywhere;
+}
+.sr-expanded-map .leaflet-popup-content p { margin: .375rem 0; font-size: .8125rem; }
+.sr-expanded-map .leaflet-popup-content p:first-child { padding-inline-end: 1.75rem; }
+.sr-expanded-map.leaflet-container a.leaflet-popup-close-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--foreground);
+  font: 1.25rem/2.75rem var(--font-ui-sans);
+}
+.sr-expanded-map .leaflet-bottom .leaflet-control-zoom {
+  display: flex;
+  box-shadow: none;
+  border: 1px solid var(--border-strong);
+  margin-bottom: 1.875rem;
+}
+.sr-expanded-map .leaflet-control-zoom a {
+  border-bottom: 0;
+  border-radius: 0;
+}
+.sr-expanded-map .leaflet-control-zoom a + a { border-left: 1px solid var(--border); }
+.sr-expanded-map .leaflet-control-zoom a.leaflet-disabled { opacity: .6; }
+.sr-expanded-map a.leaflet-popup-close-button:focus-visible,
+.sr-expanded-map .leaflet-control-zoom a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+}
+@container panel (max-width: 25rem) {
+  .network-map-header { padding-inline: .875rem; min-height: 3.5rem; }
+  .network-map-header .map-fit-button span { display: none; }
+  .supervision-map [data-slot="panel-footer"] { padding-inline: .875rem; }
+}
+@container supervision (min-width: 55rem) {
+  .supervision-body { grid-template-columns: minmax(0, 1.3fr) minmax(25rem, 1fr); }
+  .supervision-queue { grid-area: 1 / 2; }
+  .supervision-map {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 1rem;
+  }
+  .supervision-map .sr-expanded-map {
+    height: clamp(20rem, 100dvh - 18.75rem, 50rem);
+  }
+  .supervision-jump { display: none; }
+}
+@container supervision (max-width: 35rem) {
+  .supervision-tools { width: 100%; justify-content: space-between; }
+  .supervision-workspace .console-heading { gap: .25rem; }
+}
+@media (pointer: coarse) {
+  .network-map-header .map-fit-button { min-width: 2.75rem; min-height: 2.75rem; }
+  .sr-expanded-map .leaflet-control-zoom a { width: 2.75rem; height: 2.75rem; line-height: 2.75rem; }
+}

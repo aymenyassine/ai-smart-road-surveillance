@@ -24,7 +24,7 @@ function usePanelContext(componentName: string): PanelContextValue {
 
 export const panelVariants = cva(
   [
-    "@container/panel flex min-w-0 flex-col overflow-hidden rounded-xl border",
+    "@container/panel flex min-w-0 flex-col overflow-hidden rounded-lg border",
     "shadow-[inset_0_1px_0_0_var(--bezel-highlight)]",
     "transition-colors duration-150 motion-reduce:transition-none",
   ],
@@ -59,7 +59,7 @@ export const panelVariants = cva(
 
 const panelHeaderVariants = cva(
   [
-    "grid auto-rows-min items-start gap-x-4 gap-y-1 border-b border-border bg-muted/40",
+    "grid auto-rows-min items-start gap-x-4 gap-y-1 border-b border-border",
     "has-data-[slot=panel-action]:grid-cols-[1fr_auto]",
   ],
   {
@@ -91,7 +91,7 @@ const panelBodyVariants = cva("flex-1", {
 
 const panelFooterVariants = cva(
   [
-    "flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/30",
+    "flex flex-wrap items-center justify-between gap-3 border-t border-border",
     "@sm/panel:flex-nowrap",
   ],
   {
@@ -187,7 +187,7 @@ export function PanelTitle({
       ref={ref}
       data-slot="panel-title"
       className={cn(
-        "col-start-1 text-base font-semibold tracking-[-0.015em] text-balance leading-snug",
+        "col-start-1 text-base font-semibold tracking-[-0.025em] text-balance leading-snug",
         tone === "destructive" ? "text-destructive-foreground" : "text-foreground",
         className,
       )}

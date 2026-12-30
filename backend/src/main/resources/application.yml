@@ -25,6 +25,8 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
 
 smartroad:
+  geocoding:
+    base-url: ${GEOCODING_BASE_URL:https://nominatim.openstreetmap.org}
   sumo:
     base-url: ${SUMO_SERVICE_URL:http://127.0.0.1:8090}
     service-token: ${SUMO_SERVICE_TOKEN:}

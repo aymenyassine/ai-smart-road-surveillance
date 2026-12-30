@@ -244,7 +244,7 @@ class CameraServiceTest {
     }
 
     @Test
-    void upsertForSimulationUpdatesExistingCameraWithLatestConfiguration() {
+    void upsertForSimulationPreservesExistingNameAndUpdatesConfiguration() {
         SimulationCameraRequest request = new SimulationCameraRequest(
                 "camera-existing", 33.5861, -7.6328, 7.0, 25.0, -12.0, 65.0
         );
@@ -255,7 +255,7 @@ class CameraServiceTest {
 
         CameraResponse response = cameraService.upsertForSimulation(request);
 
-        assertThat(response.nom()).isEqualTo("Simulation camera-existing");
+        assertThat(response.nom()).isEqualTo("Old name");
         assertThat(response.latitude()).isEqualTo(33.5861);
         assertThat(response.longitude()).isEqualTo(-7.6328);
         assertThat(response.hauteur()).isEqualTo(7.0);
