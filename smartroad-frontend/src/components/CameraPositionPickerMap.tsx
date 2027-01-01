@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import markerIconUrl from "leaflet/dist/images/marker-icon.png";
 import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
+import { LocationSearch } from "./LocationSearch";
 
 const PICKER_ICON = L.icon({
   iconUrl: markerIconUrl,
@@ -27,6 +28,7 @@ export function CameraPositionPickerMap({ latitude, longitude, onSelect }: Props
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const onSelectRef = useRef(onSelect);
+  const [searchFocus, setSearchFocus] = useState<{ latitude: number; longitude: number } | null>(null);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -67,14 +69,25 @@ export function CameraPositionPickerMap({ latitude, longitude, onSelect }: Props
 
     const position: L.LatLngTuple = [latitude, longitude];
     marker.setLatLng(position);
-    map.panTo(position);
-  }, [latitude, longitude]);
+    if (searchFocus?.latitude === latitude && searchFocus.longitude === longitude) {
+      map.flyTo(position, 16, { animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+    } else {
+      map.panTo(position);
+    }
+  }, [latitude, longitude, searchFocus]);
 
   return (
-    <div
-      ref={containerRef}
-      className="isolate relative z-0 h-48 w-full cursor-crosshair overflow-hidden rounded-lg border border-border bg-surface-subtle"
-      aria-label="Carte de sélection de la position de la caméra"
-    />
+    <div className="space-y-3">
+      <LocationSearch onSelect={(lat, lng) => {
+        // The camera form stores coordinates to six decimal places.
+        setSearchFocus({ latitude: Number(lat.toFixed(6)), longitude: Number(lng.toFixed(6)) });
+        onSelectRef.current(lat, lng);
+      }} />
+      <div
+        ref={containerRef}
+        className="isolate relative z-0 h-48 w-full cursor-crosshair overflow-hidden rounded-lg border border-border bg-surface-subtle"
+        aria-label="Carte de sélection de la position de la caméra"
+      />
+    </div>
   );
 }

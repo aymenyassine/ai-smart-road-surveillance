@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { SimulationVehicle } from "../api/simulation";
 import { MAX_SIMULATION_VEHICLES, type SimulationCameraRequest } from "../types/domain";
 import { SimulationLocationMap } from "./SimulationLocationMap";
+import { LocationSearch } from "./LocationSearch";
 import { Button } from "./ui/Button";
 import { FormField, Input } from "./ui/FormField";
 
@@ -24,6 +26,7 @@ interface Props {
 }
 
 export function SimulationConfigurationForm(props: Props) {
+  const [searchFocus, setSearchFocus] = useState<{ latitude: number; longitude: number } | null>(null);
   const moveCenter = (nextLatitude: number, nextLongitude: number) => {
     props.onLatitudeChange(nextLatitude);
     props.onLongitudeChange(nextLongitude);
@@ -63,111 +66,131 @@ export function SimulationConfigurationForm(props: Props) {
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={props.mapMode === "center" ? "primary" : "secondary"}
-          disabled={props.disabled}
-          onClick={() => props.onMapModeChange("center")}
-        >
-          Choisir le centre
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={props.mapMode === "camera" ? "primary" : "secondary"}
-          disabled={props.disabled || props.cameras.length >= 8}
-          onClick={() => props.onMapModeChange("camera")}
-          className="tabular-nums"
-        >
-          Ajouter caméra ({props.cameras.length}/8)
-        </Button>
-        {props.onLoadBackendCameras && (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
+      <div className="simulation-editor">
+        <section className="min-w-0 space-y-3" aria-labelledby="simulation-zone-title">
+          <h3 id="simulation-zone-title" className="text-base font-semibold">Zone de circulation</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={props.mapMode === "center" ? "primary" : "secondary"}
+              disabled={props.disabled}
+              onClick={() => props.onMapModeChange("center")}
+            >
+              Choisir le centre
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={props.mapMode === "camera" ? "primary" : "secondary"}
+              disabled={props.disabled || props.cameras.length >= 8}
+              onClick={() => props.onMapModeChange("camera")}
+              className="tabular-nums"
+            >
+              Ajouter caméra ({props.cameras.length}/8)
+            </Button>
+            {props.onLoadBackendCameras && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={props.disabled}
+                onClick={props.onLoadBackendCameras}
+                className="tabular-nums"
+              >
+                Charger caméras de la zone ({props.backendCamerasInZoneCount ?? 0})
+              </Button>
+            )}
+          </div>
+
+          <LocationSearch
             disabled={props.disabled}
-            onClick={props.onLoadBackendCameras}
-            className="tabular-nums"
-          >
-            Charger caméras de la zone ({props.backendCamerasInZoneCount ?? 0})
-          </Button>
-        )}
+            onSelect={(latitude, longitude) => {
+              if (props.disabled) return;
+              props.onMapModeChange("center");
+              setSearchFocus({ latitude, longitude });
+              moveCenter(latitude, longitude);
+            }}
+          />
+          <SimulationLocationMap
+            latitude={props.latitude}
+            longitude={props.longitude}
+            radiusMeters={props.radiusMeters}
+            cameras={props.cameras}
+            vehicles={props.vehicles}
+            searchFocus={searchFocus}
+            onMapClick={props.disabled ? undefined : handleMapClick}
+          />
+          <p className="text-sm text-muted-foreground" role="status">
+            {props.disabled
+              ? "Configuration verrouillée pendant la simulation."
+              : props.mapMode === "center"
+                ? "Mode centre · Cliquez sur la carte pour déplacer le centre."
+                : "Mode caméra · Cliquez sur la carte pour ajouter une caméra."}
+          </p>
+        </section>
+        <section className="simulation-settings min-w-0 space-y-4" aria-labelledby="simulation-settings-title">
+          <h3 id="simulation-settings-title" className="text-base font-semibold">Paramètres du scénario</h3>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+            <FormField label="Latitude">
+              <Input
+                type="number"
+                min={-85}
+                max={85}
+                step="any"
+                disabled={props.disabled}
+                value={props.latitude}
+                onChange={(event) => props.onLatitudeChange(Number(event.target.value))}
+                className="tabular-nums"
+              />
+            </FormField>
+            <FormField label="Longitude">
+              <Input
+                type="number"
+                min={-180}
+                max={180}
+                step="any"
+                disabled={props.disabled}
+                value={props.longitude}
+                onChange={(event) => props.onLongitudeChange(Number(event.target.value))}
+                className="tabular-nums"
+              />
+            </FormField>
+            <FormField label="Rayon (250–1500 m)">
+              <Input
+                type="number"
+                min={250}
+                max={1500}
+                step={50}
+                disabled={props.disabled}
+                value={props.radiusMeters}
+                onChange={(event) => props.onRadiusChange(Number(event.target.value))}
+                className="tabular-nums"
+              />
+            </FormField>
+            <FormField label={`Véhicules (1–${MAX_SIMULATION_VEHICLES})`}>
+              <Input
+                type="number"
+                min={1}
+                max={MAX_SIMULATION_VEHICLES}
+                step={1}
+                disabled={props.disabled}
+                value={props.vehicleCount}
+                onChange={(event) => props.onVehicleCountChange(Number(event.target.value))}
+                className="tabular-nums"
+              />
+            </FormField>
+          </div>
+
+          <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
+            Les départs et destinations restent aléatoires. Chaque trajet passe par le segment routier d’une caméra configurée; l’affectation tourne entre les caméras, et chacune reçoit au moins un trajet si leur nombre ne dépasse pas celui des véhicules.
+          </p>
+        </section>
       </div>
 
-      <SimulationLocationMap
-        latitude={props.latitude}
-        longitude={props.longitude}
-        radiusMeters={props.radiusMeters}
-        cameras={props.cameras}
-        vehicles={props.vehicles}
-        onMapClick={props.disabled ? undefined : handleMapClick}
-      />
-      <p className="text-sm text-muted-foreground" role="status">
-        {props.disabled
-          ? "Configuration verrouillée pendant la simulation."
-          : props.mapMode === "center"
-            ? "Mode centre · Cliquez sur la carte pour déplacer le centre."
-            : "Mode caméra · Cliquez sur la carte pour ajouter une caméra."}
-      </p>
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
-        <FormField label="Latitude">
-          <Input
-            type="number"
-            min={-85}
-            max={85}
-            step="any"
-            disabled={props.disabled}
-            value={props.latitude}
-            onChange={(event) => props.onLatitudeChange(Number(event.target.value))}
-            className="tabular-nums"
-          />
-        </FormField>
-        <FormField label="Longitude">
-          <Input
-            type="number"
-            min={-180}
-            max={180}
-            step="any"
-            disabled={props.disabled}
-            value={props.longitude}
-            onChange={(event) => props.onLongitudeChange(Number(event.target.value))}
-            className="tabular-nums"
-          />
-        </FormField>
-        <FormField label="Rayon (250–1500 m)">
-          <Input
-            type="number"
-            min={250}
-            max={1500}
-            step={50}
-            disabled={props.disabled}
-            value={props.radiusMeters}
-            onChange={(event) => props.onRadiusChange(Number(event.target.value))}
-            className="tabular-nums"
-          />
-        </FormField>
-        <FormField label={`Véhicules (1–${MAX_SIMULATION_VEHICLES})`}>
-          <Input
-            type="number"
-            min={1}
-            max={MAX_SIMULATION_VEHICLES}
-            step={1}
-            disabled={props.disabled}
-            value={props.vehicleCount}
-            onChange={(event) => props.onVehicleCountChange(Number(event.target.value))}
-            className="tabular-nums"
-          />
-        </FormField>
-      </div>
-
-      <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
-        Les départs et destinations restent aléatoires. Chaque trajet passe par le segment routier d’une caméra configurée; l’affectation tourne entre les caméras, et chacune reçoit au moins un trajet si leur nombre ne dépasse pas celui des véhicules.
-      </p>
-
+      <h3 className="border-t border-border pt-5 text-base font-semibold">
+        Caméras configurées <span className="text-sm font-normal text-muted-foreground">· {props.cameras.length}</span>
+      </h3>
       {props.cameras.length === 0 && (
         <p
           role="status"

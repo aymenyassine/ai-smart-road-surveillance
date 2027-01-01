@@ -1,0 +1,78 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+.sr-app-sidebar,
+.sr-app-header,
+.dashboard-page,
+.supervision-workspace {
+  font-family: "IBM Plex Sans", var(--font-ui-sans);
+}
+
+.dashboard-page,
+.supervision-workspace {
+  --console-pad: clamp(1rem, 1.6vw, 1.625rem);
+  --console-gap: clamp(1rem, 1.4vw, 1.5rem);
+  min-width: 0;
+}
+#main-content:has(.supervision-workspace, .dashboard-page) {
+  /* Keep absolutely positioned assistive labels inside this scroll area. */
+  position: relative;
+  scrollbar-gutter: stable;
+}
+.console-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .625rem 1.5rem;
+  min-width: 0;
+  margin-block-end: .25rem;
+}
+.console-heading h1 {
+  font-size: clamp(1.625rem, 1.32rem + .74vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+
+/* Shared page rhythm and map controls */
+.workspace-heading{padding-block:0 1.25rem;border-bottom:1px solid var(--border);position:relative}
+.workspace-heading h1{font-size:clamp(1.65rem,1.35rem + 1vw,2.4rem);font-weight:650;letter-spacing:-.045em;line-height:1.15}
+.workspace-heading .type-eyebrow{color:var(--primary);font-size:.68rem;letter-spacing:.12em}
+.map-fit-button{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--muted-foreground);cursor:pointer}
+.map-fit-button:hover{background:var(--accent);color:var(--accent-foreground)}
+.map-fit-button:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+
+.leaflet-container{font-family:var(--font-ui-sans)}
+.leaflet-control-zoom a{color:var(--foreground)!important;background:var(--card)!important;border-color:var(--border)!important}
+
+.sr-camera-marker{display:grid;place-items:center;background:transparent;border:0}
+.sr-camera-marker span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--primary);color:var(--primary-foreground);border:2px solid var(--card);box-shadow:0 2px 7px color-mix(in oklch,var(--foreground) 30%,transparent)}
+.sr-camera-marker svg{width:17px;height:17px}
+
+.simulation-editor {
+  display: grid;
+  gap: 1.5rem;
+  padding-block-start: 0.5rem;
+}
+.simulation-settings {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 1rem;
+}
+@media (min-width: 80rem) {
+  .simulation-editor {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  }
+  .simulation-settings {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
+    padding-block-start: 0;
+    padding-inline-start: 1.5rem;
+  }
+}

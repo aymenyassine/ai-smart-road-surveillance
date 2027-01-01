@@ -29,7 +29,7 @@ function readStoredTheme(): ThemeMode {
   } catch {
     // Ignore storage access errors in restricted browser contexts.
   }
-  return "dark";
+  return "light";
 }
 
 function applyThemeToDocument(theme: ThemeMode): void {

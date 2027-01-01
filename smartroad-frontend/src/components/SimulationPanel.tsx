@@ -100,6 +100,8 @@ export function SimulationPanel() {
   const statusQuery = useQuery<SimulationRunResponse>({
     queryKey: ["simulation-status"],
     queryFn: fetchSimulationStatus,
+    refetchOnMount: "always",
+    refetchInterval: 5_000,
   });
 
   const backendCamerasQuery = useQuery<CameraResponse[]>({
@@ -145,7 +147,8 @@ export function SimulationPanel() {
     }
   };
 
-  const isRunning = statusQuery.data?.etat === SimulationState.RUNNING;
+  const statusReady = statusQuery.isSuccess && statusQuery.isFetchedAfterMount;
+  const isRunning = statusReady && statusQuery.data?.etat === SimulationState.RUNNING;
 
   const vehiclesQuery = useQuery<SimulationVehiclesResponse>({
     queryKey: ["simulation-vehicles"],
@@ -164,17 +167,20 @@ export function SimulationPanel() {
 
   const invalidateSimulation = () => {
     setActionError(null);
-    void queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
     void queryClient.invalidateQueries({ queryKey: ["simulation-runs"] });
     void queryClient.invalidateQueries({ queryKey: ["simulation-vehicles"] });
     void queryClient.invalidateQueries({
       queryKey: ["simulation-backend-cameras"],
     });
     void queryClient.invalidateQueries({ queryKey: ["cameras"] });
+    // Keep the mutation pending until the authoritative status is refreshed.
+    return queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
   };
 
   const handleMutationError = (err: unknown, fallback: string) => {
     setActionError(extractApiErrorMessage(err, fallback));
+    // Another client may have changed the active run since the last status fetch.
+    return queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
   };
 
   const startMutation = useMutation({
@@ -212,9 +218,8 @@ export function SimulationPanel() {
     },
     onSuccess: invalidateSimulation,
     onError: (err: unknown) => {
-      void queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
       void queryClient.invalidateQueries({ queryKey: ["simulation-runs"] });
-      handleMutationError(err, "Impossible de relancer la simulation.");
+      return handleMutationError(err, "Impossible de relancer la simulation.");
     },
   });
 
@@ -268,11 +273,11 @@ export function SimulationPanel() {
         camera.fov <= 179,
     );
 
-  const canStart = currentState === SimulationState.STOPPED && validConfiguration;
-  const canPause = currentState === SimulationState.RUNNING;
+  const canStart = statusReady && currentState === SimulationState.STOPPED && validConfiguration;
+  const canPause = statusReady && currentState === SimulationState.RUNNING;
   const canStop =
-    currentState === SimulationState.RUNNING ||
-    currentState === SimulationState.PAUSED;
+    statusReady &&
+    (currentState === SimulationState.RUNNING || currentState === SimulationState.PAUSED);
   const canRestart = canStop && validConfiguration;
   const isSumoFinished = isRunning && Boolean(vehiclesQuery.data?.finished);
 
@@ -288,7 +293,7 @@ export function SimulationPanel() {
               className="size-4 shrink-0 text-primary"
               aria-hidden="true"
             />
-            <PanelTitle>Pilotage de la simulation</PanelTitle>
+            <PanelTitle>Pilotage du scénario</PanelTitle>
           </div>
           <PanelAction className="flex-wrap">
             {isRunning && (
@@ -301,8 +306,10 @@ export function SimulationPanel() {
                   : `${activeVehicles.length} véhicule(s) actif(s)`}
               </StatusBadge>
             )}
-            <StatusBadge tone={SIMULATION_STATE_TONES[currentState]} dot>
-              {SIMULATION_STATE_LABELS[currentState]}
+            <StatusBadge tone={statusReady ? SIMULATION_STATE_TONES[currentState] : "neutral"} dot>
+              {statusReady
+                ? SIMULATION_STATE_LABELS[currentState]
+                : statusQuery.isError ? "État indisponible" : "Chargement…"}
             </StatusBadge>
           </PanelAction>
         </PanelHeader>
@@ -317,7 +324,7 @@ export function SimulationPanel() {
 
           {actionError && <ErrorAlert message={actionError} />}
 
-          {!validConfiguration && currentState === SimulationState.STOPPED && (
+          {statusReady && cameras.length > 0 && !validConfiguration && currentState === SimulationState.STOPPED && (
             <p
               role="status"
               className="rounded-lg border border-warning/35 bg-warning-surface px-3.5 py-2.5 text-xs text-warning-foreground text-pretty"
@@ -326,7 +333,7 @@ export function SimulationPanel() {
             </p>
           )}
 
-          <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-4 text-xs sm:grid-cols-3">
+          <div className="grid gap-4 text-sm sm:grid-cols-[2fr_1fr_1fr]">
             <div>
               <p className="text-muted-foreground">
                 {currentState === SimulationState.RUNNING ||
@@ -352,11 +359,11 @@ export function SimulationPanel() {
             </div>
           </div>
 
-        <div className="rounded-lg border border-border bg-surface-subtle p-3">
+        <div className="border-y border-border py-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
-              variant="success"
+              variant="primary"
               size="sm"
               loading={startMutation.isPending}
               disabled={!canStart || isBusy}
@@ -409,7 +416,7 @@ export function SimulationPanel() {
             cameras={cameras}
             vehicles={activeVehicles}
             mapMode={mapMode}
-            disabled={currentState !== SimulationState.STOPPED || isBusy}
+            disabled={!statusReady || currentState !== SimulationState.STOPPED || isBusy}
             backendCamerasInZoneCount={backendCamerasInZone.length}
             onLatitudeChange={setLatitude}
             onLongitudeChange={setLongitude}
@@ -427,7 +434,7 @@ export function SimulationPanel() {
       <Panel>
         <PanelHeader>
           <PanelTitle className="tabular-nums">
-            Historique des runs ({runsPage?.totalElements ?? 0})
+            Historique des simulations{runsPage ? ` (${runsPage.totalElements})` : ""}
           </PanelTitle>
         </PanelHeader>
 
@@ -441,7 +448,7 @@ export function SimulationPanel() {
 
           {runsQuery.isLoading ? (
             <TableSkeleton rows={5} columns={5} />
-          ) : runs.length === 0 ? (
+          ) : runsQuery.isError && runs.length === 0 ? null : runs.length === 0 ? (
             <EmptyState
               icon={<History className="size-5" />}
               title="Aucun run de simulation enregistré"

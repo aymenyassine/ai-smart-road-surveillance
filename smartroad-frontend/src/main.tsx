@@ -5,6 +5,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { ThemeProvider } from "./theme/ThemeContext";
 import App from "./App";
 import "./index.css";
+import "./workspace.css";
 
 const queryClient = new QueryClient();
 

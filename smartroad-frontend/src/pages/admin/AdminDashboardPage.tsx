@@ -1,139 +1,72 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Cpu, Play, Radar, RefreshCw } from "lucide-react";
-import type { ComponentType } from "react";
-import { Link } from "react-router-dom";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  RadialBar,
-  RadialBarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  ChevronRight,
+  Clock3,
+  Cpu,
+  MapPin,
+  Play,
+  Radar,
+  Server,
+  type LucideIcon,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { fetchSimulationStatus } from "../../api/simulation";
 import { fetchDashboardStats } from "../../api/stats";
 import { fetchAiWorkerHealth, fetchBackendHealth } from "../../api/system";
-import { EmptyState, ErrorAlert, Skeleton } from "../../components/ui/FeedbackStates";
+import { Button, buttonVariants } from "../../components/ui/Button";
+import { ErrorAlert, Skeleton } from "../../components/ui/FeedbackStates";
 import { MetricCard } from "../../components/ui/MetricCard";
-import {
-  Panel,
-  PanelAction,
-  PanelBody,
-  PanelDescription,
-  PanelHeader,
-  PanelTitle,
-} from "../../components/ui/Panel";
+import { Panel, PanelHeader, PanelTitle } from "../../components/ui/Panel";
 import { StatusBadge, type StatusBadgeTone } from "../../components/ui/StatusBadge";
-import { SimulationState } from "../../types/domain";
+import { SimulationState, type DashboardStatsResponse } from "../../types/domain";
+import "./dashboard.css";
 
-interface ChartTooltipPayloadItem {
-  readonly name?: string;
-  readonly value?: number | string;
-  readonly color?: string;
-}
+const formatCount = (value: number) => value.toLocaleString("fr-FR");
+const formatShare = new Intl.NumberFormat("fr-FR", { style: "percent" });
 
-interface ChartTooltipProps {
-  readonly active?: boolean;
-  readonly payload?: ReadonlyArray<ChartTooltipPayloadItem>;
-  readonly label?: string | number;
-}
+type ServiceState = { readonly label: string; readonly tone: StatusBadgeTone };
 
-function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
-  if (!active || !payload?.length) {
-    return null;
-  }
-
-  return (
-    <div className="rounded-lg border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-[var(--elevation-overlay)]">
-      {label !== undefined && label !== "" && (
-        <p className="mb-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-          {label}
-        </p>
-      )}
-      <div className="space-y-1">
-        {payload.map((entry, index) => (
-          <p
-            key={`${entry.name ?? "item"}-${index}`}
-            className="flex items-center justify-between gap-4 tabular-nums"
-          >
-            <span className="flex items-center gap-1.5 text-muted-foreground">
-              <svg className="size-2 shrink-0" viewBox="0 0 8 8" aria-hidden="true">
-                <circle cx="4" cy="4" r="4" fill={entry.color ?? "var(--chart-1)"} />
-              </svg>
-              <span>{entry.name ?? "Valeur"}</span>
-            </span>
-            <span className="font-semibold text-foreground">{entry.value ?? 0}</span>
-          </p>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-interface ServiceCardProps {
-  readonly label: string;
-  readonly statusLabel: string;
-  readonly tone: StatusBadgeTone;
+interface ServiceRowProps {
+  readonly name: string;
   readonly detail: string;
+  readonly state: ServiceState;
+  readonly icon: LucideIcon;
+  readonly action?: { to: string; label: string };
 }
 
-function ServiceCard({ label, statusLabel, tone, detail }: ServiceCardProps) {
+function ServiceRow({ name, detail, state, icon: Icon, action }: ServiceRowProps) {
+  const body = (
+    <>
+      <Icon aria-hidden="true" size={18} />
+      <span className="service-identity">
+        <strong>{name}</strong>
+        <span>{detail}</span>
+      </span>
+      <StatusBadge dot tone={state.tone}>
+        {state.label}
+      </StatusBadge>
+      {action && <ChevronRight size={16} aria-hidden="true" />}
+    </>
+  );
+
   return (
-    <article className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <strong className="truncate text-xs font-semibold text-foreground">{label}</strong>
-        <StatusBadge tone={tone} dot>
-          {statusLabel}
-        </StatusBadge>
-      </div>
-      <p className="truncate text-xs text-muted-foreground">{detail}</p>
-    </article>
+    <li>
+      {action ? (
+        <Link
+          className="service-row"
+          to={action.to}
+          aria-label={`${action.label}, ${state.label}, ${detail}`}
+        >
+          {body}
+        </Link>
+      ) : (
+        <div className="service-row">{body}</div>
+      )}
+    </li>
   );
 }
 
-interface QuickLinkItem {
-  readonly to: string;
-  readonly eyebrow: string;
-  readonly label: string;
-  readonly description: string;
-  readonly icon: ComponentType<{ className?: string }>;
-}
-
-const QUICK_LINKS: ReadonlyArray<QuickLinkItem> = [
-  {
-    to: "/admin/supervision",
-    eyebrow: "ALERTES EN DIRECT",
-    label: "Ouvrir la supervision",
-    description: "Caméras, alertes et décisions opérateur",
-    icon: Radar,
-  },
-  {
-    to: "/admin/simulation",
-    eyebrow: "PILOTAGE",
-    label: "Gérer la simulation",
-    description: "Démarrer, mettre en pause ou arrêter",
-    icon: Play,
-  },
-  {
-    to: "/admin/ai-worker",
-    eyebrow: "INTELLIGENCE ARTIFICIELLE",
-    label: "État du worker IA",
-    description: "Modèles, pipeline et flux caméra",
-    icon: Cpu,
-  },
-];
-
-function resolveServiceState(
-  status: string | undefined,
-  isLoading: boolean,
-): { readonly label: string; readonly tone: StatusBadgeTone } {
+function resolveServiceState(status: string | undefined, isLoading: boolean): ServiceState {
   if (status === undefined) {
     return isLoading
       ? { label: "Vérification…", tone: "neutral" }
@@ -149,7 +82,7 @@ function resolveServiceState(
 function resolveSimulationState(
   etat: SimulationState | undefined,
   isLoading: boolean,
-): { readonly label: string; readonly tone: StatusBadgeTone } {
+): ServiceState {
   if (etat === SimulationState.RUNNING) {
     return { label: "En cours", tone: "success" };
   }
@@ -164,9 +97,140 @@ function resolveSimulationState(
     : { label: "Indisponible", tone: "neutral" };
 }
 
+function AlertDistribution({ stats }: { stats: DashboardStatsResponse }) {
+  const { newAlerts, underReview, confirmed, dismissed } = stats.alertesByStatus;
+  const rows = [
+    { label: "Nouvelles", value: newAlerts, tone: "text-danger" },
+    { label: "En cours", value: underReview, tone: "text-warning" },
+    { label: "Confirmées", value: confirmed, tone: "text-success" },
+    { label: "Écartées", value: dismissed, tone: "text-muted-foreground" },
+  ];
+  const total = stats.totalAlertes;
+  const sum = rows.reduce((n, row) => n + row.value, 0);
+
+  if (sum === 0) {
+    return (
+      <div className="dashboard-no-alerts">
+        <strong>Aucune alerte enregistrée</strong>
+        <p>Les alertes apparaîtront ici dès leur détection.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="alert-distribution" data-long-count={total >= 10000 || undefined}>
+      <div className="alert-ring">
+        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          {rows.map(({ label, value, tone }, index) => {
+            if (!value) return null;
+            const offset = (rows.slice(0, index).reduce((n, row) => n + row.value, 0) / sum) * 100;
+            const share = (value / sum) * 100;
+            // Leave a narrow gap, but never hide a small non-zero category.
+            const gap = value === sum ? 0 : Math.min(0.85, share / 3);
+            return (
+              <circle
+                key={label}
+                cx="50"
+                cy="50"
+                r="44"
+                pathLength="100"
+                stroke="currentColor"
+                strokeWidth="10"
+                strokeDasharray={[share - gap, 100 - share + gap].join(" ")}
+                strokeDashoffset={-offset - gap / 2}
+                className={tone}
+              />
+            );
+          })}
+        </svg>
+        <span className="alert-ring-caption">
+          <strong className={total >= 100 ? "alert-total-wide" : undefined}>
+            {formatCount(total)}
+          </strong>
+          {total > 1 ? "alertes" : "alerte"}
+        </span>
+      </div>
+      <dl className="alert-legend">
+        {rows.map(({ label, value, tone }) => (
+          <div key={label}>
+            <dt>
+              <span className={tone} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{formatCount(value)}</dd>
+            <dd>{formatShare.format(value / sum)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function NetworkActivity({ stats }: { stats: DashboardStatsResponse }) {
+  const { alertesByType, alertesByStatus, totalAlertes, closedSignalements } = stats;
+  const resolved = alertesByStatus.confirmed + alertesByStatus.dismissed;
+  const reasons = [
+    ["Véhicule signalé", alertesByType.vehicleMatch],
+    ["Attribut incohérent", alertesByType.attributeMismatch],
+    ["Faible confiance OCR", alertesByType.lowConfidence],
+  ] as const;
+  const count = reasons.reduce((sum, [, value]) => sum + value, 0);
+
+  return (
+    <section className="dashboard-activity" aria-label="Activité du réseau">
+      <div className="network-figures">
+        <h2>Activité du réseau</h2>
+        <div className="network-values">
+          <MetricCard
+            label="Détections totales"
+            value={formatCount(stats.totalDetections)}
+            detail="Véhicules capturés"
+            data-large={stats.totalDetections >= 100000 || undefined}
+          />
+          <MetricCard
+            label="Signalements actifs"
+            value={formatCount(stats.activeSignalements)}
+            data-large={stats.activeSignalements >= 100000 || undefined}
+            detail={
+              formatCount(closedSignalements) + (closedSignalements > 1 ? " clôturés" : " clôturé")
+            }
+          />
+          <MetricCard
+            label="Taux de résolution"
+            value={totalAlertes ? formatShare.format(resolved / totalAlertes) : "—"}
+            detail={
+              formatCount(resolved) + (resolved > 1 ? " alertes traitées" : " alerte traitée")
+            }
+          />
+        </div>
+      </div>
+      <div className="network-reasons">
+        <h2>Motifs des alertes</h2>
+        {count ? (
+          <dl>
+            {reasons.map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>
+                  <span aria-hidden="true">
+                    <span style={{ width: (value / count) * 100 + "%" }} />
+                  </span>
+                  {formatCount(value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p>Aucun motif à afficher pour le moment.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function AdminDashboardPage() {
   const stats = useQuery({
-    queryKey: ["admin-dashboard-stats"],
+    queryKey: ["dashboard-stats"],
     queryFn: fetchDashboardStats,
     refetchInterval: 30000,
   });
@@ -191,328 +255,123 @@ export function AdminDashboardPage() {
 
   const d = stats.data;
 
-  const alerteStatusData = d
-    ? [
-        { name: "Nouvelles", value: d.alertesByStatus.newAlerts, color: "var(--destructive)" },
-        { name: "En examen", value: d.alertesByStatus.underReview, color: "var(--warning)" },
-        { name: "Confirmées", value: d.alertesByStatus.confirmed, color: "var(--success)" },
-        { name: "Rejetées", value: d.alertesByStatus.dismissed, color: "var(--muted-foreground)" },
-      ]
-    : [];
-
-  const nonZeroAlerteStatus = alerteStatusData.filter((item) => item.value > 0);
-
-  const alerteTypeData = d
-    ? [
-        { name: "Véhicule signalé", value: d.alertesByType.vehicleMatch, fill: "var(--chart-4)" },
-        { name: "Attr. incohérent", value: d.alertesByType.attributeMismatch, fill: "var(--chart-3)" },
-        { name: "Faible confiance", value: d.alertesByType.lowConfidence, fill: "var(--muted-foreground)" },
-      ]
-    : [];
-
-  const signalementsData = d
-    ? [
-        {
-          name: "Signalements",
-          Actifs: d.activeSignalements,
-          Clôturés: d.closedSignalements,
-        },
-      ]
-    : [];
-
-  const resolved = d ? d.alertesByStatus.confirmed + d.alertesByStatus.dismissed : 0;
-  const totalAl = d ? d.totalAlertes : 0;
-  const resolutionPct = d && totalAl > 0 ? Math.round((resolved / totalAl) * 100) : 0;
-
-  const radialData = [
-    { name: "Base", value: 100, fill: "var(--muted)" },
-    { name: "Résolution", value: resolutionPct, fill: "var(--chart-1)" },
-  ];
-
+  const openCount = d ? d.alertesByStatus.newAlerts + d.alertesByStatus.underReview : null;
+  const lastUpdate = new Date(stats.dataUpdatedAt);
   const backendState = resolveServiceState(backend.data?.status, backend.isLoading);
   const workerState = resolveServiceState(worker.data?.status, worker.isLoading);
   const simulationState = resolveSimulationState(simulation.data?.etat, simulation.isLoading);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="type-eyebrow text-muted-foreground">
-            ADMINISTRATEUR · VUE GÉNÉRALE
-          </p>
-          <h1 className="type-display text-foreground">Tableau de bord</h1>
-          <p className="text-sm text-muted-foreground">
-            État des services et activité de surveillance · Maârif, Casablanca
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground tabular-nums">
-          <RefreshCw className="size-3.5" aria-hidden="true" />
+    <div className="dashboard-page">
+      <header className="console-heading">
+        <h1>Tableau de bord</h1>
+        <div className="dashboard-context">
           <span>
-            {stats.isError
-              ? "Actualisation indisponible"
-              : stats.dataUpdatedAt
-                ? `Mis à jour · ${new Date(stats.dataUpdatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
-                : "Actualisation · 30 s"}
+            <MapPin size={15} aria-hidden="true" />
+            Maârif, Casablanca
           </span>
+          {d && (
+            <span>
+              <Clock3 size={14} aria-hidden="true" />
+              {stats.isError ? "Dernières données à " : "Mis à jour à "}
+              <time dateTime={lastUpdate.toISOString()}>
+                {lastUpdate.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              </time>
+            </span>
+          )}
         </div>
       </header>
 
-      {stats.isError && (
-        <ErrorAlert
-          title="Statistiques indisponibles"
-          message="Le backend ne renvoie pas les statistiques (/api/v1/stats/overview). Vérifiez Spring Boot."
-          retryAction={
-            <button
-              type="button"
-              onClick={() => void stats.refetch()}
-              className="inline-flex min-h-8 items-center rounded-md border border-destructive/40 bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      <div className="dashboard-overview">
+        <Panel className="dashboard-alerts" aria-labelledby="dashboard-alert-title">
+          <PanelHeader className="dashboard-alert-header">
+            <PanelTitle id="dashboard-alert-title">
+              {openCount === null ? (
+                "Suivi des alertes"
+              ) : openCount === 0 ? (
+                "Aucune alerte à traiter"
+              ) : (
+                <>
+                  {formatCount(openCount)} {openCount === 1 ? "alerte" : "alertes"} à traiter
+                </>
+              )}
+            </PanelTitle>
+            <Link
+              to="/admin/supervision"
+              className={buttonVariants({ className: "dashboard-primary" })}
             >
-              Réessayer
-            </button>
-          }
-        />
-      )}
-
-      <nav aria-label="Raccourcis d'administration" className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {QUICK_LINKS.map(({ to, eyebrow, label, description, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className="surface-raised group flex min-w-0 flex-col gap-2 rounded-xl p-4 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="type-eyebrow text-muted-foreground">{eyebrow}</span>
-              <Icon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <strong className="text-sm font-semibold text-foreground">{label}</strong>
-              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary motion-reduce:transform-none" aria-hidden="true" />
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
-          </Link>
-        ))}
-      </nav>
-
-      <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Détections totales"
-          value={d ? d.totalDetections.toLocaleString("fr-FR") : "—"}
-          detail="Véhicules capturés"
-          tone="info"
-        />
-        <MetricCard
-          label="Alertes totales"
-          value={d ? d.totalAlertes.toLocaleString("fr-FR") : "—"}
-          detail={d ? `${d.alertesByStatus.newAlerts.toLocaleString("fr-FR")} nouvelles` : "—"}
-          tone="danger"
-        />
-        <MetricCard
-          label="Signalements actifs"
-          value={d ? d.activeSignalements.toLocaleString("fr-FR") : "—"}
-          detail={d ? `${d.closedSignalements.toLocaleString("fr-FR")} clôturés` : "—"}
-          tone="warning"
-        />
-        <MetricCard
-          label="Taux de résolution"
-          value={d ? `${resolutionPct} %` : "—"}
-          detail={d ? `${resolved.toLocaleString("fr-FR")} alertes traitées` : "—"}
-          tone="success"
-        />
-      </section>
-
-      <section aria-label="Répartition des alertes" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Panel className="lg:col-span-5">
-          <PanelHeader>
-            <PanelTitle>Alertes par statut</PanelTitle>
-            <PanelDescription>Distribution en cours</PanelDescription>
+              <Radar size={17} aria-hidden="true" /> Ouvrir la supervision
+            </Link>
           </PanelHeader>
-          <PanelBody className="[&_.recharts-legend-item-text]:text-xs [&_.recharts-legend-item-text]:text-muted-foreground">
-            {stats.isLoading ? (
-              <Skeleton className="h-[220px] w-full" />
-            ) : nonZeroAlerteStatus.length === 0 ? (
-              <EmptyState
-                title="Aucune alerte enregistrée"
-                description="Les statuts s'afficheront dès la première alerte."
-              />
-            ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={nonZeroAlerteStatus}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={52}
-                    outerRadius={82}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {nonZeroAlerteStatus.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} stroke="var(--card)" />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<ChartTooltip />} />
-                  <Legend iconType="circle" iconSize={8} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </PanelBody>
-        </Panel>
-
-        <Panel className="lg:col-span-7">
-          <PanelHeader>
-            <PanelTitle>Types d'alertes</PanelTitle>
-            <PanelDescription>Répartition par règle métier</PanelDescription>
-            {d && (
-              <PanelAction>
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                  {d.totalAlertes.toLocaleString("fr-FR")} total
-                </span>
-              </PanelAction>
-            )}
-          </PanelHeader>
-          <PanelBody>
-            {stats.isLoading ? (
-              <Skeleton className="h-[220px] w-full" />
-            ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart
-                  data={alerteTypeData}
-                  layout="vertical"
-                  margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
+          {stats.isError && (
+            <ErrorAlert
+              className="m-4"
+              title="Statistiques indisponibles"
+              message={
+                d
+                  ? "Les chiffres affichés datent de la dernière mise à jour réussie."
+                  : "Les données d’activité sont momentanément indisponibles."
+              }
+              retryAction={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={stats.isFetching}
+                  onClick={() => void stats.refetch()}
                 >
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
-                  <XAxis
-                    type="number"
-                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={126}
-                  />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.35 }} />
-                  <Bar dataKey="value" name="Alertes" radius={[0, 6, 6, 0]}>
-                    {alerteTypeData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </PanelBody>
-        </Panel>
-      </section>
-
-      <section aria-label="Signalements et résolution" className="grid grid-cols-1 gap-4 md:grid-cols-12">
-        <Panel className="md:col-span-7">
-          <PanelHeader>
-            <PanelTitle>Signalements (Actifs vs Clôturés)</PanelTitle>
-            <PanelDescription>État du registre de recherche</PanelDescription>
-          </PanelHeader>
-          <PanelBody className="[&_.recharts-legend-item-text]:text-xs [&_.recharts-legend-item-text]:text-muted-foreground">
-            {stats.isLoading ? (
-              <Skeleton className="h-[200px] w-full" />
-            ) : (
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart
-                  data={signalementsData}
-                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-                >
-                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                  />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)", opacity: 0.35 }} />
-                  <Legend />
-                  <Bar dataKey="Actifs" fill="var(--chart-3)" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="Clôturés" fill="var(--muted-foreground)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </PanelBody>
-        </Panel>
-
-        <Panel className="md:col-span-5">
-          <PanelHeader>
-            <PanelTitle>Taux de résolution</PanelTitle>
-            <PanelDescription>Alertes confirmées ou rejetées</PanelDescription>
-          </PanelHeader>
-          <PanelBody className="flex items-center justify-center">
-            {stats.isLoading ? (
-              <Skeleton className="h-[200px] w-full" />
-            ) : (
-              <div className="relative h-[200px] w-full">
-                <ResponsiveContainer width="100%" height={200}>
-                  <RadialBarChart
-                    cx="50%"
-                    cy="50%"
-                    innerRadius="64%"
-                    outerRadius="92%"
-                    startAngle={90}
-                    endAngle={-270}
-                    data={radialData}
-                  >
-                    <RadialBar dataKey="value" cornerRadius={6} background={false} />
-                  </RadialBarChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="type-kpi tabular-nums text-foreground">
-                    {resolutionPct} %
-                  </span>
-                  <span className="mt-1 text-xs text-muted-foreground">Résolues</span>
-                </div>
+                  Réessayer
+                </Button>
+              }
+            />
+          )}
+          {d ? (
+            <AlertDistribution stats={d} />
+          ) : (
+            !stats.isError && (
+              <div
+                className="alert-distribution"
+                aria-busy="true"
+                aria-label="Chargement des statistiques"
+              >
+                <Skeleton className="alert-ring rounded-full" />
+                <Skeleton className="h-32 w-full" />
               </div>
-            )}
-          </PanelBody>
+            )
+          )}
         </Panel>
-      </section>
 
-      <Panel>
-        <PanelHeader>
-          <PanelTitle>Composants de la plateforme</PanelTitle>
-          <PanelDescription>État des services</PanelDescription>
-        </PanelHeader>
-        <PanelBody>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <ServiceCard
-              label="Backend Spring Boot"
-              statusLabel={backendState.label}
-              tone={backendState.tone}
-              detail={backend.data?.service ?? "API métier · port 8080"}
+        <Panel className="dashboard-services" aria-labelledby="dashboard-service-title">
+          <PanelHeader>
+            <PanelTitle id="dashboard-service-title">État des services</PanelTitle>
+          </PanelHeader>
+          <ul>
+            <ServiceRow
+              name="Serveur Spring Boot"
+              icon={Server}
+              detail={backend.data?.service ?? "API métier, port 8080"}
+              state={backendState}
             />
-            <ServiceCard
-              label="Worker IA FastAPI"
-              statusLabel={workerState.label}
-              tone={workerState.tone}
-              detail={worker.data?.service ?? "Inférence ONNX · port 8001"}
+            <ServiceRow
+              name="Worker IA FastAPI"
+              icon={Cpu}
+              detail={worker.data?.service ?? "Inférence ONNX, port 8001"}
+              state={workerState}
+              action={{ to: "/admin/ai-worker", label: "État du worker IA FastAPI" }}
             />
-            <ServiceCard
-              label="Simulation"
-              statusLabel={simulationState.label}
-              tone={simulationState.tone}
-              detail={simulation.data?.scenario ?? "Aucun scénario actif"}
+            <ServiceRow
+              name="Simulation"
+              icon={Play}
+              detail={
+                simulation.data?.scenario ??
+                (simulation.data ? "Aucun scénario actif" : "État du scénario indisponible")
+              }
+              state={simulationState}
+              action={{ to: "/admin/simulation", label: "Gérer la simulation" }}
             />
-          </div>
-        </PanelBody>
-      </Panel>
-
-
+          </ul>
+        </Panel>
+      </div>
+      {d && <NetworkActivity stats={d} />}
     </div>
   );
 }

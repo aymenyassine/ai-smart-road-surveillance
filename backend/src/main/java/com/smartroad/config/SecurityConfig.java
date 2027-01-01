@@ -89,6 +89,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/internal/**").hasRole(SmartRoadRole.DETECTION_WRITE.name())
                 .requestMatchers("/api/v1/alerts/**").hasAnyRole(SmartRoadRole.OPERATOR.name(), SmartRoadRole.ADMIN.name())
                 .requestMatchers("/api/v1/admin/**").hasRole(SmartRoadRole.ADMIN.name())
+                .requestMatchers("/api/v1/locations/**").hasRole(SmartRoadRole.ADMIN.name())
                 .requestMatchers(HttpMethod.GET, "/api/v1/simulation/vehicles")
                     .hasAnyRole(SmartRoadRole.ADMIN.name(), SmartRoadRole.OPERATOR.name())
                 .requestMatchers("/api/v1/simulation/**").hasRole(SmartRoadRole.ADMIN.name())

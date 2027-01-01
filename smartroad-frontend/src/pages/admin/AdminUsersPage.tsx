@@ -265,7 +265,7 @@ export function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+      <header className="workspace-heading flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <span className="type-eyebrow text-muted-foreground">
             ADMINISTRATEUR · COMPTES

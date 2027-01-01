@@ -76,6 +76,15 @@ const formFromCamera = (camera: CameraResponse): CameraForm => ({
   active: camera.active,
 });
 
+function cameraDisplayName(camera: CameraResponse): string {
+  const name = camera.nom.trim();
+  const generatedId = /^CAM-[a-f0-9]{32}$/i.test(camera.id);
+  if (name === `Simulation ${camera.id}` || (generatedId && name === camera.id)) {
+    return "Caméra de simulation";
+  }
+  return name;
+}
+
 function toCameraRequest(form: CameraForm): CameraWriteRequest {
   return {
     nom: form.nom.trim(),
@@ -172,7 +181,7 @@ export function AdminCamerasPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+      <header className="workspace-heading flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <span className="type-eyebrow text-muted-foreground">
             ADMINISTRATEUR · INFRASTRUCTURE
@@ -245,8 +254,7 @@ export function AdminCamerasPage() {
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-muted-foreground">
-                      <th className="px-3 py-2.5 font-medium">ID</th>
-                      <th className="px-3 py-2.5 font-medium">Nom</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">Caméra</th>
                       <th className="px-3 py-2.5 font-medium">Position</th>
                       <th className="px-3 py-2.5 font-medium">État</th>
                       <th className="px-3 py-2.5 text-right font-medium">
@@ -260,11 +268,11 @@ export function AdminCamerasPage() {
                         key={camera.id}
                         className="text-foreground transition-colors hover:bg-muted/25 motion-reduce:transition-none"
                       >
-                        <td data-label="ID" className="px-3 py-2.5 font-mono font-medium text-foreground tabular-nums">
-                          {camera.id}
-                        </td>
-                        <td data-label="Nom" className="px-3 py-2.5 text-foreground">
-                          {camera.nom}
+                        <td data-label="Caméra" className="px-3 py-2.5 font-medium text-foreground">
+                          <span className="inline-flex items-center gap-2">
+                            <Camera className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                            <span>{cameraDisplayName(camera)}</span>
+                          </span>
                         </td>
                         <td data-label="Position" className="px-3 py-2.5 font-mono text-muted-foreground tabular-nums">
                           {camera.latitude.toFixed(4)},{" "}
@@ -283,6 +291,7 @@ export function AdminCamerasPage() {
                             type="button"
                             variant="secondary"
                             size="sm"
+                            aria-label={`Modifier ${cameraDisplayName(camera)} à ${camera.latitude.toFixed(4)}, ${camera.longitude.toFixed(4)}`}
                             onClick={() => editCamera(camera)}
                           >
                             Modifier

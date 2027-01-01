@@ -5,6 +5,9 @@
   "internationalizationEnabled": true,
   "supportedLocales": ["fr", "en"],
   "defaultLocale": "fr",
+  "attributes": {
+    "frontendUrl": "http://localhost:8180"
+  },
   "enabled": true,
   "registrationAllowed": false,
   "roles": {

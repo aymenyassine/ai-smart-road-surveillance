@@ -87,7 +87,7 @@ public class CameraService {
                 request.id(), "Simulation " + request.id(), request.latitude(), request.longitude(),
                 request.height(), request.yaw(), request.pitch(), request.fov(), Boolean.TRUE));
         if (cameraRepository.existsById(request.id())) {
-            camera.update("Simulation " + request.id(), request.latitude(), request.longitude(),
+            camera.update(camera.getNom(), request.latitude(), request.longitude(),
                     request.height(), request.yaw(), request.pitch(), request.fov(), Boolean.TRUE);
         }
         return cameraMapper.toResponse(cameraRepository.save(camera));

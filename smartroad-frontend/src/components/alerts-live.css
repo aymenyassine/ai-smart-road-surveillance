@@ -1,0 +1,222 @@
+/* Live alert queue */
+.live-alerts-panel {
+  container-type: inline-size;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--card);
+  color: var(--foreground);
+}
+.live-alerts-header {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.live-alerts-header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.live-alerts-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.live-alerts-filters {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 clamp(.5rem, 3cqi, 1rem);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.live-alerts-filters button {
+  position: relative;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.live-alerts-filters button[aria-pressed="true"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.live-alerts-filters button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--primary);
+}
+.live-alerts-content > [data-slot="error-alert"] {
+  margin: 14px 16px;
+}
+.live-alerts-list, .live-alerts-loading {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.live-alerts-item, .live-alerts-skeleton {
+  padding: 16px 20px 12px;
+}
+.live-alerts-item + .live-alerts-item, .live-alerts-skeleton + .live-alerts-skeleton {
+  border-top: 1px solid var(--border);
+}
+.live-alerts-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+}
+.live-alerts-type {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.live-alerts-empty {
+  display: grid;
+  justify-items: center;
+  gap: .875rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+.live-alerts-empty p { font-size: 1rem; font-weight: 550; }
+.live-alerts-empty span { font-size: .875rem; color: var(--muted-foreground); }
+
+.live-alerts-reading, .live-alerts-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1rem;
+  margin-top: .5rem;
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.live-alerts-reading > span { display: flex; align-items: center; gap: .375rem; }
+.live-alerts-reading strong { color: var(--foreground); font-weight: 600; }
+.live-alerts-reading .plate { color: var(--foreground); min-width: 0; }
+.live-alerts-meta {
+  margin-top: .25rem;
+  justify-content: space-between;
+}
+.live-camera-name {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 1.75rem;
+  list-style: none;
+}
+.live-camera-name > svg { flex: none; }
+.live-camera-details { min-width: 0; }
+.live-camera-details summary { color: var(--primary); cursor: pointer; }
+.live-camera-details summary::-webkit-details-marker { display: none; }
+.live-camera-details summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.live-camera-details[open] svg:last-child { transform: rotate(180deg); }
+.live-camera-details > span { user-select: all; color: var(--foreground); }
+
+.live-alerts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .875rem;
+  margin-top: .5rem;
+}
+.live-alerts-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.live-alerts-actions .live-alerts-examine {
+  padding-inline: .75rem;
+  color: var(--primary);
+  border: 1px solid var(--border-strong);
+  border-radius: .375rem;
+}
+.live-alerts-actions .live-alerts-examine:hover,
+.live-alerts-actions .live-alerts-capture:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.live-alerts-actions .live-alerts-capture {
+  margin-inline-start: auto;
+  border-radius: .375rem;
+  width: 34px;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+}
+.live-alerts-actions button:hover:not(:disabled), .live-alerts-filters button:hover {
+  color: var(--primary);
+}
+.live-alerts-actions .live-alerts-take:hover:not(:disabled) { text-decoration: underline; }
+.live-alerts-actions button:disabled { opacity: .65; cursor: wait; }
+.live-alerts-panel :is(button, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.live-alerts-skeleton { display: grid; gap: 9px; }
+.live-alerts-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.live-alerts-footer > div { display: flex; gap: 6px; }
+@container (max-width: 360px) {
+  .live-alerts-header { min-height: 56px; padding: 0 14px; }
+  .live-alerts-filters { padding: 0 14px; gap: 0 6px; }
+  .live-alerts-item, .live-alerts-skeleton { padding: 14px; }
+  .live-alerts-actions { gap: 4px 8px; }
+  .live-alerts-actions .live-alerts-examine { padding-inline: .5rem; }
+  .live-alerts-footer { padding: 12px 14px; }
+}
+@container (max-width: 315px) {
+  .live-alerts-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .live-alerts-filters button { grid-column: span 2; }
+  .live-alerts-filters button:nth-last-child(-n+2) { grid-column: span 3; }
+  .live-alerts-actions .live-alerts-take svg { display: none; }
+}
+@media (pointer: coarse) {
+  .live-alerts-filters button, .live-alerts-actions button, .live-camera-details summary { min-height: 44px; }
+  .live-alerts-actions .live-alerts-capture { width: 44px; }
+  .live-alerts-footer button { min-height: 44px; min-width: 44px; }
+}
