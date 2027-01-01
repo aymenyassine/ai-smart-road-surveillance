@@ -20,9 +20,6 @@ const AdminSignalementsPage = lazy(() =>
 const AdminSimulationPage = lazy(() =>
   import("./pages/admin/AdminSimulationPage").then((m) => ({ default: m.AdminSimulationPage })),
 );
-const AdminSupervisionPage = lazy(() =>
-  import("./pages/admin/AdminSupervisionPage").then((m) => ({ default: m.AdminSupervisionPage })),
-);
 const AdminCamerasPage = lazy(() =>
   import("./pages/admin/AdminCamerasPage").then((m) => ({ default: m.AdminCamerasPage })),
 );
@@ -124,7 +121,7 @@ export default function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<AdminDashboardPage />} />
-              <Route path="supervision" element={<AdminSupervisionPage />} />
+              <Route path="supervision" element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="signalements" element={<AdminSignalementsPage />} />
               <Route path="history" element={<AdminHistoryPage />} />
               <Route path="simulation" element={<AdminSimulationPage />} />
@@ -146,8 +143,8 @@ export default function App() {
           {/* Routes OPERATOR */}
           <Route element={<RequireOperator />}>
             <Route path="/operator" element={<OperatorLayout />}>
-              <Route index element={<Navigate to="supervision" replace />} />
-              <Route path="supervision" element={<OperatorSupervisionPage />} />
+              <Route index element={<OperatorSupervisionPage />} />
+              <Route path="supervision" element={<Navigate to="/operator" replace />} />
               <Route path="historique" element={<OperatorHistoriquePage />} />
             </Route>
           </Route>

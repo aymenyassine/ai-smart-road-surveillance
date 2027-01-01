@@ -18,8 +18,8 @@ import { cn } from "../../lib/cn";
 
 const modalSurfaceVariants = cva(
   [
-    "flex max-h-[min(85dvh,48rem)] flex-col overflow-hidden rounded-xl",
-    "border border-border bg-card text-card-foreground shadow-overlay",
+    "flex max-h-[min(85dvh,48rem)] flex-col overflow-hidden rounded-sm",
+    "border border-border bg-card text-card-foreground",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
   ],
   {
@@ -292,7 +292,7 @@ export function ModalHeader({
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label={closeLabel}
-          className="inline-flex min-h-11 min-w-11 shrink-0 -mr-2 -mt-2 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none"
+          className="inline-flex min-h-11 min-w-11 shrink-0 -mr-2 -mt-2 items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none"
         >
           <svg
             aria-hidden="true"

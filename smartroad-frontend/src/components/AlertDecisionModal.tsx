@@ -16,6 +16,7 @@ import {
   fetchSignalementPhotoUrl,
 } from "../api/media";
 import { cn } from "../lib/cn";
+import { formatCameraName } from "../lib/cameraName";
 import {
   extractApiErrorMessage,
   formatDateTime,
@@ -338,6 +339,8 @@ export function AlertDecisionModal({
         if (!open) onClose();
       }}
       size="xl"
+      dialogClassName="alert-detail-dialog"
+      className="alert-detail-surface"
       closeLabel="Fermer la modale d'alerte"
     >
       <ModalHeader>
@@ -358,7 +361,7 @@ export function AlertDecisionModal({
           <ModalDescription className="tabular-nums">
             Créée le {formatDateTime(detail.createdAt)}
             {detail.detection
-              ? ` · Caméra ${detail.detection.cameraNom || detail.detection.cameraId}`
+              ? ` · ${formatCameraName(detail.detection.cameraNom || detail.detection.cameraId)}`
               : ""}
           </ModalDescription>
         ) : (
@@ -403,10 +406,10 @@ export function AlertDecisionModal({
             <section
               aria-label="Synthèse de l’alerte"
               className={cn(
-                "space-y-3 rounded-xl border p-4",
+                "space-y-3 border-b p-4",
                 isAttributeMismatchAlert
                   ? "border-warning/40 bg-warning-surface"
-                  : "border-border bg-surface-subtle",
+                  : "border-border bg-card",
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -417,15 +420,15 @@ export function AlertDecisionModal({
               </div>
               {isAttributeMismatchAlert && (
                 <p className="text-sm text-warning-foreground">
-                  Divergence d&apos;attributs détectée entre l&apos;observation IA et la fiche de référence.
+                  Divergence d&apos;attributs détectée entre la capture et la fiche de référence.
                 </p>
               )}
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-lg border border-border bg-card px-3 py-2">
+                <div className="border-s-2 border-primary px-3 py-2">
                   <p className="mb-1 text-xs text-muted-foreground">Plaque lue</p>
                   <PlateDisplay value={detail.detection?.matriculeLu ?? null} />
                 </div>
-                <div className="rounded-lg border border-border bg-card px-3 py-2">
+                <div className="border-s-2 border-border px-3 py-2">
                   <p className="mb-1 text-xs text-muted-foreground">Matricule de référence</p>
                   <PlateDisplay value={detail.signalement?.matricule ?? null} />
                 </div>
@@ -434,12 +437,12 @@ export function AlertDecisionModal({
 
             <div className="grid gap-4 md:grid-cols-2">
               <section
-                aria-label="Observation IA"
-                className="flex flex-col gap-3 rounded-xl border border-border bg-surface-subtle p-4"
+                aria-label="Capture observée"
+                className="flex flex-col gap-3 border-b border-border p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
-                    Observation IA
+                    Capture observée
                   </h3>
                   {detail.detection && (
                     <StatusBadge tone="info" className="tabular-nums">
@@ -456,7 +459,7 @@ export function AlertDecisionModal({
                       isLoading={captureLoading}
                       hasKey={hasDetectionCapture}
                       emptyLabel="Aucune capture associée à cette détection."
-                      errorLabel="Capture indisponible depuis MinIO."
+                      errorLabel="Capture indisponible."
                     />
 
                     <dl className="space-y-1">
@@ -471,27 +474,26 @@ export function AlertDecisionModal({
                       <ComparisonRow
                         label="Caméra"
                         value={
-                          detail.detection.cameraNom ||
-                          detail.detection.cameraId
+                          formatCameraName(detail.detection.cameraNom || detail.detection.cameraId)
                         }
                       />
                       <ComparisonRow
-                        label="Catégorie IA"
+                        label="Catégorie détectée"
                         value={detail.detection.categorieIa ?? "—"}
                         mismatch={categoryMismatch}
                       />
                       <ComparisonRow
-                        label="Couleur IA"
+                        label="Couleur détectée"
                         value={detail.detection.couleurIa ?? "—"}
                         mismatch={colorMismatch}
                       />
                       <ComparisonRow
-                        label="Marque / Modèle IA"
+                        label="Marque / modèle détectés"
                         value={detectionBrandModel || "—"}
                         mismatch={brandModelMismatch}
                       />
                       <ComparisonRow
-                        label="Confiance YOLO / OCR"
+                        label="Confiance détection / OCR"
                         value={`${formatPercent(detail.detection.confianceYolo)} / ${formatPercent(detail.detection.confianceOcr)}`}
                         tabular
                       />
@@ -516,7 +518,7 @@ export function AlertDecisionModal({
 
               <section
                 aria-label="Fiche de référence"
-                className="flex flex-col gap-3 rounded-xl border border-border bg-surface-subtle p-4"
+                className="flex flex-col gap-3 border-b border-border p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground">
@@ -539,7 +541,7 @@ export function AlertDecisionModal({
                       isLoading={refPhotoLoading}
                       hasKey={hasSignalementPhoto}
                       emptyLabel="Aucune photo de référence enregistrée."
-                      errorLabel="Photo de référence indisponible depuis MinIO."
+                      errorLabel="Photo de référence indisponible."
                     />
 
                     <dl className="space-y-1">
@@ -572,7 +574,7 @@ export function AlertDecisionModal({
                         value={signalementBrandModel || "—"}
                         mismatch={brandModelMismatch}
                       />
-                      <div className="rounded-md border border-border bg-card px-2.5 py-2">
+                      <div className="border-t border-border px-2.5 py-2">
                         <dt className="text-[11px] font-medium text-muted-foreground">
                           Motif du signalement
                         </dt>
@@ -583,7 +585,7 @@ export function AlertDecisionModal({
                     </dl>
                   </>
                 ) : (
-                  <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+                  <div className="flex flex-1 items-center justify-center border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                     Aucun signalement lié (ex. confiance OCR faible).
                   </div>
                 )}
@@ -613,7 +615,7 @@ export function AlertDecisionModal({
                 </FormField>
               </div>
             ) : (
-              <div className="rounded-lg border border-border bg-surface-subtle p-3.5 text-xs text-muted-foreground">
+              <div className="border-t border-border p-3.5 text-xs text-muted-foreground">
                 <p className="font-semibold text-foreground tabular-nums">
                   Décision déjà enregistrée ({formatDateTime(detail.decidedAt)})
                 </p>

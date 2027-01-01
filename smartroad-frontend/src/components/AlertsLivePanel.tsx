@@ -13,11 +13,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Image as ImageIcon,
   Video,
 } from "lucide-react";
 import { fetchAlerts, startAlertReview } from "../api/alerts";
 import { extractApiErrorMessage, formatDateTime, formatPercent } from "../lib/formatters";
+import { formatCameraName } from "../lib/cameraName";
 import { ALERT_STATUS_LABELS, ALERT_TYPE_LABELS } from "../lib/labels";
 import {
   AlertStatus,
@@ -27,6 +27,7 @@ import {
 } from "../types/domain";
 import { AlertDecisionModal } from "./AlertDecisionModal";
 import { CaptureModal } from "./CaptureModal";
+import { CaptureThumbnail } from "./CaptureThumbnail";
 import { PlateDisplay } from "./PlateDisplay";
 import { Button } from "./ui/Button";
 import { ErrorAlert, Skeleton } from "./ui/FeedbackStates";
@@ -42,9 +43,10 @@ export interface AlertsLivePanelProps {
   onCameraHighlight?: (cameraId: string | null) => void;
 }
 
-type StatusFilter = "ALL" | AlertStatus;
+type StatusFilter = "TO_HANDLE" | "ALL" | AlertStatus;
 
 const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
+  { value: "TO_HANDLE", label: "À traiter" },
   { value: "ALL", label: "Toutes" },
   { value: AlertStatus.NEW, label: "Nouvelles" },
   { value: AlertStatus.UNDER_REVIEW, label: "En cours" },
@@ -53,6 +55,7 @@ const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: StatusFilter; label: string 
 ];
 
 const EMPTY_MESSAGES: Record<StatusFilter, string> = {
+  TO_HANDLE: "Aucune alerte à traiter",
   ALL: "Aucune alerte enregistrée",
   [AlertStatus.NEW]: "Aucune nouvelle alerte",
   [AlertStatus.UNDER_REVIEW]: "Aucune alerte en cours",
@@ -91,11 +94,10 @@ const ALERTS_PAGE_SIZE = 10;
 
 // Simulation names contain a long machine ID. Keep the full, selectable value one tap away.
 function CameraName({ name }: { name: string }) {
-  const short = name.replace(/^(Simulation CAM-[a-f0-9]{6})[a-f0-9]{12,}([a-f0-9]{4})$/i, "$1…$2");
+  const short = formatCameraName(name);
   const label = (
     <>
       <Video size={14} aria-hidden="true" />
-      <span className="sr-only">Caméra </span>
       <span>{short}</span>
     </>
   );
@@ -127,7 +129,7 @@ export function AlertsLivePanel({
   const focusedCameraId = useRef<string | null>(null);
   const reviewFocus = useRef<{ id: number; button: HTMLButtonElement } | null>(null);
   const [page, setPage] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("TO_HANDLE");
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const lastAnnouncedId = useRef<number | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
@@ -150,12 +152,24 @@ export function AlertsLivePanel({
     refetch,
   } = useQuery<PageResponse<AlertListItemResponse>>({
     queryKey: ["alerts", page, statusFilter],
-    queryFn: () =>
-      fetchAlerts({
-        page,
-        size: ALERTS_PAGE_SIZE,
-        statut: statusFilter === "ALL" ? undefined : statusFilter,
-      }),
+    queryFn: async () => {
+      if (statusFilter === "TO_HANDLE") {
+        const [newPage, reviewPage] = await Promise.all([
+          fetchAlerts({ page, size: ALERTS_PAGE_SIZE, statut: AlertStatus.NEW }),
+          fetchAlerts({ page, size: ALERTS_PAGE_SIZE, statut: AlertStatus.UNDER_REVIEW }),
+        ]);
+        return {
+          content: [...newPage.content, ...reviewPage.content],
+          page,
+          size: ALERTS_PAGE_SIZE * 2,
+          totalElements: newPage.totalElements + reviewPage.totalElements,
+          totalPages: Math.max(newPage.totalPages, reviewPage.totalPages),
+          first: newPage.first && reviewPage.first,
+          last: newPage.last && reviewPage.last,
+        };
+      }
+      return fetchAlerts({ page, size: ALERTS_PAGE_SIZE, statut: statusFilter === "ALL" ? undefined : statusFilter });
+    },
     enabled,
   });
 
@@ -222,11 +236,15 @@ export function AlertsLivePanel({
     const merged: AlertListItemResponse[] = [];
     const seenIds = new Set<number>();
     const liveById = new Map(liveAlerts.map((alert) => [alert.id, alert]));
+    const matchesFilter = (alert: AlertListItemResponse) =>
+      statusFilter === "ALL" ||
+      (statusFilter === "TO_HANDLE"
+        ? alert.statut === AlertStatus.NEW || alert.statut === AlertStatus.UNDER_REVIEW
+        : alert.statut === statusFilter);
 
     if (page === 0) {
       for (const alert of liveAlerts) {
-        const matchesFilter = statusFilter === "ALL" || alert.statut === statusFilter;
-        if (matchesFilter && !seenIds.has(alert.id)) {
+        if (matchesFilter(alert) && !seenIds.has(alert.id)) {
           seenIds.add(alert.id);
           merged.push(alert);
         }
@@ -235,13 +253,18 @@ export function AlertsLivePanel({
 
     for (const item of initialPage?.content ?? []) {
       const alert = liveById.get(item.id) ?? item;
-      const matchesFilter = statusFilter === "ALL" || alert.statut === statusFilter;
-      if (matchesFilter && !seenIds.has(alert.id)) {
+      if (matchesFilter(alert) && !seenIds.has(alert.id)) {
         seenIds.add(alert.id);
         merged.push(alert);
       }
     }
 
+    if (statusFilter === "TO_HANDLE") {
+      merged.sort((left, right) =>
+        (left.statut === AlertStatus.NEW ? 0 : 1) - (right.statut === AlertStatus.NEW ? 0 : 1) ||
+        Date.parse(right.createdAt) - Date.parse(left.createdAt),
+      );
+    }
     return merged;
   }, [liveAlerts, initialPage, page, statusFilter]);
 
@@ -285,7 +308,7 @@ export function AlertsLivePanel({
       </div>
 
       <div className="live-alerts-content">
-        {lastError !== null && <ErrorAlert title="Flux WebSocket interrompu" message={lastError} />}
+        {lastError !== null && <ErrorAlert title="Flux en direct interrompu" message={lastError} />}
         {quickActionError !== null && <ErrorAlert message={quickActionError} />}
         {isError && (
           <ErrorAlert
@@ -357,6 +380,11 @@ export function AlertsLivePanel({
                       {ALERT_STATUS_LABELS[alert.statut]}
                     </StatusBadge>
                   </div>
+                  <div className="live-alerts-observation">
+                    <CaptureThumbnail className="live-alerts-preview" detectionId={alert.detectionId} label={`Agrandir la capture de l’alerte ${alert.id}`} onOpen={() => {
+                      if (alert.detectionId !== null) setSelectedCapture({ detectionId: alert.detectionId, plateLabel: alert.matriculeLu ?? "Inconnue" });
+                    }} />
+                    <div className="live-alerts-observation-detail">
                   <div className="live-alerts-reading">
                     <span>
                       Plaque <PlateDisplay value={alert.matriculeLu} />
@@ -368,6 +396,8 @@ export function AlertsLivePanel({
                   <div className="live-alerts-meta">
                     <CameraName name={camera} />
                     <time dateTime={alert.createdAt}>{formatDateTime(alert.createdAt)}</time>
+                  </div>
+                    </div>
                   </div>
                   <div className="live-alerts-actions">
                     <button
@@ -394,24 +424,6 @@ export function AlertsLivePanel({
                       >
                         <ClipboardCheck size={15} aria-hidden="true" />
                         {reviewing ? "Prise en charge…" : "Prendre en charge"}
-                      </button>
-                    )}
-                    {alert.detectionId !== null && (
-                      <button
-                        type="button"
-                        className="live-alerts-capture"
-                        title="Voir la capture"
-                        aria-label={`Voir la capture de l’alerte ${alert.id}`}
-                        onClick={() => {
-                          const detectionId = alert.detectionId;
-                          if (detectionId !== null)
-                            setSelectedCapture({
-                              detectionId,
-                              plateLabel: alert.matriculeLu ?? "Inconnue",
-                            });
-                        }}
-                      >
-                        <ImageIcon size={17} aria-hidden="true" />
                       </button>
                     )}
                   </div>

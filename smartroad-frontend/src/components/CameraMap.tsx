@@ -11,6 +11,7 @@ import {
   type SimulationVehiclesResponse,
 } from "../api/simulation";
 import { cn } from "../lib/cn";
+import { formatCameraName } from "../lib/cameraName";
 import { SimulationState, type CameraResponse, type SimulationRunResponse } from "../types/domain";
 import { ErrorAlert } from "./ui/FeedbackStates";
 import {
@@ -51,7 +52,7 @@ function buildCameraPopupElement(camera: CameraResponse, expanded: boolean): HTM
 
   const title = document.createElement("p");
   title.className = "font-semibold text-foreground";
-  title.textContent = camera.nom;
+  title.textContent = formatCameraName(camera.nom);
   container.appendChild(title);
 
   if (!expanded || !camera.nom.endsWith(camera.id)) {
@@ -148,6 +149,7 @@ export function CameraMap({
       zoom: DEFAULT_ZOOM,
       zoomControl: !expanded,
     });
+    map.attributionControl.setPrefix(false);
     if (expanded) {
       L.control
         .zoom({
@@ -211,7 +213,7 @@ export function CameraMap({
     for (const camera of cameras) {
       const marker = L.marker([camera.latitude, camera.longitude], {
         icon: CAMERA_MARKER_ICON,
-        title: camera.nom,
+        title: formatCameraName(camera.nom),
       });
       marker.bindPopup(
         buildCameraPopupElement(camera, expanded),
@@ -228,6 +230,16 @@ export function CameraMap({
       if (expanded) cameraMarkers.current.set(camera.id, marker);
     }
   }, [cameras, expanded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !cameras?.length) return;
+    const bounds = L.latLngBounds(
+      cameras.map((camera) => L.latLng(camera.latitude, camera.longitude)),
+    );
+    map.invalidateSize();
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: DEFAULT_ZOOM });
+  }, [cameras]);
 
   // Connect an alert to its location without panning or resetting the user's zoom.
   useEffect(() => {
@@ -352,7 +364,7 @@ export function CameraMap({
             message={
               expanded
                 ? "Impossible de charger les caméras. Vérifiez votre connexion et réessayez."
-                : "Impossible de charger les caméras depuis le backend (vérifier les droits et la disponibilité de GET /api/v1/cameras)."
+                : "Impossible de charger les caméras. Vérifiez vos droits et réessayez."
             }
           />
         )}

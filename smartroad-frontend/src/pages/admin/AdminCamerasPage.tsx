@@ -183,14 +183,11 @@ export function AdminCamerasPage() {
     <div className="space-y-6">
       <header className="workspace-heading flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <span className="type-eyebrow text-muted-foreground">
-            ADMINISTRATEUR · INFRASTRUCTURE
-          </span>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">
             Caméras
           </h1>
           <p className="text-sm text-muted-foreground text-pretty">
-            Consultez la carte et gérez les caméras déclarées dans le backend.
+            Consultez la carte et gérez les caméras enregistrées.
           </p>
         </div>
         <Button
@@ -217,7 +214,7 @@ export function AdminCamerasPage() {
           <PanelHeader>
             <PanelTitle>Registre des caméras</PanelTitle>
             <PanelDescription>
-              BACKEND · <code className="font-mono">GET /api/v1/cameras/page</code>
+              Liste des caméras enregistrées
             </PanelDescription>
             <PanelAction>
               <StatusBadge tone="neutral" dot>
@@ -232,7 +229,7 @@ export function AdminCamerasPage() {
             {cameras.isError && (
               <ErrorAlert
                 title="Chargement impossible"
-                message="Impossible de charger les caméras. Vérifie le backend et ton rôle ADMIN."
+                message="Impossible de charger les caméras. Vérifiez vos droits et réessayez."
               />
             )}
 

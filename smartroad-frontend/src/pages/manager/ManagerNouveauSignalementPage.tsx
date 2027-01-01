@@ -120,9 +120,6 @@ export function ManagerNouveauSignalementPage() {
     <div className="space-y-6">
       <header className="workspace-heading flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="type-eyebrow text-muted-foreground">
-            GESTIONNAIRE · NOUVEAU
-          </p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">
             Nouveau signalement
           </h1>

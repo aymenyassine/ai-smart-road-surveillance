@@ -336,10 +336,7 @@ export function SignalementPhotoUploader({
 
       {selectedFile === null && existingPhotoKey !== null && (
         <p className="text-xs text-muted-foreground break-all">
-          Clé MinIO :{" "}
-          <code className="rounded bg-muted px-1 py-0.5 text-foreground">
-            {existingPhotoKey}
-          </code>
+          Une photo est déjà enregistrée.
         </p>
       )}
 

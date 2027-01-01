@@ -24,8 +24,7 @@ function usePanelContext(componentName: string): PanelContextValue {
 
 export const panelVariants = cva(
   [
-    "@container/panel flex min-w-0 flex-col overflow-hidden rounded-lg border",
-    "shadow-[inset_0_1px_0_0_var(--bezel-highlight)]",
+    "@container/panel flex min-w-0 flex-col overflow-hidden rounded-sm border",
     "transition-colors duration-150 motion-reduce:transition-none",
   ],
   {

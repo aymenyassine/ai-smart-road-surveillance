@@ -67,7 +67,7 @@ export function SimulationConfigurationForm(props: Props) {
   return (
     <div className="space-y-4 text-xs">
       <div className="simulation-editor">
-        <section className="min-w-0 space-y-3" aria-labelledby="simulation-zone-title">
+        <section className="simulation-zone min-w-0" aria-labelledby="simulation-zone-title">
           <h3 id="simulation-zone-title" className="text-base font-semibold">Zone de circulation</h3>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -185,129 +185,128 @@ export function SimulationConfigurationForm(props: Props) {
           <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
             Les départs et destinations restent aléatoires. Chaque trajet passe par le segment routier d’une caméra configurée; l’affectation tourne entre les caméras, et chacune reçoit au moins un trajet si leur nombre ne dépasse pas celui des véhicules.
           </p>
+          <h3 className="border-t border-border pt-4 text-base font-semibold">
+          Caméras configurées <span className="text-sm font-normal text-muted-foreground">· {props.cameras.length}</span>
+        </h3>
+        {props.cameras.length === 0 && (
+          <p
+            role="status"
+            className="rounded-lg border border-warning/35 bg-warning-surface px-3.5 py-2.5 text-xs text-warning-foreground text-pretty"
+          >
+            Aucune caméra sélectionnée. Cliquez sur « Ajouter caméra » puis sur la carte pour en placer dans votre zone, ou utilisez « Charger caméras de la zone » s&apos;il en existe.
+          </p>
+        )}
+
+        {props.cameras.length > 0 && (
+          <div className="space-y-2.5">
+            {props.cameras.map((camera, index) => (
+              <div
+                key={camera.id}
+                className="simulation-camera-details"
+              >
+                <details>
+                  <summary>Caméra {index + 1}</summary>
+                  <div className="simulation-camera-fields">
+                      <FormField label="Latitude">
+                        <Input
+                          type="number"
+                          step="any"
+                          disabled={props.disabled}
+                          value={camera.latitude}
+                          onChange={(event) =>
+                            updateCamera(index, "latitude", Number(event.target.value))
+                          }
+                          className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                        />
+                      </FormField>
+                      <FormField label="Longitude">
+                        <Input
+                          type="number"
+                          step="any"
+                          disabled={props.disabled}
+                          value={camera.longitude}
+                          onChange={(event) =>
+                            updateCamera(index, "longitude", Number(event.target.value))
+                          }
+                          className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                        />
+                      </FormField>
+                      <FormField label="Hauteur (m)">
+                        <Input
+                          type="number"
+                          min={0.1}
+                          max={100}
+                          step="any"
+                          disabled={props.disabled}
+                          value={camera.height}
+                          onChange={(event) =>
+                            updateCamera(index, "height", Number(event.target.value))
+                          }
+                          className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                        />
+                      </FormField>
+                      <FormField label="Orientation (°)">
+                        <Input
+                          type="number"
+                          min={-360}
+                          max={360}
+                          disabled={props.disabled}
+                          value={camera.yaw}
+                          onChange={(event) =>
+                            updateCamera(index, "yaw", Number(event.target.value))
+                          }
+                          className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                        />
+                      </FormField>
+                      <FormField label="Inclinaison (°)">
+                        <Input
+                          type="number"
+                          min={-90}
+                          max={90}
+                          disabled={props.disabled}
+                          value={camera.pitch}
+                          onChange={(event) =>
+                            updateCamera(index, "pitch", Number(event.target.value))
+                          }
+                          className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                        />
+                      </FormField>
+                      <FormField label="Champ de vision (°)">
+                        <Input
+                          type="number"
+                          min={10}
+                          max={179}
+                          disabled={props.disabled}
+                          value={camera.fov}
+                          onChange={(event) =>
+                            updateCamera(index, "fov", Number(event.target.value))
+                          }
+                          className="min-h-8 px-2 py-1 text-xs tabular-nums"
+                        />
+                      </FormField>
+                      <div className="col-span-full flex justify-end">
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          disabled={props.disabled}
+                          onClick={() =>
+                            props.onCamerasChange(
+                              props.cameras.filter((_, itemIndex) => itemIndex !== index),
+                            )
+                          }
+                        >
+                          Retirer
+                        </Button>
+                      </div>
+                  </div>
+                </details>
+              </div>
+            ))}
+          </div>
+        )}
         </section>
       </div>
-
-      <h3 className="border-t border-border pt-5 text-base font-semibold">
-        Caméras configurées <span className="text-sm font-normal text-muted-foreground">· {props.cameras.length}</span>
-      </h3>
-      {props.cameras.length === 0 && (
-        <p
-          role="status"
-          className="rounded-lg border border-warning/35 bg-warning-surface px-3.5 py-2.5 text-xs text-warning-foreground text-pretty"
-        >
-          Aucune caméra sélectionnée. Cliquez sur « Ajouter caméra » puis sur la carte pour en placer dans votre zone, ou utilisez « Charger caméras de la zone » s&apos;il en existe.
-        </p>
-      )}
-
-      {props.cameras.length > 0 && (
-        <div className="space-y-2.5">
-          {props.cameras.map((camera, index) => (
-            <div
-              key={camera.id}
-              className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] items-end gap-3 rounded-lg border border-border bg-muted/25 p-3"
-            >
-              <div className="col-span-full flex min-w-0 items-center justify-between gap-2 self-center">
-                <strong className="truncate font-mono text-xs font-semibold text-foreground tabular-nums">
-                  {camera.id}
-                </strong>
-              </div>
-              <FormField label="Lat.">
-                <Input
-                  type="number"
-                  step="any"
-                  disabled={props.disabled}
-                  value={camera.latitude}
-                  onChange={(event) =>
-                    updateCamera(index, "latitude", Number(event.target.value))
-                  }
-                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
-                />
-              </FormField>
-              <FormField label="Lon.">
-                <Input
-                  type="number"
-                  step="any"
-                  disabled={props.disabled}
-                  value={camera.longitude}
-                  onChange={(event) =>
-                    updateCamera(index, "longitude", Number(event.target.value))
-                  }
-                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
-                />
-              </FormField>
-              <FormField label="H. (m)">
-                <Input
-                  type="number"
-                  min={0.1}
-                  max={100}
-                  step="any"
-                  disabled={props.disabled}
-                  value={camera.height}
-                  onChange={(event) =>
-                    updateCamera(index, "height", Number(event.target.value))
-                  }
-                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
-                />
-              </FormField>
-              <FormField label="Yaw (°)">
-                <Input
-                  type="number"
-                  min={-360}
-                  max={360}
-                  disabled={props.disabled}
-                  value={camera.yaw}
-                  onChange={(event) =>
-                    updateCamera(index, "yaw", Number(event.target.value))
-                  }
-                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
-                />
-              </FormField>
-              <FormField label="Pitch (°)">
-                <Input
-                  type="number"
-                  min={-90}
-                  max={90}
-                  disabled={props.disabled}
-                  value={camera.pitch}
-                  onChange={(event) =>
-                    updateCamera(index, "pitch", Number(event.target.value))
-                  }
-                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
-                />
-              </FormField>
-              <FormField label="FOV (°)">
-                <Input
-                  type="number"
-                  min={10}
-                  max={179}
-                  disabled={props.disabled}
-                  value={camera.fov}
-                  onChange={(event) =>
-                    updateCamera(index, "fov", Number(event.target.value))
-                  }
-                  className="min-h-8 px-2 py-1 text-xs tabular-nums"
-                />
-              </FormField>
-              <div className="col-span-full flex justify-end">
-                <Button
-                  type="button"
-                  variant="danger"
-                  size="sm"
-                  disabled={props.disabled}
-                  onClick={() =>
-                    props.onCamerasChange(
-                      props.cameras.filter((_, itemIndex) => itemIndex !== index),
-                    )
-                  }
-                >
-                  Retirer
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

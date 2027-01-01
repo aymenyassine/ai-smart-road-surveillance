@@ -33,7 +33,7 @@ function resolveCaptureErrorMessage(error: unknown): string {
     return "Accès refusé à cette capture média (403).";
   }
   if (status === 503) {
-    return "Le service de stockage média MinIO est temporairement indisponible (503).";
+    return "Le stockage des captures est temporairement indisponible.";
   }
   return `Erreur lors de la récupération de la capture (${status ?? "réseau"}).`;
 }
@@ -100,7 +100,7 @@ export function CaptureModal({
         {data && (
           <>
             {imageLoadError ? (
-              <ErrorAlert message="Impossible de charger l'image depuis MinIO. Le lien présigné a peut-être expiré ou le stockage média est inaccessible." />
+              <ErrorAlert message="Impossible de charger l’image. Réessayez pour renouveler l’accès à la capture." />
             ) : (
               <div className="aspect-video w-full overflow-hidden rounded-lg border border-border bg-surface-subtle">
                 <img

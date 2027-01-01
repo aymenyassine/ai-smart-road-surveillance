@@ -14,7 +14,7 @@
         </#list>
     </#if>
     <title>${msg("loginTitle",(realm.displayName!''))}</title>
-    <link rel="icon" href="${url.resourcesPath}/img/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/favicon.svg" />
     <#if properties.stylesCommon?has_content>
         <#list properties.stylesCommon?split(' ') as style>
             <link href="${url.resourcesCommonPath}/${style}" rel="stylesheet" />
@@ -87,7 +87,7 @@
 <body class="${properties.kcBodyClass!}" data-page-id="login-${pageId}">
 <aside class="sr-kc-preview" aria-label="SmartRoad">
   <div class="sr-kc-brand">
-    <span class="sr-kc-brand-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M8 29C12 17 21 12 33 8M15 33C19 23 27 18 35 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M13 25C17 19 23 15 29 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 3"/></svg></span>
+    <span class="sr-kc-brand-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M5 16V5h11m16 0h11v11M5 32v11h11m16 0h11V32" stroke="#F2B705" stroke-width="3.5"/><path d="M20 13 11 38m17-25 9 25M24 16v5m0 6v5m0 5v2" stroke="currentColor" stroke-width="2.5"/></svg></span>
     <span>SmartRoad</span><span class="sr-kc-brand-divider" aria-hidden="true"></span><span class="sr-kc-brand-city">CASABLANCA</span>
   </div>
   <div class="sr-kc-intro">

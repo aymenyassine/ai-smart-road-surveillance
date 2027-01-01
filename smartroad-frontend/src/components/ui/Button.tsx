@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 export const buttonVariants = cva(
   [
     "inline-flex min-h-9 pointer-coarse:min-h-11 items-center justify-center gap-2",
-    "rounded-lg border font-semibold whitespace-nowrap select-none",
+    "rounded-sm border font-semibold whitespace-nowrap select-none",
     "transition-[background-color,border-color,color,filter] duration-150 motion-reduce:transition-none",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     "disabled:pointer-events-none disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none",
@@ -31,8 +31,8 @@ export const buttonVariants = cva(
           "hover:bg-destructive/20",
         ],
         success: [
-          "border-success/35 bg-success-surface text-success-foreground",
-          "hover:bg-success/20",
+          "border-transparent bg-primary text-primary-foreground",
+          "hover:bg-primary-hover active:bg-primary-active",
         ],
       },
       size: {

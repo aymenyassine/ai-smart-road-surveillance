@@ -3,9 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Smart Road Surveillance</title>
     <style>
+      @font-face {
+        font-family: "IBM Plex Sans";
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: swap;
+        src: url("/fonts/ibm-plex-sans-latin-wght-normal.woff2") format("woff2");
+      }
       /* Splash screen affiché avant que React monte */
       #splash {
         position: fixed;
@@ -16,34 +24,29 @@
         align-items: center;
         justify-content: center;
         gap: 20px;
-        background: #101e19;
-        color: #edf5ef;
-        font-family: Inter, "Segoe UI", sans-serif;
+        background: #171A1C;
+        color: #E9E8E4;
+        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
       }
       #splash .s-mark {
         width: 52px;
         height: 52px;
         display: grid;
         place-items: center;
-        background: #1b3026;
-        border: 1px solid #81d1a8;
-        border-radius: 10px;
-        font-size: 22px;
-        font-weight: 700;
-        color: #edf5ef;
+        border: 1px solid #555E5F;
+        border-radius: 4px;
         animation: splashPulse 1.6s ease-in-out infinite;
       }
       #splash p {
         margin: 0;
         font-size: 13px;
-        color: #adbdaf;
-        letter-spacing: 0.08em;
+        color: #B9C1BD;
       }
       #splash .s-spinner {
         width: 28px;
         height: 28px;
-        border: 2px solid #345044;
-        border-top-color: #81d1a8;
+        border: 2px solid #555E5F;
+        border-top-color: #F2B705;
         border-radius: 50%;
         animation: spin 0.8s linear infinite;
       }
@@ -65,8 +68,8 @@
   <body>
     <!-- Splash affiché pendant le chargement initial JS + Keycloak -->
     <div id="splash">
-      <div class="s-mark">S</div>
-      <p>AI SMART ROAD SURVEILLANCE</p>
+      <div class="s-mark"><img src="/favicon.svg" width="48" height="48" alt="" /></div>
+      <p>SmartRoad · Casablanca</p>
       <div class="s-spinner"></div>
     </div>
     <div id="root"></div>

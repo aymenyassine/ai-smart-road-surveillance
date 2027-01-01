@@ -267,15 +267,11 @@ export function AdminUsersPage() {
     <div className="space-y-6">
       <header className="workspace-heading flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <span className="type-eyebrow text-muted-foreground">
-            ADMINISTRATEUR · COMPTES
-          </span>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">
             Gestion des comptes
           </h1>
           <p className="text-sm text-muted-foreground text-pretty">
-            Créez et consultez les comptes synchronisés avec le realm Keycloak{" "}
-            <code className="font-mono text-foreground">smartroad</code> et tracés dans le journal d&apos;audit.
+            Créez et consultez les comptes. Les modifications sont consignées dans le journal d’audit.
           </p>
         </div>
         <Button type="button" variant="primary" onClick={openCreateModal}>
@@ -297,7 +293,7 @@ export function AdminUsersPage() {
             />
             <div className="space-y-0.5">
               <p className="text-sm font-semibold leading-snug">
-                Compte créé et synchronisé avec Keycloak
+                Compte créé
               </p>
               <p className="text-xs leading-relaxed opacity-90">
                 L&apos;utilisateur{" "}
@@ -325,7 +321,7 @@ export function AdminUsersPage() {
         <PanelHeader>
           <PanelTitle>Comptes enregistrés</PanelTitle>
           <PanelDescription>
-            BACKEND · <code className="font-mono">GET /api/v1/admin/users</code>
+            Liste des comptes et de leurs rôles
           </PanelDescription>
           <PanelAction>
             <StatusBadge tone="neutral" dot>
@@ -342,7 +338,7 @@ export function AdminUsersPage() {
               title="Chargement impossible"
               message={extractApiErrorMessage(
                 usersQuery.error,
-                "Impossible de charger les comptes utilisateurs. Vérifiez le backend et votre rôle ADMIN.",
+                "Impossible de charger les comptes. Vérifiez vos droits et réessayez.",
               )}
               retryAction={
                 <Button
@@ -442,11 +438,11 @@ export function AdminUsersPage() {
       >
         <ModalHeader>
           <span className="type-eyebrow text-muted-foreground">
-            KEYCLOAK · REALM SMARTROAD
+            GESTION DES COMPTES
           </span>
           <ModalTitle>Nouveau compte</ModalTitle>
           <ModalDescription>
-            Le compte est créé dans Keycloak et enregistré dans l&apos;audit SmartRoad.
+            La création du compte est consignée dans le journal d’audit.
           </ModalDescription>
         </ModalHeader>
 

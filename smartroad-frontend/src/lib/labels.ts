@@ -6,9 +6,9 @@ import {
 } from "../types/domain";
 
 export const ALERT_TYPE_LABELS: Record<AlertType, string> = {
-  [AlertType.VEHICLE_MATCH]: "Correspondance véhicule",
-  [AlertType.ATTRIBUTE_MISMATCH]: "Incohérence attributs",
-  [AlertType.LOW_CONFIDENCE]: "Confiance OCR faible",
+  [AlertType.VEHICLE_MATCH]: "Véhicule signalé",
+  [AlertType.ATTRIBUTE_MISMATCH]: "Attribut incohérent",
+  [AlertType.LOW_CONFIDENCE]: "Faible confiance OCR",
 };
 
 export const ALERT_STATUS_LABELS: Record<AlertStatus, string> = {

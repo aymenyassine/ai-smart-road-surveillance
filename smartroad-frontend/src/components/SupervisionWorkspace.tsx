@@ -7,6 +7,7 @@ import type { AlertDetailResponse, AlertListItemResponse } from "../types/domain
 import { AlertDecisionModal } from "./AlertDecisionModal";
 import { AlertsLivePanel, toAlertListItem } from "./AlertsLivePanel";
 import { CameraMap } from "./CameraMap";
+import { ControlCenterMetrics, ControlCenterServices, LatestPassages } from "./ControlCenterOverview";
 import { StatusBadge } from "./ui/StatusBadge";
 import "./supervision.css";
 
@@ -52,10 +53,10 @@ export function SupervisionWorkspace({ audience }: { audience: "ADMINISTRATEUR" 
   }
 
   return (
-    <div className="supervision-workspace">
+    <div className="supervision-workspace control-center">
       <header className="console-heading" id="supervision-top" tabIndex={-1}>
         <h1>
-          Supervision et alertes
+          Centre de contrôle
           <span className="sr-only">, {audience.toLocaleLowerCase("fr")}</span>
         </h1>
         <div className="supervision-tools">
@@ -77,6 +78,7 @@ export function SupervisionWorkspace({ audience }: { audience: "ADMINISTRATEUR" 
           </a>
         </div>
       </header>
+      <ControlCenterMetrics />
       {pendingCount > 0 && (examineAlertId !== null || panelOverlayOpen) && (
         <p
           role="status"
@@ -87,6 +89,12 @@ export function SupervisionWorkspace({ audience }: { audience: "ADMINISTRATEUR" 
         </p>
       )}
       <div className="supervision-body">
+        <div id="supervision-map" tabIndex={-1} className="supervision-map">
+          <CameraMap expanded highlightedCamera={highlightedCamera} />
+          <a href="#supervision-top" className="supervision-jump">
+            <ArrowUp size={16} aria-hidden="true" /> Retour aux alertes
+          </a>
+        </div>
         <div className="supervision-queue">
           <AlertsLivePanel
             enabled
@@ -97,13 +105,9 @@ export function SupervisionWorkspace({ audience }: { audience: "ADMINISTRATEUR" 
             onCameraHighlight={setHighlightedCamera}
           />
         </div>
-        <div id="supervision-map" tabIndex={-1} className="supervision-map">
-          <CameraMap expanded highlightedCamera={highlightedCamera} />
-          <a href="#supervision-top" className="supervision-jump">
-            <ArrowUp size={16} aria-hidden="true" /> Retour aux alertes
-          </a>
-        </div>
       </div>
+      <LatestPassages audience={audience} />
+      {audience === "ADMINISTRATEUR" && <ControlCenterServices />}
       {currentAlert && examineAlertId === null && !panelOverlayOpen && (
         <Suspense fallback={null}>
           <UrgentAlertPopup

@@ -123,7 +123,7 @@ export function FormField({
 }
 
 const controlBaseClasses = [
-  "w-full min-h-10 pointer-coarse:min-h-11 rounded-md",
+  "w-full min-h-10 pointer-coarse:min-h-11 rounded-sm",
   "surface-raised border border-border px-3 py-2 text-sm text-foreground",
   "placeholder:text-muted-foreground",
   "transition-colors motion-reduce:transition-none",

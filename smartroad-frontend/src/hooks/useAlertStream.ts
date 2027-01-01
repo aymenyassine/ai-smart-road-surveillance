@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Client, type IFrame, type IMessage } from "@stomp/stompjs";
+import { Client, type IMessage } from "@stomp/stompjs";
 import { keycloak } from "../auth/keycloak";
 import {
   AlertStatus,
@@ -109,7 +109,7 @@ export function useAlertStream({
           }
         } catch {
           if (active) {
-            setLastError("Échec du renouvellement de session Keycloak");
+            setLastError("Impossible de renouveler la session. Reconnectez-vous.");
           }
         }
         client.connectHeaders = keycloak.token
@@ -134,7 +134,7 @@ export function useAlertStream({
               setLastError("Message d'alerte reçu dans un format invalide");
             }
           } catch {
-            setLastError("Impossible de décoder le message WebSocket");
+            setLastError("Impossible de lire une alerte reçue. Actualisez la liste.");
           }
         });
       },
@@ -148,22 +148,17 @@ export function useAlertStream({
           setStatus("disconnected");
         }
       },
-      onStompError: (frame: IFrame) => {
-        if (!active) {
-          return;
-        }
+      onStompError: () => {
+        if (!active) return;
         setStatus("disconnected");
-        const reason = frame.headers.message;
-        setLastError(
-          reason ? `Erreur STOMP : ${reason}` : "Erreur de connexion STOMP"
-        );
+        setLastError("La connexion aux alertes a été interrompue. Une nouvelle tentative va être effectuée.");
       },
       onWebSocketError: () => {
         if (!active) {
           return;
         }
         setStatus("disconnected");
-        setLastError("Connexion WebSocket interrompue");
+        setLastError("La connexion aux alertes a été interrompue.");
       },
     });
 

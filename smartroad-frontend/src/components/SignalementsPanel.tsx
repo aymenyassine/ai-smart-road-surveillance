@@ -228,7 +228,7 @@ export function SignalementsPanel() {
         {isError && (
           <ErrorAlert
             title="Erreur de chargement"
-            message="Impossible de charger les signalements (GET /api/v1/signalements)."
+            message="Impossible de charger les signalements. Réessayez."
             retryAction={
               <Button variant="secondary" size="sm" onClick={() => void refetch()}>
                 Réessayer

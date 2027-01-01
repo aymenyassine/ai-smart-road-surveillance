@@ -23,14 +23,14 @@ export function EmptyState({
       ref={ref}
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-sm border border-dashed border-border bg-muted/20 px-6 py-10 text-center",
         className,
       )}
       {...props}
     >
       {icon !== undefined && (
         <div
-          className="flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground"
+          className="flex size-10 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground"
           aria-hidden="true"
         >
           {icon}
@@ -69,7 +69,7 @@ export function ErrorAlert({
       role="alert"
       data-slot="error-alert"
       className={cn(
-        "flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive-surface px-4 py-3.5 text-destructive-foreground",
+        "flex flex-wrap items-start justify-between gap-3 rounded-sm border border-destructive/40 bg-destructive-surface px-4 py-3.5 text-destructive-foreground",
         className,
       )}
       {...props}
@@ -102,7 +102,7 @@ export function Skeleton({ className, ref, ...props }: SkeletonProps) {
       aria-hidden="true"
       data-slot="skeleton"
       className={cn(
-        "rounded-md bg-muted animate-pulse motion-reduce:animate-none",
+        "rounded-sm bg-muted animate-pulse motion-reduce:animate-none",
         className,
       )}
       {...props}
@@ -129,7 +129,7 @@ export function TableSkeleton({
       aria-busy="true"
       aria-label="Chargement des données"
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card",
+        "overflow-hidden rounded-sm border border-border bg-card",
         className,
       )}
       {...props}

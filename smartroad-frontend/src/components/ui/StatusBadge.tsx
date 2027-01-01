@@ -4,7 +4,7 @@ import { cn } from "../../lib/cn";
 
 export const statusBadgeVariants = cva(
   [
-    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1",
+    "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1",
     "text-xs font-medium leading-4 whitespace-nowrap tabular-nums",
   ],
   {

@@ -36,6 +36,7 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
   useEffect(() => {
     if (!elementRef.current) return;
     const map = L.map(elementRef.current, { center: [latitude, longitude], zoom: 15 });
+    map.attributionControl.setPrefix(false);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors", maxZoom: 19,
     }).addTo(map);
@@ -45,7 +46,10 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     mapRef.current = map;
     layersRef.current = layers;
     vehiclesLayerRef.current = vehiclesLayer;
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(elementRef.current);
     return () => {
+      observer.disconnect();
       vehiclesLayer.clearLayers();
       layers.clearLayers();
       vehiclesLayerRef.current = null;
@@ -61,12 +65,20 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
     if (!map || !layers) return;
     layers.clearLayers();
     const center: L.LatLngTuple = [latitude, longitude];
-    const zoneColor = resolveCssToken("--primary", "oklch(0.68 0.145 250)");
+    const zoneColor = resolveCssToken("--primary", "oklch(0.811 0.166 85)");
     L.circle(center, { radius: radiusMeters, color: zoneColor, fillOpacity: 0.08 }).addTo(layers);
-    L.marker(center).bindTooltip("Centre du scénario").addTo(layers);
-    for (const camera of cameras) {
-      L.marker([camera.latitude, camera.longitude]).bindTooltip(`Caméra ${camera.id}`).addTo(layers);
-    }
+    const centerIcon = L.divIcon({ className: "simulation-center-marker", html: "<span></span>", iconSize: [28, 28], iconAnchor: [14, 14] });
+    L.marker(center, { icon: centerIcon, title: "Centre du scénario", bubblingMouseEvents: true }).bindTooltip("Centre du scénario").addTo(layers);
+    cameras.forEach((camera, index) => {
+      const label = `Caméra ${index + 1}`;
+      const icon = L.divIcon({
+        className: "simulation-camera-marker",
+        html: `<span>${index + 1}</span>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+      L.marker([camera.latitude, camera.longitude], { icon, title: label, bubblingMouseEvents: true }).bindTooltip(label).addTo(layers);
+    });
   }, [latitude, longitude, radiusMeters, cameras]);
 
   useEffect(() => {
@@ -104,8 +116,8 @@ export function SimulationLocationMap({ latitude, longitude, radiusMeters, camer
   return (
     <div
       ref={elementRef}
-      className="isolate relative z-0 h-[clamp(18rem,46vh,32rem)] w-full overflow-hidden rounded-lg border border-border bg-surface-subtle"
-      aria-label={onMapClick ? "Carte OpenStreetMap, choisir un emplacement" : "Carte OpenStreetMap, configuration verrouillée"}
+      className="simulation-map-canvas isolate relative z-0 w-full overflow-hidden border border-border bg-surface-subtle"
+      aria-label={onMapClick ? "Carte de la zone, choisir un emplacement" : "Carte de la zone, configuration verrouillée"}
     />
   );
 }

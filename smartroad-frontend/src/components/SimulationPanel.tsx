@@ -318,7 +318,7 @@ export function SimulationPanel() {
           {statusQuery.isError && (
             <ErrorAlert
               title="État indisponible"
-              message="Impossible de récupérer l'état de la simulation (GET /api/v1/simulation/status)."
+              message="Impossible de récupérer l’état de la simulation. Réessayez dans un instant."
             />
           )}
 
@@ -333,34 +333,8 @@ export function SimulationPanel() {
             </p>
           )}
 
-          <div className="grid gap-4 text-sm sm:grid-cols-[2fr_1fr_1fr]">
-            <div>
-              <p className="text-muted-foreground">
-                {currentState === SimulationState.RUNNING ||
-                currentState === SimulationState.PAUSED
-                  ? "Scénario actif"
-                  : "Dernier scénario enregistré"}
-              </p>
-              <p className="mt-0.5 font-semibold text-foreground">
-                {currentRun?.scenario ?? "Aucun"}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Démarré le</p>
-              <p className="mt-0.5 font-medium text-foreground tabular-nums">
-                {formatDateTime(currentRun?.startedAt ?? null)}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Arrêté le</p>
-              <p className="mt-0.5 font-medium text-foreground tabular-nums">
-                {formatDateTime(currentRun?.stoppedAt ?? null)}
-              </p>
-            </div>
-          </div>
-
-        <div className="border-y border-border py-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="border-b border-border pb-3">
+            <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="primary"
@@ -426,6 +400,35 @@ export function SimulationPanel() {
             onMapModeChange={setMapMode}
             onLoadBackendCameras={loadBackendCamerasInZone}
           />
+
+          <details className="simulation-run-details">
+            <summary>Scénario et horaires</summary>
+          <div className="grid gap-4 text-sm sm:grid-cols-[2fr_1fr_1fr]">
+            <div>
+              <p className="text-muted-foreground">
+                {currentState === SimulationState.RUNNING ||
+                currentState === SimulationState.PAUSED
+                  ? "Scénario actif"
+                  : "Dernier scénario enregistré"}
+              </p>
+              <p className="mt-0.5 font-semibold text-foreground">
+                {currentRun?.scenario ?? "Aucun"}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Démarré le</p>
+              <p className="mt-0.5 font-medium text-foreground tabular-nums">
+                {formatDateTime(currentRun?.startedAt ?? null)}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Arrêté le</p>
+              <p className="mt-0.5 font-medium text-foreground tabular-nums">
+                {formatDateTime(currentRun?.stoppedAt ?? null)}
+              </p>
+            </div>
+          </div>
+          </details>
         </PanelBody>
 
 
@@ -442,7 +445,7 @@ export function SimulationPanel() {
           {runsQuery.isError && (
             <ErrorAlert
               title="Chargement impossible"
-              message="Impossible de charger les runs de simulation (GET /api/v1/simulation/runs)."
+              message="Impossible de charger l’historique des simulations. Réessayez dans un instant."
             />
           )}
 

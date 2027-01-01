@@ -17,6 +17,7 @@ import {
   PanelTitle,
 } from "../../components/ui/Panel";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { formatCameraName } from "../../lib/cameraName";
 
 const AI_STREAM_BASE_URL =
   (import.meta.env.VITE_AI_WORKER_STREAM_URL as string | undefined) ?? "http://localhost:8001";
@@ -138,14 +139,11 @@ export function AiWorkerPage() {
     <div className="space-y-6">
       <header className="workspace-heading flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <span className="type-eyebrow text-muted-foreground">
-            ADMINISTRATEUR · FASTAPI / ONNX
-          </span>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">
-            Worker IA
+            Analyse des captures
           </h1>
           <p className="text-sm text-muted-foreground text-pretty">
-            État des modèles, flux vidéo virtuel et test du pipeline de détection.
+            État des modèles, flux vidéo et test de détection.
           </p>
         </div>
         <StatusBadge
@@ -162,8 +160,8 @@ export function AiWorkerPage() {
 
       {worker.isError && (
         <ErrorAlert
-          title="Worker IA inaccessible"
-          message="Le worker IA ne répond pas à /ai/health. Vérifie que le service FastAPI est démarré."
+          title="Analyse indisponible"
+          message="Le service d’analyse ne répond pas. Réessayez plus tard."
         />
       )}
 
@@ -171,10 +169,10 @@ export function AiWorkerPage() {
         <PanelHeader>
           <div className="flex items-center gap-2">
             <Cpu className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <PanelTitle>État des modèles et workers</PanelTitle>
+            <PanelTitle>État de l’analyse</PanelTitle>
           </div>
           <PanelDescription>
-            <code className="font-mono">GET /health</code> · 4 modèles ONNX et pipelines d&apos;ingestion
+            Disponibilité des modèles et du traitement des captures
           </PanelDescription>
           <PanelAction>
             <span className="text-xs text-muted-foreground">
@@ -202,11 +200,11 @@ export function AiWorkerPage() {
               loaded={worker.data?.arabic_letter_model_loaded}
             />
             <ModelStatus
-              label="Pont MQTT → Redis"
+              label="Réception des captures"
               loaded={worker.data?.mqtt_bridge_enabled}
             />
             <ModelStatus
-              label="Consommateur Redis"
+              label="Traitement des captures"
               loaded={worker.data?.ingestion_worker_enabled}
             />
           </div>
@@ -222,7 +220,7 @@ export function AiWorkerPage() {
                 Caméras virtuelles ({mergedCameras.length})
               </PanelTitle>
             </div>
-            <PanelDescription>FLUX MJPEG</PanelDescription>
+            <PanelDescription>Flux vidéo</PanelDescription>
             <PanelAction>
               <Select
                 aria-label="Caméra du flux"
@@ -232,7 +230,7 @@ export function AiWorkerPage() {
               >
                 {mergedCameras.map((camera) => (
                   <option key={camera.id} value={camera.id}>
-                    {camera.nom} · {camera.id} (
+                    {formatCameraName(camera.nom)} (
                     {camera.hasFrame ? "Flux actif" : "En attente de trame…"})
                   </option>
                 ))}
@@ -244,7 +242,7 @@ export function AiWorkerPage() {
             {cameras.isError && activeStreams.isError && (
               <ErrorAlert
                 title="Flux indisponibles"
-                message="Impossible de récupérer les caméras actives ni les flux du worker IA."
+                message="Impossible de récupérer les caméras actives ou leurs flux."
               />
             )}
 
@@ -261,11 +259,7 @@ export function AiWorkerPage() {
                       En attente de trame…
                     </StatusBadge>
                     <p className="text-pretty">
-                      Aucune trame JPEG reçue pour{" "}
-                      <code className="font-mono text-foreground">
-                        {selectedCamera.id}
-                      </code>{" "}
-                      pour le moment.
+                      Aucune image reçue pour {formatCameraName(selectedCamera.nom)} pour le moment.
                     </p>
                   </div>
                 )}
@@ -279,7 +273,7 @@ export function AiWorkerPage() {
                     }
                     key={selectedCamera.id}
                     src={`${AI_STREAM_BASE_URL}/api/v1/stream/${encodeURIComponent(selectedCamera.id)}`}
-                    alt={`Flux MJPEG de la caméra ${selectedCamera.id}`}
+                    alt={`Flux vidéo de la caméra ${formatCameraName(selectedCamera.nom)}`}
                     onLoad={() =>
                       setLoadedFrames((prev) => ({
                         ...prev,
@@ -300,7 +294,7 @@ export function AiWorkerPage() {
                 <EmptyState
                   icon={<Video className="size-5" />}
                   title="Aucune caméra active ou flux en cours"
-                  description="Démarrez une simulation ou activez une caméra pour visualiser le flux MJPEG."
+                  description="Démarrez une simulation ou activez une caméra pour afficher son flux."
                 />
               )
             )}
@@ -308,11 +302,7 @@ export function AiWorkerPage() {
 
           <PanelFooter className="text-xs text-muted-foreground">
             <span>
-              Source : <code className="font-mono">GET /api/v1/stream</code> et{" "}
-              <code className="font-mono">
-                GET /api/v1/stream/{"{camera_id}"}
-              </code>{" "}
-              du worker IA.
+              Flux de la caméra sélectionnée.
             </span>
           </PanelFooter>
         </Panel>
@@ -321,7 +311,7 @@ export function AiWorkerPage() {
           <PanelHeader>
             <PanelTitle>Analyser une capture</PanelTitle>
             <PanelDescription>
-              <code className="font-mono">POST /api/v1/analyze</code>
+              Sélectionnez une image à analyser.
             </PanelDescription>
           </PanelHeader>
 
@@ -335,7 +325,7 @@ export function AiWorkerPage() {
             >
               <FormField
                 label="Image JPEG"
-                hint="L’analyse stocke l’image dans MinIO et transmet le résultat au backend."
+                hint="L’image est enregistrée avec le résultat de l’analyse."
               >
                 <input
                   type="file"
@@ -355,7 +345,7 @@ export function AiWorkerPage() {
                   onChange={(event) => setSendToBackend(event.target.checked)}
                   className="size-4 rounded border border-border accent-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 />
-                Transmettre également le résultat au backend
+                Enregistrer également la détection dans l’historique
               </label>
 
               <div>
@@ -401,19 +391,16 @@ export function AiWorkerPage() {
                     : `${Math.round(result.analysis.confiance_ocr * 100)} %`}
                 </p>
                 <p className="text-muted-foreground">
-                  Capture MinIO ·{" "}
-                  <code className="font-mono text-foreground">
-                    {result.image_s3_key}
-                  </code>
+                  Capture enregistrée
                 </p>
                 <StatusBadge
                   tone={result.backend?.alert ? "warning" : "success"}
                   dot
                 >
                   {result.backend?.alert
-                    ? `Alerte ${result.backend.alert.type_alerte}`
+                    ? "Alerte créée"
                     : result.backend
-                      ? "Envoyée au backend"
+                      ? "Détection enregistrée"
                       : "Analyse locale terminée"}
                 </StatusBadge>
               </div>

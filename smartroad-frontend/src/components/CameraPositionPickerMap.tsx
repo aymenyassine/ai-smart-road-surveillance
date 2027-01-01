@@ -41,6 +41,7 @@ export function CameraPositionPickerMap({ latitude, longitude, onSelect }: Props
     const valid = Number.isFinite(latitude) && Number.isFinite(longitude);
     const initial: L.LatLngTuple = valid ? [latitude, longitude] : [33.5861, -7.6328];
     const map = L.map(container, { center: initial, zoom: 16 });
+    map.attributionControl.setPrefix(false);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",

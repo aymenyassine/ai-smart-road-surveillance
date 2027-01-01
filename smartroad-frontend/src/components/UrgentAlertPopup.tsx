@@ -17,6 +17,8 @@ import L from "leaflet";
 import { fetchCameraById } from "../api/cameras";
 import { fetchDetectionCaptureUrl } from "../api/media";
 import { formatDateTime, formatPercent } from "../lib/formatters";
+import { formatCameraName } from "../lib/cameraName";
+import { ALERT_TYPE_LABELS } from "../lib/labels";
 import { AlertType, type AlertListItemResponse, type PresignedUrlResponse } from "../types/domain";
 import { PlateDisplay } from "./PlateDisplay";
 import { Button } from "./ui/Button";
@@ -198,15 +200,13 @@ export function UrgentAlertPopup({
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-muted-foreground">Type d&apos;alerte</dt>
                 <dd className="font-semibold text-destructive-foreground">
-                  {isVehicleMatch
-                    ? "Correspondance exacte"
-                    : "Incohérence attributs"}
+                  {ALERT_TYPE_LABELS[alert.typeAlerte]}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-muted-foreground">Caméra</dt>
                 <dd className="font-semibold text-foreground">
-                  {alert.cameraNom ?? alert.cameraId ?? "—"}
+                  {formatCameraName(alert.cameraNom ?? alert.cameraId)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">

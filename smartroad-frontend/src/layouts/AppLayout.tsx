@@ -2,7 +2,6 @@ import {
   Cpu,
   FileWarning,
   History,
-  LayoutGrid,
   LogOut,
   Menu,
   Moon,
@@ -28,6 +27,7 @@ import { Panel, PanelBody, PanelHeader, PanelTitle } from "../components/ui/Pane
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { cn } from "../lib/cn";
 import { useTheme } from "../theme/ThemeContext";
+import { RoadLogo } from "../components/RoadLogo";
 
 interface WorkspaceNavItem {
   readonly path: string;
@@ -194,7 +194,7 @@ function RoleWorkspaceShell({
       <a
         href="#main-content"
         inert={!isDesktop && mobileNavOpen}
-        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-10 focus:items-center focus:rounded-md focus:border focus:border-border focus:bg-card focus:px-3 focus:text-sm focus:font-medium focus:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-10 focus:items-center focus:rounded-sm focus:border focus:border-border focus:bg-card focus:px-3 focus:text-sm focus:font-medium focus:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
       >
         Aller au contenu
       </a>
@@ -230,21 +230,7 @@ function RoleWorkspaceShell({
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <span aria-hidden="true" className="sr-shell-mark">
-                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                  <path
-                    d="M9 37C9 25 21 22 29 15C34 11 37 8 39 5M17 42C17 31 27 27 34 20C39 15 42 10 43 7"
-                    stroke="currentColor"
-                    strokeWidth="3.3"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M13 34C15 28 22 25 27 21M31 18L36 13"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeDasharray="3 3"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <RoadLogo />
               </span>
               <div className={cn("min-w-0", isCollapsed && "lg:sr-only")}>
                 <div className="sr-wordmark truncate">SmartRoad</div>
@@ -280,6 +266,7 @@ function RoleWorkspaceShell({
                         <li key={path}>
                           <NavLink
                             to={path}
+                            end
                             onClick={handleNavigation}
                             onMouseEnter={(event) => showNavTooltip(event.currentTarget, label)}
                             onMouseLeave={() => setTooltip(null)}
@@ -290,7 +277,7 @@ function RoleWorkspaceShell({
                             }}
                             className={({ isActive }) =>
                               cn(
-                                "sr-nav-link group flex min-h-11 w-full items-center gap-2.5 rounded-md border px-3 py-2 text-start text-sm font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                                "sr-nav-link group flex min-h-11 w-full items-center gap-2.5 rounded-sm border px-3 py-2 text-start text-sm font-medium transition-colors duration-150 outline-hidden focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                                 isCollapsed && "lg:justify-center lg:px-0",
                                 isActive ? "is-current font-semibold" : "border-transparent",
                               )
@@ -432,7 +419,7 @@ function RoleWorkspaceShell({
         createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-border bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground shadow-overlay"
+            className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-sm border border-border bg-popover px-3 py-1.5 text-sm font-medium text-popover-foreground"
             style={{ top: tooltip.top, left: tooltip.left }}
           >
             {tooltip.label}
@@ -455,7 +442,7 @@ export function ManagerLayout() {
       roleLabel="Gestionnaire des signalements"
       fallbackAccountLabel="Gestionnaire"
       accessDeniedTitle="Cette console est réservée au gestionnaire des signalements."
-      accessDeniedDescription="Le compte connecté ne possède pas le rôle REPORT_MANAGER dans Keycloak."
+      accessDeniedDescription="Ce compte ne dispose pas des droits de gestion des signalements."
       navAriaLabel="Navigation gestionnaire"
       navigationItems={managerNavigation}
     />
@@ -463,11 +450,12 @@ export function ManagerLayout() {
 }
 
 const operatorNavigation: readonly WorkspaceNavItem[] = [
-  { path: "/operator/supervision", label: "Supervision & alertes", icon: Radar },
+  { path: "/operator", label: "Centre de contrôle", icon: Radar, group: "Opérations" },
   {
     path: "/operator/historique",
-    label: "Historique & statistiques",
+    label: "Passages et statistiques",
     icon: History,
+    group: "Analyse",
   },
 ];
 
@@ -478,7 +466,7 @@ export function OperatorLayout() {
       roleLabel="Opérateur"
       fallbackAccountLabel="Opérateur"
       accessDeniedTitle="Cette console est réservée à l'opérateur de surveillance."
-      accessDeniedDescription="Le compte connecté ne possède pas le rôle OPERATOR dans Keycloak."
+      accessDeniedDescription="Ce compte ne dispose pas des droits de supervision."
       navAriaLabel="Navigation opérateur"
       navigationItems={operatorNavigation}
     />
@@ -486,19 +474,18 @@ export function OperatorLayout() {
 }
 
 const adminNavigation: readonly WorkspaceNavItem[] = [
-  { path: "/admin/dashboard", label: "Vue générale", icon: LayoutGrid, group: "Supervision" },
-  { path: "/admin/supervision", label: "Supervision & alertes", icon: Radar, group: "Supervision" },
-  { path: "/admin/signalements", label: "Signalements", icon: FileWarning, group: "Supervision" },
+  { path: "/admin/dashboard", label: "Centre de contrôle", icon: Radar, group: "Opérations" },
+  { path: "/admin/signalements", label: "Véhicules recherchés", icon: FileWarning, group: "Opérations" },
   {
     path: "/admin/history",
-    label: "Historique & statistiques",
+    label: "Passages et statistiques",
     icon: History,
-    group: "Supervision",
+    group: "Analyse",
   },
-  { path: "/admin/simulation", label: "Simulation", icon: Play, group: "Configuration" },
-  { path: "/admin/cameras", label: "Caméras", icon: Video, group: "Configuration" },
-  { path: "/admin/users", label: "Utilisateurs", icon: UserPlus, group: "Administration" },
-  { path: "/admin/ai-worker", label: "Worker IA", icon: Cpu, group: "Administration" },
+  { path: "/admin/cameras", label: "Caméras", icon: Video, group: "Système" },
+  { path: "/admin/simulation", label: "Simulation", icon: Play, group: "Système" },
+  { path: "/admin/users", label: "Utilisateurs", icon: UserPlus, group: "Système" },
+  { path: "/admin/ai-worker", label: "État des services", icon: Cpu, group: "Système" },
 ];
 
 export function AdminLayout() {
@@ -508,7 +495,7 @@ export function AdminLayout() {
       roleLabel="Administrateur"
       fallbackAccountLabel="Administrateur"
       accessDeniedTitle="Cette console est réservée à l’administrateur."
-      accessDeniedDescription="Le compte connecté ne possède pas le rôle ADMIN dans Keycloak."
+      accessDeniedDescription="Ce compte ne dispose pas des droits d’administration."
       navAriaLabel="Navigation administrateur"
       navigationItems={adminNavigation}
     />

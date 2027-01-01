@@ -4,7 +4,7 @@ import { cn } from "../../lib/cn";
 
 export const metricCardVariants = cva(
   [
-    "@container/metric flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground",
+    "@container/metric flex min-w-0 flex-col gap-3 rounded-sm border bg-card p-5 text-card-foreground",
   ],
   {
     variants: {
@@ -57,7 +57,7 @@ export function MetricCard({
     >
       <div className="flex items-start justify-between gap-2">
         <span className="text-sm font-medium leading-snug text-muted-foreground">{label}</span>
-        {icon && <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", resolvedTone === "danger" ? "bg-danger-surface text-danger-foreground" : resolvedTone === "warning" ? "bg-warning-surface text-warning-foreground" : "bg-accent text-accent-foreground")}>{icon}</span>}
+        {icon && <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-sm", resolvedTone === "danger" ? "bg-danger-surface text-danger-foreground" : resolvedTone === "warning" ? "bg-warning-surface text-warning-foreground" : "bg-accent text-accent-foreground")}>{icon}</span>}
       </div>
       <strong className="type-kpi tabular-nums leading-none text-foreground">{value}</strong>
       {detail !== undefined && (
