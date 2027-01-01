@@ -38,6 +38,24 @@ REGION_BAR_CLEARANCE_PX = 2
 MIN_SEGMENTATION_WIDTH = 3
 MIN_PLATE_WIDTH = 24
 MIN_PLATE_HEIGHT = 8
+SMALL_PLATE_MIN_WIDTH = 200
+SMALL_PLATE_MIN_HEIGHT = 55
+SMALL_PLATE_TARGET_WIDTH = 300
+SMALL_PLATE_TARGET_HEIGHT = 80
+SMALL_PLATE_MAX_SCALE = 3.0
+SMALL_PLATE_UNSHARP_RADIUS = 1.0
+SMALL_PLATE_UNSHARP_PERCENT = 110
+SMALL_PLATE_UNSHARP_THRESHOLD = 3
+FALLBACK_UPSCALE_TARGET_WIDTH = 360
+FALLBACK_UPSCALE_TARGET_HEIGHT = 100
+FALLBACK_UPSCALE_MAX_SCALE = 4.0
+FALLBACK_CONTRAST_FACTOR = 1.35
+FALLBACK_UNSHARP_RADIUS = 1.2
+FALLBACK_UNSHARP_PERCENT = 140
+FALLBACK_UNSHARP_THRESHOLD = 3
+INSET_Y_START = 0.09
+INSET_Y_END = 0.91
+INSET_COMPARTMENTS = ((0.02, 0.55), (0.60, 0.78), (0.82, 0.99))
 MAX_SERIAL_DIGITS = 5
 MAX_REGION_DIGITS = 2
 MIN_DIGIT_CONFIDENCE = 0.60
@@ -266,6 +284,46 @@ def _read_arabic_letter_from_ocr(
     return (letter, max(scores)) if len(scores) >= MIN_LETTER_VOTES else None
 
 
+def _upscale_and_sharpen(
+    image: Image.Image,
+    *,
+    target_width: int,
+    target_height: int,
+    max_scale: float,
+    radius: float,
+    percent: int,
+    threshold: int,
+    contrast: float | None = None,
+    fill_ratio: bool = False,
+) -> Image.Image:
+    """Upscale a plate crop with LANCZOS and apply optional contrast and UnsharpMask."""
+    ratios = (target_width / image.width, target_height / image.height)
+    scale = min(max_scale, max(ratios) if fill_ratio else min(ratios))
+    size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
+    enlarged = image.resize(size, Image.Resampling.LANCZOS)
+    if contrast is not None:
+        enlarged = ImageEnhance.Contrast(enlarged).enhance(contrast)
+    return enlarged.filter(
+        ImageFilter.UnsharpMask(radius=radius, percent=percent, threshold=threshold)
+    )
+
+
+def _prepare_plate_for_ocr(original: Image.Image) -> Image.Image:
+    """Upscale small plate crops before segmentation so the letter classifier sees readable glyphs."""
+    if original.width >= SMALL_PLATE_MIN_WIDTH and original.height >= SMALL_PLATE_MIN_HEIGHT:
+        return original
+    return _upscale_and_sharpen(
+        original,
+        target_width=SMALL_PLATE_TARGET_WIDTH,
+        target_height=SMALL_PLATE_TARGET_HEIGHT,
+        max_scale=SMALL_PLATE_MAX_SCALE,
+        radius=SMALL_PLATE_UNSHARP_RADIUS,
+        percent=SMALL_PLATE_UNSHARP_PERCENT,
+        threshold=SMALL_PLATE_UNSHARP_THRESHOLD,
+        fill_ratio=True,
+    )
+
+
 class MoroccanPlateOcr:
     """Recognize Moroccan plate serial, Arabic letter and region from plate pixels."""
 
@@ -319,9 +377,13 @@ class MoroccanPlateOcr:
             # strokes. In particular, a divider can look like a digit "1".
             width, height = plate.size
             serial_crop, letter_crop, region_crop = [
-                plate.crop((round(width * left), round(height * 0.09),
-                            round(width * right), round(height * 0.91)))
-                for left, right in ((0.02, 0.55), (0.60, 0.78), (0.82, 0.99))
+                plate.crop((
+                    round(width * left),
+                    round(height * INSET_Y_START),
+                    round(width * right),
+                    round(height * INSET_Y_END),
+                ))
+                for left, right in INSET_COMPARTMENTS
             ]
         else:
             serial_crop, letter_crop, region_crop = segment_moroccan_plate(plate)
@@ -347,17 +409,21 @@ class MoroccanPlateOcr:
 
         try:
             original = plate_image.convert("RGB")
-            # Read native pixels first: sharpening thin Arabic dots can
-            # erase them or merge them with the strokes of the letter.
-            parsed = self._read_compartments(original, inset=True)
+            prepared = _prepare_plate_for_ocr(original)
+            parsed = self._read_compartments(prepared, inset=True)
             if parsed is None:
-                parsed = self._read_compartments(original)
+                parsed = self._read_compartments(prepared)
             if parsed is None:
-                scale = min(4.0, 360 / original.width, 100 / original.height)
-                size = (max(1, round(original.width * scale)), max(1, round(original.height * scale)))
-                enlarged = original.resize(size, Image.Resampling.LANCZOS)
-                enhanced = ImageEnhance.Contrast(enlarged).enhance(1.35)
-                enhanced = enhanced.filter(ImageFilter.UnsharpMask(radius=1.2, percent=140, threshold=3))
+                enhanced = _upscale_and_sharpen(
+                    original,
+                    target_width=FALLBACK_UPSCALE_TARGET_WIDTH,
+                    target_height=FALLBACK_UPSCALE_TARGET_HEIGHT,
+                    max_scale=FALLBACK_UPSCALE_MAX_SCALE,
+                    contrast=FALLBACK_CONTRAST_FACTOR,
+                    radius=FALLBACK_UNSHARP_RADIUS,
+                    percent=FALLBACK_UNSHARP_PERCENT,
+                    threshold=FALLBACK_UNSHARP_THRESHOLD,
+                )
                 parsed = self._read_compartments(enhanced)
         except Exception as exc:
             logger.warning("Moroccan plate OCR inference failed: %s", exc)

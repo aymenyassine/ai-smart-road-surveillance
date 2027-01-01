@@ -1,34 +1,39 @@
-FROM ubuntu:22.04
-
-ENV DEBIAN_FRONTEND=noninteractive
-ENV PYTHONUNBUFFERED=1
-ENV SUMO_HOME=/usr/share/sumo
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
+ENV PYTHONUNBUFFERED=1
 
-# SUMO depuis les dépôts Ubuntu 22.04
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-       sumo \
-       sumo-tools \
-       python3 \
-       python3-pip \
+# 1. Install ALL native libs that SUMO binaries (netconvert, sumo) need
+#    BEFORE installing the pip wheel so the smoke-test RUN step works.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libatomic1 \
+        libfox-1.6-0 \
+        libgdal32 \
+        libgl1 \
+        libglu1-mesa \
+        libx11-6 \
+        libxext6 \
+        libxrender1 \
+        libxcursor1 \
+        libxrandr2 \
+        libxfixes3 \
+        libxi6 \
+        libxinerama1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Bindings Python
-RUN pip3 install --no-cache-dir traci sumolib
+# 2. Install eclipse-sumo wheel (binaries link against the .so files above)
+RUN pip install --no-cache-dir eclipse-sumo==1.21.0 traci==1.21.0 pyproj==3.7.1
+
+ENV SUMO_HOME=/usr/local/lib/python3.12/site-packages/sumo
 
 COPY service.py ./
-COPY entrypoint.sh ./
 COPY fixtures/smoke/ ./smoke/
 
-# Pré-compiler le réseau smoke pour le healthcheck
+# 3. Pre-build the smoke test network
 RUN netconvert \
     --node-files smoke/smoke.nod.xml \
     --edge-files smoke/smoke.edg.xml \
     --output-file smoke/smoke.net.xml
 
-RUN chmod +x entrypoint.sh
-
 EXPOSE 8090
-ENTRYPOINT ["/bin/bash", "/app/entrypoint.sh"]
+ENTRYPOINT ["python", "/app/service.py"]

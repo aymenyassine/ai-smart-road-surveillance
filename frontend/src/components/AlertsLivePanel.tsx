@@ -5,7 +5,6 @@ import {
   ClipboardCheck,
   Gavel,
   Image as ImageIcon,
-  Radio,
   WifiOff,
 } from "lucide-react";
 import { fetchAlerts, startAlertReview } from "../api/alerts";
@@ -17,7 +16,6 @@ import {
 } from "../lib/formatters";
 import {
   ALERT_STATUS_LABELS,
-  ALERT_STATUS_STYLES,
   ALERT_TYPE_LABELS,
 } from "../lib/labels";
 import {
@@ -54,6 +52,13 @@ function toAlertListItem(
   };
 }
 
+const STATUS_CLASS: Record<AlertStatus, string> = {
+  [AlertStatus.NEW]: "badge badge-new",
+  [AlertStatus.UNDER_REVIEW]: "badge badge-review",
+  [AlertStatus.CONFIRMED]: "badge badge-confirmed",
+  [AlertStatus.DISMISSED]: "badge badge-dismissed",
+};
+
 export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
   const queryClient = useQueryClient();
   const [liveAlerts, setLiveAlerts] = useState<AlertListItemResponse[]>([]);
@@ -73,16 +78,16 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
   });
 
   const handleIncomingAlert = useCallback((incoming: AlertListItemResponse) => {
-    setLiveAlerts((previous) => [
+    setLiveAlerts((prev) => [
       incoming,
-      ...previous.filter((item) => item.id !== incoming.id),
+      ...prev.filter((item) => item.id !== incoming.id),
     ]);
   }, []);
 
   const handleAlertUpdated = useCallback(
     (updated: AlertDetailResponse) => {
-      setLiveAlerts((previous) =>
-        previous.map((item) =>
+      setLiveAlerts((prev) =>
+        prev.map((item) =>
           item.id === updated.id ? toAlertListItem(updated, item) : item
         )
       );
@@ -112,165 +117,163 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
 
   const alerts = useMemo<AlertListItemResponse[]>(() => {
     const merged: AlertListItemResponse[] = [];
-    const seenIds = new Set<number>();
-
-    for (const alert of liveAlerts) {
-      if (!seenIds.has(alert.id)) {
-        seenIds.add(alert.id);
-        merged.push(alert);
-      }
+    const seen = new Set<number>();
+    for (const a of liveAlerts) {
+      if (!seen.has(a.id)) { seen.add(a.id); merged.push(a); }
     }
-
-    for (const alert of initialPage?.content ?? []) {
-      if (!seenIds.has(alert.id)) {
-        seenIds.add(alert.id);
-        merged.push(alert);
-      }
+    for (const a of initialPage?.content ?? []) {
+      if (!seen.has(a.id)) { seen.add(a.id); merged.push(a); }
     }
-
     return merged;
   }, [liveAlerts, initialPage]);
 
   const isConnected = status === "connected";
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-rose-700" />
-          <h2 className="text-sm font-semibold text-slate-800">
-            Alertes temps réel ({alerts.length})
-          </h2>
+    <>
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <Bell size={15} />
+            Alertes en direct
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 500,
+                color: "var(--color-text-secondary)",
+                marginLeft: 2,
+              }}
+            >
+              ({alerts.length})
+            </span>
+          </div>
+
+          <span className={`live-badge${!isConnected ? " " : ""}`}
+            style={!isConnected ? { background: "#f9fafb", borderColor: "#e5e7eb", color: "#6b7280" } : undefined}
+          >
+            {isConnected ? (
+              <>
+                <span className="pulse" />
+                En direct
+              </>
+            ) : (
+              <>
+                <WifiOff size={11} />
+                Déconnecté
+              </>
+            )}
+          </span>
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            isConnected
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-slate-100 text-slate-600"
-          }`}
-        >
-          {isConnected ? (
-            <Radio className="h-3.5 w-3.5" />
-          ) : (
-            <WifiOff className="h-3.5 w-3.5" />
+        <div className="card-body">
+          {lastError && (
+            <div className="msg msg-warn">Flux WebSocket : {lastError}</div>
           )}
-          {isConnected ? "Connecté" : "Déconnecté"}
-        </span>
-      </div>
+          {quickActionError && (
+            <div className="msg msg-error">{quickActionError}</div>
+          )}
+          {isError && (
+            <div className="msg msg-error">
+              Impossible de charger les alertes initiales (<code>GET /api/v1/alerts</code>).
+            </div>
+          )}
 
-      {lastError && (
-        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Flux WebSocket : {lastError}
-        </p>
-      )}
-
-      {quickActionError && (
-        <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-          {quickActionError}
-        </p>
-      )}
-
-      {isError && (
-        <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-          Impossible de charger les alertes initiales (<code>GET /api/v1/alerts</code>).
-        </p>
-      )}
-
-      {isLoading ? (
-        <p className="py-6 text-center text-sm text-slate-500">
-          Chargement des alertes...
-        </p>
-      ) : alerts.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-500">
-          Aucune alerte enregistrée pour le moment.
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-500">
-                <th className="py-2 pr-3 font-medium">Type</th>
-                <th className="py-2 pr-3 font-medium">Statut</th>
-                <th className="py-2 pr-3 font-medium">Plaque</th>
-                <th className="py-2 pr-3 font-medium">Caméra</th>
-                <th className="py-2 pr-3 font-medium">OCR</th>
-                <th className="py-2 pr-3 font-medium">Horodatage</th>
-                <th className="py-2 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {alerts.map((alert) => (
-                <tr key={alert.id} className="text-slate-700">
-                  <td className="py-2.5 pr-3 font-medium text-slate-900">
-                    {ALERT_TYPE_LABELS[alert.typeAlerte]}
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    <span
-                      className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${ALERT_STATUS_STYLES[alert.statut]}`}
-                    >
-                      {ALERT_STATUS_LABELS[alert.statut]}
-                    </span>
-                  </td>
-                  <td className="py-2.5 pr-3 plate">
-                    {alert.matriculeLu ?? "—"}
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    {alert.cameraNom ?? alert.cameraId ?? "—"}
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    {formatPercent(alert.confianceOcr)}
-                  </td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
-                    {formatDateTime(alert.createdAt)}
-                  </td>
-                  <td className="py-2.5 text-right">
-                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                      {alert.statut === AlertStatus.NEW && (
-                        <button
-                          type="button"
-                          disabled={quickReviewMutation.isPending}
-                          onClick={() => quickReviewMutation.mutate(alert.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-                        >
-                          <ClipboardCheck className="h-3.5 w-3.5" />
-                          Prendre en charge
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedAlertId(alert.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        <Gavel className="h-3.5 w-3.5" />
-                        Examiner / Décider
-                      </button>
-                      {alert.detectionId !== null && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const detectionId = alert.detectionId;
-                            if (detectionId !== null) {
-                              setSelectedCapture({
-                                detectionId,
-                                plateLabel: alert.matriculeLu ?? "Inconnue",
-                              });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <ImageIcon className="h-3.5 w-3.5" />
-                          Voir capture
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {isLoading ? (
+            <div style={{ textAlign: "center", padding: "32px 0", color: "var(--color-text-secondary)", fontSize: 13 }}>
+              Chargement des alertes…
+            </div>
+          ) : alerts.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "32px 0", color: "var(--color-text-secondary)", fontSize: 13 }}>
+              Aucune alerte enregistrée pour le moment.
+            </div>
+          ) : (
+            <div className="overflow-x">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Statut</th>
+                    <th>Plaque</th>
+                    <th>Caméra</th>
+                    <th>OCR</th>
+                    <th>Horodatage</th>
+                    <th style={{ textAlign: "right" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {alerts.map((alert) => (
+                    <tr key={alert.id}>
+                      <td style={{ fontWeight: 500 }}>
+                        {ALERT_TYPE_LABELS[alert.typeAlerte]}
+                      </td>
+                      <td>
+                        <span className={STATUS_CLASS[alert.statut] ?? "badge badge-dismissed"}>
+                          {ALERT_STATUS_LABELS[alert.statut]}
+                        </span>
+                      </td>
+                      <td>
+                        {alert.matriculeLu ? (
+                          <span className="plate-text">{alert.matriculeLu}</span>
+                        ) : "—"}
+                      </td>
+                      <td style={{ color: "var(--color-text-secondary)" }}>
+                        {alert.cameraNom ?? alert.cameraId ?? "—"}
+                      </td>
+                      <td style={{ color: "var(--color-text-secondary)" }}>
+                        {formatPercent(alert.confianceOcr)}
+                      </td>
+                      <td style={{ color: "var(--color-text-secondary)", whiteSpace: "nowrap" }}>
+                        {formatDateTime(alert.createdAt)}
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
+                          {alert.statut === AlertStatus.NEW && (
+                            <button
+                              type="button"
+                              className="btn btn-warn btn-sm"
+                              disabled={quickReviewMutation.isPending}
+                              onClick={() => quickReviewMutation.mutate(alert.id)}
+                            >
+                              <ClipboardCheck size={12} />
+                              Prendre en charge
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-default btn-sm"
+                            onClick={() => setSelectedAlertId(alert.id)}
+                          >
+                            <Gavel size={12} />
+                            Examiner
+                          </button>
+                          {alert.detectionId !== null && (
+                            <button
+                              type="button"
+                              className="btn btn-default btn-sm"
+                              onClick={() => {
+                                const id = alert.detectionId;
+                                if (id !== null) {
+                                  setSelectedCapture({
+                                    detectionId: id,
+                                    plateLabel: alert.matriculeLu ?? "Inconnue",
+                                  });
+                                }
+                              }}
+                            >
+                              <ImageIcon size={12} />
+                              Capture
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {selectedAlertId !== null && (
         <AlertDecisionModal
@@ -279,7 +282,6 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
           onClose={() => setSelectedAlertId(null)}
         />
       )}
-
       {selectedCapture && (
         <CaptureModal
           detectionId={selectedCapture.detectionId}
@@ -287,6 +289,6 @@ export function AlertsLivePanel({ enabled }: AlertsLivePanelProps) {
           onClose={() => setSelectedCapture(null)}
         />
       )}
-    </section>
+    </>
   );
 }

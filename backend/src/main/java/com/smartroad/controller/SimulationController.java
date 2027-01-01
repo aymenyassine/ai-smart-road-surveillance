@@ -3,6 +3,7 @@ package com.smartroad.controller;
 import com.smartroad.dto.PageResponse;
 import com.smartroad.dto.SimulationRunResponse;
 import com.smartroad.dto.SimulationStartRequest;
+import com.smartroad.dto.SimulationVehiclesResponse;
 import com.smartroad.service.SimulationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,11 @@ public class SimulationController {
     @GetMapping("/status")
     public SimulationRunResponse getStatus() {
         return simulationService.getCurrentRun();
+    }
+
+    @GetMapping("/vehicles")
+    public SimulationVehiclesResponse getVehicles() {
+        return simulationService.getLiveVehicles();
     }
 
     @GetMapping("/runs")

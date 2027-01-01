@@ -20,7 +20,6 @@ import {
 import { extractApiErrorMessage, formatDateTime } from "../lib/formatters";
 import {
   SIMULATION_STATE_LABELS,
-  SIMULATION_STATE_STYLES,
 } from "../lib/labels";
 import {
   SimulationState,
@@ -30,6 +29,12 @@ import {
 
 const RUNS_PAGE_SIZE = 10;
 const DEFAULT_SCENARIO = "maarif-casablanca";
+
+const SIM_BADGE: Partial<Record<SimulationState, string>> = {
+  [SimulationState.RUNNING]: "badge badge-running",
+  [SimulationState.PAUSED]: "badge badge-paused",
+  [SimulationState.STOPPED]: "badge badge-stopped",
+};
 
 export function SimulationPanel() {
   const queryClient = useQueryClient();
@@ -47,42 +52,33 @@ export function SimulationPanel() {
     queryFn: () => fetchSimulationRuns({ page, size: RUNS_PAGE_SIZE }),
   });
 
-  const invalidateSimulation = () => {
+  const invalidate = () => {
     setActionError(null);
     void queryClient.invalidateQueries({ queryKey: ["simulation-status"] });
     void queryClient.invalidateQueries({ queryKey: ["simulation-runs"] });
   };
 
-  const handleMutationError = (err: unknown, fallback: string) => {
-    setActionError(extractApiErrorMessage(err, fallback));
-  };
+  const handleError = (err: unknown, msg: string) => setActionError(extractApiErrorMessage(err, msg));
 
   const startMutation = useMutation({
     mutationFn: () => startSimulation({ scenario: scenario.trim() }),
-    onSuccess: invalidateSimulation,
-    onError: (err: unknown) =>
-      handleMutationError(err, "Impossible de démarrer la simulation."),
+    onSuccess: invalidate,
+    onError: (e) => handleError(e, "Impossible de démarrer la simulation."),
   });
-
   const pauseMutation = useMutation({
     mutationFn: pauseSimulation,
-    onSuccess: invalidateSimulation,
-    onError: (err: unknown) =>
-      handleMutationError(err, "Impossible de mettre la simulation en pause."),
+    onSuccess: invalidate,
+    onError: (e) => handleError(e, "Impossible de mettre la simulation en pause."),
   });
-
   const resumeMutation = useMutation({
     mutationFn: resumeSimulation,
-    onSuccess: invalidateSimulation,
-    onError: (err: unknown) =>
-      handleMutationError(err, "Impossible de reprendre la simulation."),
+    onSuccess: invalidate,
+    onError: (e) => handleError(e, "Impossible de reprendre la simulation."),
   });
-
   const stopMutation = useMutation({
     mutationFn: stopSimulation,
-    onSuccess: invalidateSimulation,
-    onError: (err: unknown) =>
-      handleMutationError(err, "Impossible d'arrêter la simulation."),
+    onSuccess: invalidate,
+    onError: (e) => handleError(e, "Impossible d'arrêter la simulation."),
   });
 
   const currentRun = statusQuery.data;
@@ -93,226 +89,220 @@ export function SimulationPanel() {
     resumeMutation.isPending ||
     stopMutation.isPending;
 
-  const canStart =
-    currentState === SimulationState.STOPPED && scenario.trim().length > 0;
+  const canStart = currentState === SimulationState.STOPPED && scenario.trim().length > 0;
   const canPause = currentState === SimulationState.RUNNING;
   const canResume = currentState === SimulationState.PAUSED;
-  const canStop =
-    currentState === SimulationState.RUNNING ||
-    currentState === SimulationState.PAUSED;
+  const canStop = currentState === SimulationState.RUNNING || currentState === SimulationState.PAUSED;
 
   const runsPage = runsQuery.data;
   const runs = runsPage?.content ?? [];
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-rose-700" />
-            <h2 className="text-sm font-semibold text-slate-800">
-              Pilotage de la simulation
-            </h2>
+    <div className="space-y">
+      {/* Control */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <Activity size={15} />
+            Pilotage simulation
           </div>
-
-          <span
-            className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${SIMULATION_STATE_STYLES[currentState]}`}
-          >
+          <span className={SIM_BADGE[currentState] ?? "badge badge-stopped"}>
             {SIMULATION_STATE_LABELS[currentState]}
           </span>
         </div>
 
-        {statusQuery.isError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            Impossible de récupérer l&apos;état de la simulation (
-            <code>GET /api/v1/simulation/status</code>).
-          </p>
-        )}
+        <div className="card-body">
+          {statusQuery.isError && (
+            <div className="msg msg-error">
+              Impossible de récupérer l’état de la simulation. Réessayez dans un instant.
+            </div>
+          )}
+          {actionError && <div className="msg msg-error">{actionError}</div>}
 
-        {actionError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            {actionError}
-          </p>
-        )}
-
-        <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
-          <div>
-            <p className="text-slate-500">Scénario actif</p>
-            <p className="mt-0.5 font-semibold text-slate-900">
-              {currentRun?.scenario ?? "Aucun"}
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500">Démarré le</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {formatDateTime(currentRun?.startedAt ?? null)}
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500">Arrêté le</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {formatDateTime(currentRun?.stoppedAt ?? null)}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-end gap-3 text-xs">
-          <div className="min-w-[220px] flex-1">
-            <label
-              htmlFor="simulation-scenario"
-              className="block font-semibold text-slate-700"
-            >
-              Nom du scénario
-            </label>
-            <input
-              id="simulation-scenario"
-              type="text"
-              maxLength={100}
-              disabled={currentState !== SimulationState.STOPPED || isBusy}
-              value={scenario}
-              onChange={(event) => setScenario(event.target.value)}
-              placeholder="Ex. maarif-casablanca"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-slate-900 focus:border-slate-500 focus:outline-none disabled:bg-slate-100"
-            />
+          {/* Current run info */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: 12,
+              padding: "12px 14px",
+              background: "#f9fafb",
+              borderRadius: 8,
+              marginBottom: 16,
+              fontSize: 12,
+            }}
+          >
+            <div>
+              <div style={{ color: "var(--color-text-secondary)", marginBottom: 2 }}>Scénario actif</div>
+              <div style={{ fontWeight: 600 }}>{currentRun?.scenario ?? "Aucun"}</div>
+            </div>
+            <div>
+              <div style={{ color: "var(--color-text-secondary)", marginBottom: 2 }}>Démarré le</div>
+              <div style={{ fontWeight: 500 }}>{formatDateTime(currentRun?.startedAt ?? null)}</div>
+            </div>
+            <div>
+              <div style={{ color: "var(--color-text-secondary)", marginBottom: 2 }}>Arrêté le</div>
+              <div style={{ fontWeight: 500 }}>{formatDateTime(currentRun?.stoppedAt ?? null)}</div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={!canStart || isBusy}
-              onClick={() => startMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-40"
-            >
-              <Play className="h-3.5 w-3.5" />
-              Démarrer
-            </button>
-            <button
-              type="button"
-              disabled={!canPause || isBusy}
-              onClick={() => pauseMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-40"
-            >
-              <Pause className="h-3.5 w-3.5" />
-              Mettre en pause
-            </button>
-            <button
-              type="button"
-              disabled={!canResume || isBusy}
-              onClick={() => resumeMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reprendre
-            </button>
-            <button
-              type="button"
-              disabled={!canStop || isBusy}
-              onClick={() => stopMutation.mutate()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 font-medium text-white hover:bg-rose-800 disabled:opacity-40"
-            >
-              <Square className="h-3.5 w-3.5" />
-              Arrêter
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-3 text-sm font-semibold text-slate-800">
-          Historique des runs ({runsPage?.totalElements ?? 0})
-        </h3>
-
-        {runsQuery.isError && (
-          <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            Impossible de charger les runs de simulation (
-            <code>GET /api/v1/simulation/runs</code>).
-          </p>
-        )}
-
-        {runsQuery.isLoading ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Chargement des runs...
-          </p>
-        ) : runs.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Aucun run de simulation enregistré.
-          </p>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2 pr-3 font-medium">ID</th>
-                    <th className="py-2 pr-3 font-medium">Scénario</th>
-                    <th className="py-2 pr-3 font-medium">État</th>
-                    <th className="py-2 pr-3 font-medium">Démarré le</th>
-                    <th className="py-2 font-medium">Arrêté le</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {runs.map((run) => (
-                    <tr
-                      key={run.id ?? `${run.scenario}-${run.startedAt}`}
-                      className="text-slate-700"
-                    >
-                      <td className="py-2.5 pr-3 font-mono text-slate-500">
-                        #{run.id ?? "—"}
-                      </td>
-                      <td className="py-2.5 pr-3 font-medium text-slate-900">
-                        {run.scenario ?? "—"}
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <span
-                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${SIMULATION_STATE_STYLES[run.etat]}`}
-                        >
-                          {SIMULATION_STATE_LABELS[run.etat]}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">
-                        {formatDateTime(run.startedAt)}
-                      </td>
-                      <td className="py-2.5 whitespace-nowrap text-slate-500">
-                        {formatDateTime(run.stoppedAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Controls */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <label
+                htmlFor="sim-scenario"
+                style={{ display: "block", fontSize: 11, fontWeight: 600, marginBottom: 5, color: "var(--color-text)" }}
+              >
+                Nom du scénario
+              </label>
+              <input
+                id="sim-scenario"
+                type="text"
+                className="input"
+                style={{ width: "100%", background: currentState !== SimulationState.STOPPED ? "#f9fafb" : "#fff" }}
+                maxLength={100}
+                disabled={currentState !== SimulationState.STOPPED || isBusy}
+                value={scenario}
+                onChange={(e) => setScenario(e.target.value)}
+                placeholder="Ex. maarif-casablanca"
+              />
             </div>
 
-            {runsPage && runsPage.totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600">
-                <span>
-                  Page {runsPage.page + 1} sur {runsPage.totalPages}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={runsPage.first}
-                    onClick={() =>
-                      setPage((current) => Math.max(0, current - 1))
-                    }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                    Précédent
-                  </button>
-                  <button
-                    type="button"
-                    disabled={runsPage.last}
-                    onClick={() => setPage((current) => current + 1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    Suivant
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-success"
+                disabled={!canStart || isBusy}
+                onClick={() => startMutation.mutate()}
+              >
+                <Play size={13} />
+                Démarrer
+              </button>
+              <button
+                type="button"
+                className="btn btn-warn"
+                disabled={!canPause || isBusy}
+                onClick={() => pauseMutation.mutate()}
+              >
+                <Pause size={13} />
+                Pause
+              </button>
+              <button
+                type="button"
+                className="btn btn-default"
+                disabled={!canResume || isBusy}
+                onClick={() => resumeMutation.mutate()}
+              >
+                <RotateCcw size={13} />
+                Reprendre
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={!canStop || isBusy}
+                onClick={() => stopMutation.mutate()}
+              >
+                <Square size={13} />
+                Arrêter
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Runs history */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">
+            <Activity size={15} />
+            Historique des simulations
+            <span style={{ fontSize: 11, fontWeight: 500, color: "var(--color-text-secondary)" }}>
+              ({runsPage?.totalElements ?? 0})
+            </span>
+          </div>
+        </div>
+
+        <div className="card-body">
+          {runsQuery.isError && (
+            <div className="msg msg-error">
+              Impossible de charger l’historique des simulations.
+            </div>
+          )}
+
+          {runsQuery.isLoading ? (
+            <div style={{ textAlign: "center", padding: "32px 0", color: "var(--color-text-secondary)", fontSize: 13 }}>
+              Chargement…
+            </div>
+          ) : runs.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "32px 0", color: "var(--color-text-secondary)", fontSize: 13 }}>
+              Aucun run enregistré.
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Scénario</th>
+                      <th>État</th>
+                      <th>Démarré le</th>
+                      <th>Arrêté le</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {runs.map((run) => (
+                      <tr key={run.id ?? `${run.scenario}-${run.startedAt}`}>
+                        <td className="text-mono" style={{ color: "var(--color-text-secondary)" }}>
+                          #{run.id ?? "—"}
+                        </td>
+                        <td style={{ fontWeight: 500 }}>{run.scenario ?? "—"}</td>
+                        <td>
+                          <span className={SIM_BADGE[run.etat] ?? "badge badge-stopped"}>
+                            {SIMULATION_STATE_LABELS[run.etat]}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap", color: "var(--color-text-secondary)" }}>
+                          {formatDateTime(run.startedAt)}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap", color: "var(--color-text-secondary)" }}>
+                          {formatDateTime(run.stoppedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </>
-        )}
-      </section>
+
+              {runsPage && runsPage.totalPages > 1 && (
+                <div className="pagination">
+                  <span>Page {runsPage.page + 1} / {runsPage.totalPages}</span>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn btn-default btn-sm"
+                      disabled={runsPage.first}
+                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    >
+                      <ChevronLeft size={12} />
+                      Précédent
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-default btn-sm"
+                      disabled={runsPage.last}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      Suivant
+                      <ChevronRight size={12} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

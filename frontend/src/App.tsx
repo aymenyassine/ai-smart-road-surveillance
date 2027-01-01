@@ -3,19 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   BarChart3,
+  Camera,
   FileWarning,
+  LayoutDashboard,
   LogIn,
   LogOut,
+  Moon,
   Radio,
-  ShieldAlert,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import {
   fetchAiWorkerHealth,
   fetchBackendHealth,
-  fetchCurrentUser,
   type HealthResponse,
-  type MeResponse,
 } from "./api/system";
 import { useAuth } from "./auth/AuthContext";
 import { SmartRoadRole } from "./auth/roles";
@@ -41,12 +42,12 @@ interface TabConfig {
 const APP_TABS: readonly TabConfig[] = [
   {
     id: AppTab.SUPERVISION,
-    label: "Supervision",
+    label: "Centre de contrôle",
     allowedRoles: [SmartRoadRole.OPERATOR, SmartRoadRole.ADMIN],
   },
   {
     id: AppTab.SIGNALEMENTS,
-    label: "Signalements",
+    label: "Véhicules recherchés",
     allowedRoles: [
       SmartRoadRole.REPORT_MANAGER,
       SmartRoadRole.ADMIN,
@@ -55,7 +56,7 @@ const APP_TABS: readonly TabConfig[] = [
   },
   {
     id: AppTab.HISTORY_STATS,
-    label: "Historique & Stats",
+    label: "Passages et statistiques",
     allowedRoles: [
       SmartRoadRole.OPERATOR,
       SmartRoadRole.REPORT_MANAGER,
@@ -69,54 +70,101 @@ const APP_TABS: readonly TabConfig[] = [
   },
 ];
 
-function renderTabIcon(tab: AppTab) {
+function tabIcon(tab: AppTab, size = 15) {
+  const cls = `w-[${size}px] h-[${size}px]`;
   switch (tab) {
     case AppTab.SUPERVISION:
-      return <Radio className="h-4 w-4" />;
+      return <LayoutDashboard size={size} className={cls} />;
     case AppTab.SIGNALEMENTS:
-      return <FileWarning className="h-4 w-4" />;
+      return <FileWarning size={size} className={cls} />;
     case AppTab.HISTORY_STATS:
-      return <BarChart3 className="h-4 w-4" />;
+      return <BarChart3 size={size} className={cls} />;
     case AppTab.SIMULATION:
-      return <Activity className="h-4 w-4" />;
+      return <Activity size={size} className={cls} />;
   }
+}
+
+function tabPageTitle(tab: AppTab): string {
+  switch (tab) {
+    case AppTab.SUPERVISION:
+      return "Centre de contrôle";
+    case AppTab.SIGNALEMENTS:
+      return "Véhicules recherchés";
+    case AppTab.HISTORY_STATS:
+      return "Passages et statistiques";
+    case AppTab.SIMULATION:
+      return "Pilotage simulation";
+  }
+}
+
+function tabDesc(tab: AppTab): string {
+  switch (tab) {
+    case AppTab.SUPERVISION:
+      return "Vue opérationnelle des caméras et alertes en direct.";
+    case AppTab.SIGNALEMENTS:
+      return "Gestion des signalements de véhicules surveillés.";
+    case AppTab.HISTORY_STATS:
+      return "Historique des détections et indicateurs clés.";
+    case AppTab.SIMULATION:
+      return "Démarrage et suivi des runs de simulation SUMO.";
+  }
+}
+
+function HealthDot({ query }: { query: { isLoading: boolean; isError: boolean; data?: HealthResponse } }) {
+  if (query.isLoading) {
+    return (
+      <span className="topbar-status">
+        <span className="dot" />
+        Vérification...
+      </span>
+    );
+  }
+  if (query.isError || !query.data) {
+    return (
+      <span className="topbar-status offline">
+        <span className="dot" />
+        Hors ligne
+      </span>
+    );
+  }
+  return (
+    <span className="topbar-status online">
+      <span className="dot" />
+      En ligne
+    </span>
+  );
 }
 
 export default function App() {
   const {
     initialized,
     authenticated,
-    error: authError,
     user,
     login,
     logout,
     hasRole,
-    keycloakUrl,
-    realm,
-    clientId,
   } = useAuth();
 
   const [selectedTab, setSelectedTab] = useState<AppTab | null>(null);
+  const [showAuthInfo, setShowAuthInfo] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("smartroad-theme") === "dark");
+
+  useMemo(() => {
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    localStorage.setItem("smartroad-theme", darkMode ? "dark" : "light");
+  }, [darkMode]);
 
   const authorizedTabs = useMemo<TabConfig[]>(() => {
-    if (!authenticated) {
-      return [];
-    }
+    if (!authenticated) return [];
     return APP_TABS.filter((tab) =>
       tab.allowedRoles.some((role) => hasRole(role))
     );
   }, [authenticated, hasRole]);
 
-  const activeTab: AppTab | null = useMemo(() => {
-    if (authorizedTabs.length === 0) {
-      return null;
-    }
-    if (
-      selectedTab !== null &&
-      authorizedTabs.some((tab) => tab.id === selectedTab)
-    ) {
+  const activeTab = useMemo<AppTab | null>(() => {
+    if (authorizedTabs.length === 0) return null;
+    if (selectedTab !== null && authorizedTabs.some((t) => t.id === selectedTab))
       return selectedTab;
-    }
     return authorizedTabs[0].id;
   }, [authorizedTabs, selectedTab]);
 
@@ -132,218 +180,247 @@ export default function App() {
     retry: false,
   });
 
-  const me = useQuery<MeResponse>({
-    queryKey: ["backend-me", user?.sub],
-    queryFn: fetchCurrentUser,
-    enabled: authenticated,
-    retry: false,
-  });
+  const initials = user
+    ? user.username.slice(0, 2).toUpperCase()
+    : "OP";
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <>
+      {/* ── Sidebar ── */}
+      <aside className="sidebar">
+        {/* Logo */}
+        <div className="sidebar-logo">
+          <div className="sidebar-logo-icon">
+            <Camera size={15} color="#fff" />
+          </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-rose-800">
-              EMSI Casablanca — PFA
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900">
-              AI Smart Road Surveillance
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Supervision temps réel, signalements véhicules, historique IA et
-              pilotage simulation.
-            </p>
+            <div className="sidebar-logo-text">SmartRoad</div>
+            <div className="sidebar-logo-sub">Casablanca</div>
+          </div>
+        </div>
+
+        {/* Nav section label */}
+        <div className="sidebar-section">
+          <div className="sidebar-section-label">Espace opérateur</div>
+        </div>
+
+        {/* Nav items */}
+        <nav className="sidebar-nav">
+          {!authenticated ? (
+            <div style={{ padding: "12px 8px", color: "var(--color-text-muted)", fontSize: 12 }}>
+              Connectez-vous pour accéder aux modules.
+            </div>
+          ) : authorizedTabs.length === 0 ? (
+            <div style={{ padding: "12px 8px", color: "var(--color-text-muted)", fontSize: 12 }}>
+              Aucun module autorisé pour ce rôle.
+            </div>
+          ) : (
+            authorizedTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`sidebar-nav-item${activeTab === tab.id ? " active" : ""}`}
+                onClick={() => setSelectedTab(tab.id)}
+              >
+                {tabIcon(tab.id)}
+                {tab.label}
+              </button>
+            ))
+          )}
+        </nav>
+
+        {/* Footer — health */}
+        <div className="sidebar-footer" style={{ fontSize: 11, color: "var(--color-text-secondary)" }}>
+          <div className="health-row" style={{ padding: "6px 0", marginBottom: 0 }}>
+            <span className="health-service">
+              Backend <small>:8080</small>
+            </span>
+            <HealthDot query={backend} />
+          </div>
+          <div className="health-row" style={{ padding: "6px 0", marginBottom: 0 }}>
+            <span className="health-service">
+              AI Worker <small>:8001</small>
+            </span>
+            <HealthDot query={aiWorker} />
+          </div>
+        </div>
+      </aside>
+
+      {/* ── Main area ── */}
+      <main className="app-main">
+        {/* Top bar */}
+        <header className="app-topbar">
+          <div className="topbar-breadcrumb">
+            <span>Casablanca</span>
+            <span className="sep">/</span>
+            <span className="crumb-active">
+              {activeTab ? tabPageTitle(activeTab) : "Accueil"}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="topbar-right">
+            <button type="button" className="btn btn-default btn-sm" onClick={() => setDarkMode((value) => !value)} aria-label="Changer de thème">
+              <Moon size={13} /> {darkMode ? "Clair" : "Sombre"}
+            </button>
             {!initialized ? (
-              <span className="text-xs text-slate-500">
-                Initialisation SSO...
+              <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
+                Initialisation SSO…
               </span>
-            ) : authenticated ? (
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <LogOut className="h-4 w-4" />
-                Déconnexion
-              </button>
+            ) : authenticated && user ? (
+              <>
+                <button
+                  type="button"
+                  className="user-chip"
+                  onClick={() => setShowAuthInfo((v) => !v)}
+                  title="Informations du compte"
+                >
+                  <div className="user-avatar">{initials}</div>
+                  <span>{user.username}</span>
+                  <ShieldCheck size={13} style={{ color: "#10b981", marginLeft: 2 }} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-default"
+                  style={{ padding: "5px 11px" }}
+                  onClick={() => void logout()}
+                >
+                  <LogOut size={13} />
+                  Déconnexion
+                </button>
+              </>
             ) : (
               <button
                 type="button"
+                className="btn btn-primary"
                 onClick={() => void login()}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800"
               >
-                <LogIn className="h-4 w-4" />
-                Connexion Keycloak
+                <LogIn size={13} />
+                Connexion
               </button>
             )}
           </div>
         </header>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-700">
-              Identité Keycloak ({realm} / {clientId})
-            </h2>
-            <span className="text-xs text-slate-500">{keycloakUrl}</span>
-          </div>
-
-          {authError && (
-            <p className="mt-2 flex items-center gap-2 text-sm font-medium text-amber-600">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              {authError}
-            </p>
-          )}
-
-          {initialized && !authenticated && !authError && (
-            <p className="mt-2 text-sm text-slate-600">
-              Non connecté. Cliquez sur <strong>Connexion Keycloak</strong> pour
-              ouvrir le flux OIDC + PKCE (<code>S256</code>).
-            </p>
-          )}
-
-          {authenticated && user && (
-            <div className="mt-3 space-y-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span className="font-semibold text-slate-900">
-                  {user.username}
-                </span>
-                {user.email && (
-                  <span className="text-slate-500">({user.email})</span>
-                )}
+        {/* Auth info panel (toggled) */}
+        {showAuthInfo && authenticated && user && (
+          <div
+            style={{
+              background: "#fff",
+              borderBottom: "1px solid var(--color-border)",
+              padding: "14px 24px",
+              display: "flex",
+              alignItems: "flex-start",
+              gap: 20,
+              flexWrap: "wrap",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-default btn-sm"
+              style={{ position: "absolute", top: 12, right: 16 }}
+              onClick={() => setShowAuthInfo(false)}
+              aria-label="Fermer"
+            >
+              <X size={12} />
+            </button>
+            <div>
+              <div style={{ fontSize: 11, color: "var(--color-text-secondary)", marginBottom: 4 }}>
+                Utilisateur
               </div>
-
-              <div className="flex flex-wrap gap-1.5">
+              <div style={{ fontWeight: 600, fontSize: 13 }}>{user.username}</div>
+              {user.email && (
+                <div style={{ fontSize: 11, color: "var(--color-text-secondary)" }}>
+                  {user.email}
+                </div>
+              )}
+            </div>
+            <div>
+              <div style={{ fontSize: 11, color: "var(--color-text-secondary)", marginBottom: 4 }}>
+                Rôles
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                 {user.roles.length > 0 ? (
-                  user.roles.map((role) => (
-                    <span
-                      key={role}
-                      className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
-                    >
-                      {role}
-                    </span>
+                  user.roles.map((r) => (
+                    <span key={r} className="badge badge-actif">{r}</span>
                   ))
                 ) : (
-                  <span className="text-xs text-amber-600">
-                    Aucun rôle Smart Road attribué dans Keycloak
-                  </span>
-                )}
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                <p className="font-semibold text-slate-700">
-                  Vérification JWT par le backend (<code>GET /api/v1/me</code>)
-                </p>
-                {me.isLoading && (
-                  <p className="mt-1 text-slate-500">
-                    Vérification du jeton...
-                  </p>
-                )}
-                {me.isError && (
-                  <p className="mt-1 font-medium text-rose-700">
-                    Échec de validation côté backend (vérifier que Spring Boot
-                    est démarré et que le jeton contient l&apos;audience{" "}
-                    <code>smartroad-api</code>).
-                  </p>
-                )}
-                {me.data && (
-                  <p className="mt-1 text-emerald-700">
-                    Jeton validé — émetteur <code>{me.data.issuer}</code>,
-                    audience <code>{me.data.audience?.join(", ")}</code>, rôles{" "}
-                    <code>{me.data.roles.join(", ") || "aucun"}</code>.
-                  </p>
+                  <span style={{ fontSize: 12, color: "#b45309" }}>Aucun rôle SmartRoad</span>
                 )}
               </div>
             </div>
-          )}
-        </section>
-
-        <section className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-700">
-              Backend Spring Boot (:8080)
-            </h2>
-            <p className="mt-2 text-sm">
-              {backend.isLoading && "Vérification..."}
-              {backend.isError && (
-                <span className="font-medium text-amber-600">
-                  Hors ligne — lancer <code>mvn spring-boot:run</code> dans{" "}
-                  <code>backend/</code>
-                </span>
-              )}
-              {backend.data && (
-                <span className="font-semibold text-emerald-600">
-                  EN LIGNE ({backend.data.status})
-                </span>
-              )}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-700">
-              Worker IA FastAPI / ONNX (:8001)
-            </h2>
-            <p className="mt-2 text-sm">
-              {aiWorker.isLoading && "Vérification..."}
-              {aiWorker.isError && (
-                <span className="font-medium text-amber-600">
-                  Hors ligne — lancer <code>docker compose up -d</code>
-                </span>
-              )}
-              {aiWorker.data && (
-                <span className="font-semibold text-emerald-600">
-                  EN LIGNE (ONNX Runtime {aiWorker.data.onnxruntime_version})
-                </span>
-              )}
-            </p>
-          </div>
-        </section>
-
-        {authorizedTabs.length > 0 && activeTab !== null && (
-          <div className="space-y-6">
-            <nav
-              aria-label="Navigation principale"
-              className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm"
-            >
-              {authorizedTabs.map((tab) => {
-                const isActive = tab.id === activeTab;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSelectedTab(tab.id)}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                      isActive
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    {renderTabIcon(tab.id)}
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {activeTab === AppTab.SUPERVISION && (
-              <div className="space-y-6">
-                <CameraMap />
-                <AlertsLivePanel enabled />
-              </div>
-            )}
-
-            {activeTab === AppTab.SIGNALEMENTS && <SignalementsPanel />}
-
-            {activeTab === AppTab.HISTORY_STATS && <HistoryStatsPanel />}
-
-            {activeTab === AppTab.SIMULATION && <SimulationPanel />}
           </div>
         )}
-      </div>
-    </div>
+
+        {/* Page content */}
+        <div className="page-content">
+          {!authenticated ? (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                height: "calc(100vh - 120px)",
+                gap: 16,
+                textAlign: "center",
+              }}
+            >
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 14,
+                  background: "var(--color-accent-light)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Radio size={26} style={{ color: "var(--color-accent)" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>
+                  Centre de mobilité SmartRoad
+                </div>
+                <div style={{ fontSize: 13, color: "var(--color-text-secondary)", maxWidth: 320 }}>
+                  Supervisez le trafic, gérez les signalements et pilotez la simulation depuis un seul espace.
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ padding: "8px 20px", fontSize: 13 }}
+                onClick={() => void login()}
+              >
+                <LogIn size={14} />
+                Connexion avec Keycloak
+              </button>
+            </div>
+          ) : activeTab !== null ? (
+            <>
+              <div className="page-header">
+                <div className="page-eyebrow">Centre de mobilité</div>
+                <div className="page-title">{tabPageTitle(activeTab)}</div>
+                <div className="page-desc">{tabDesc(activeTab)}</div>
+              </div>
+
+              {activeTab === AppTab.SUPERVISION && (
+                <div className="space-y">
+                  <CameraMap />
+                  <AlertsLivePanel enabled />
+                </div>
+              )}
+
+              {activeTab === AppTab.SIGNALEMENTS && <SignalementsPanel />}
+
+              {activeTab === AppTab.HISTORY_STATS && <HistoryStatsPanel />}
+
+              {activeTab === AppTab.SIMULATION && <SimulationPanel />}
+            </>
+          ) : null}
+        </div>
+      </main>
+    </>
   );
 }

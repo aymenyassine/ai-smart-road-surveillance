@@ -408,6 +408,95 @@ class DetectorTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         YoloOnnxDetector(models_dir=base, plate_model_filename=bad_name)
 
+    def test_detect_vehicle_falls_back_to_zoomed_roi_and_translates_bbox(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            detector = YoloOnnxDetector(models_dir=Path(tmpdir))
+            detector._vehicle_load_attempted = True
+            detector._vehicle_session = object()
+            image = Image.new("RGB", (1000, 500), color=(80, 80, 80))
+
+            calls: list[tuple[tuple[int, int], float]] = []
+
+            def fake_run(
+                *,
+                session: object,
+                image: object,
+                allowed_classes: set[int],
+                conf_threshold: float,
+            ) -> list[tuple[int, float, BoundingBox]]:
+                assert isinstance(image, Image.Image)
+                calls.append((image.size, conf_threshold))
+                if len(calls) == 1:
+                    return []
+                return [(2, 0.25, BoundingBox(10, 20, 110, 120))]
+
+            with mock.patch.object(detector, "_run_yolo_session", side_effect=fake_run):
+                vehicle = detector.detect_vehicle(image)
+
+        self.assertIsNotNone(vehicle)
+        assert vehicle is not None
+        self.assertEqual(vehicle.categorie_ia, "VOITURE")
+        self.assertAlmostEqual(vehicle.confidence, 0.25)
+        # ROI starts at x=150 (0.15*1000), y=100 (0.20*500)
+        self.assertEqual(vehicle.bbox, BoundingBox(160, 120, 260, 220))
+        self.assertEqual(calls[0], ((1000, 500), 0.35))
+        self.assertEqual(calls[1], ((700, 400), 0.22))
+
+    def test_propose_plate_tries_zoomed_roi_before_full_image_when_vehicle_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            detector = YoloOnnxDetector(models_dir=Path(tmpdir))
+            detector._plate_load_attempted = True
+            detector._plate_session = object()
+            image = Image.new("RGB", (1000, 500), color=(80, 80, 80))
+
+            seen_sizes: list[tuple[int, int]] = []
+
+            def fake_run(
+                *,
+                session: object,
+                image: object,
+                allowed_classes: set[int],
+                conf_threshold: float,
+            ) -> list[tuple[int, float, BoundingBox]]:
+                assert isinstance(image, Image.Image)
+                seen_sizes.append(image.size)
+                return [(0, 0.823, BoundingBox(50, 60, 150, 90))]
+
+            with mock.patch.object(detector, "_run_yolo_session", side_effect=fake_run):
+                plate = detector._propose_plate(image, vehicle_bbox=None)
+
+        self.assertIsNotNone(plate)
+        assert plate is not None
+        self.assertEqual(seen_sizes, [(700, 400)])
+        self.assertAlmostEqual(plate.confidence, 0.823)
+        self.assertEqual(plate.bbox, BoundingBox(200, 160, 300, 190))
+
+    def test_detect_plate_upscales_3x_before_rectification_when_proposal_is_small(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            detector = YoloOnnxDetector(models_dir=Path(tmpdir))
+            image = Image.new("RGB", (640, 480), color=(100, 100, 100))
+            small_proposal = PlateDetection(confidence=0.80, bbox=BoundingBox(200, 200, 267, 229))
+            rectified_face = Image.new("RGB", (224, 60), color=(240, 240, 240))
+            captured_sizes: list[tuple[int, int]] = []
+
+            def fake_locate(img: Image.Image, box: BoundingBox) -> tuple[BoundingBox, Image.Image]:
+                captured_sizes.append(img.size)
+                return (BoundingBox(39, 42, 240, 129), rectified_face)
+
+            with (
+                mock.patch.object(detector, "_propose_plate", return_value=small_proposal),
+                mock.patch("app.plate_geometry.locate_segmented_plate", side_effect=fake_locate),
+            ):
+                result = detector.detect_plate(image, vehicle_bbox=None)
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertIs(result.rectified, rectified_face)
+        self.assertAlmostEqual(result.confidence, 0.80)
+        # Expanded box: dx=67//5=13, dy=29//2=14 -> [187, 186, 280, 243] => 93x57 -> 3x => 279x171
+        self.assertEqual(captured_sizes, [(279, 171)])
+        self.assertEqual(result.bbox, BoundingBox(200, 200, 267, 229))
+
 
 if __name__ == "__main__":
     unittest.main()

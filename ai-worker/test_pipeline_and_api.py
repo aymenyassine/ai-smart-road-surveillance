@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import asyncio
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -34,6 +36,7 @@ from app.pipeline import (
 
 try:
     from fastapi.testclient import TestClient
+    from starlette.requests import Request
     from app.config import Settings
     from app.main import create_app
 
@@ -266,6 +269,65 @@ class PipelineHelpersAndOrchestrationTests(unittest.TestCase):
                 send_to_backend=True,
             )
 
+    def test_fallback_ocr_pads_and_upscales_small_plate_crop(self) -> None:
+        seen_crops: list[Image.Image] = []
+
+        class _RecordingFallbackOcr:
+            def read_plate(self, plate_image: object) -> OcrPrediction:
+                assert isinstance(plate_image, Image.Image)
+                seen_crops.append(plate_image)
+                return OcrPrediction(matricule_lu="PFA-123", confidence=0.88)
+
+        class _UncertainMoroccanOcr:
+            def read_plate(self, _plate_image: object) -> OcrPrediction:
+                return OcrPrediction(matricule_lu=None, confidence=None)
+
+        pipeline = InferencePipeline(
+            detector=_FakeDetector(),
+            color_estimator=_FakeColorEstimator(),
+            vehicle_classifier=_FakeVehicleClassifier(),
+            ocr_engine=_RecordingFallbackOcr(),
+            moroccan_ocr_engine=_UncertainMoroccanOcr(),
+        )
+        # _FakeDetector plate bbox is [20, 35, 55, 48] => 35x13 (height < 80)
+        # Upscaled 2x -> 70x26, then +12px white padding on each side -> 94x50
+        result = pipeline.analyze_jpeg(
+            jpeg_bytes=_make_jpeg_bytes(80, 60),
+            camera_id="cam-north",
+            image_s3_key="captures/cam-north/evt.jpg",
+        )
+        self.assertEqual(result.analysis.matricule_lu, "PFA-123")
+        self.assertEqual(len(seen_crops), 1)
+        self.assertEqual(seen_crops[0].size, (94, 50))
+        self.assertEqual(seen_crops[0].getpixel((0, 0)), (255, 255, 255))
+
+    def test_resolves_vehicle_category_from_high_confidence_make_model(self) -> None:
+        from app.pipeline import _resolve_vehicle_category
+
+        yolo_truck = VehicleDetection(
+            categorie_ia="CAMION",
+            confidence=0.43,
+            bbox=BoundingBox(0, 0, 100, 100),
+        )
+        bmw_high = MakeModelPrediction(
+            marque_ia="BMW",
+            modele_ia="3 Series Sedan 2012",
+            confidence=0.99,
+        )
+        bmw_low = MakeModelPrediction(
+            marque_ia="BMW",
+            modele_ia="3 Series Sedan 2012",
+            confidence=0.45,
+        )
+        sprinter_high = MakeModelPrediction(
+            marque_ia="Mercedes-Benz",
+            modele_ia="Sprinter Van 2012",
+            confidence=0.99,
+        )
+        self.assertEqual(_resolve_vehicle_category(yolo_truck, bmw_high).categorie_ia, "VOITURE")
+        self.assertEqual(_resolve_vehicle_category(yolo_truck, bmw_low).categorie_ia, "CAMION")
+        self.assertEqual(_resolve_vehicle_category(yolo_truck, sprinter_high).categorie_ia, "CAMION")
+
 
 @unittest.skipUnless(HAS_FASTAPI, "fastapi non installé sur l'hôte")
 class FastApiEndpointTests(unittest.TestCase):
@@ -356,6 +418,222 @@ class FastApiEndpointTests(unittest.TestCase):
         )
         self.assertEqual(storage_err_resp.status_code, 503)
 
+    def _mjpeg_response(
+        self,
+        client: TestClient,
+        camera_id: str,
+        *,
+        disconnected: bool = False,
+    ):
+        app = client.app
+        route = next(
+            route
+            for route in app.routes
+            if getattr(route, "path", None) == "/api/v1/stream/{camera_id}"
+        )
+
+        async def receive() -> dict[str, object]:
+            if disconnected:
+                return {"type": "http.disconnect"}
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        request = Request(
+            {
+                "type": "http",
+                "method": "GET",
+                "path": f"/api/v1/stream/{camera_id}",
+                "headers": [],
+                "query_string": b"",
+                "server": ("test", 80),
+                "client": ("test", 1234),
+                "scheme": "http",
+                "http_version": "1.1",
+                "root_path": "",
+                "app": app,
+            },
+            receive=receive,
+        )
+        return asyncio.run(route.endpoint(camera_id, request))
+
+    def test_live_stream_is_mjpeg_and_contains_latest_jpeg(self) -> None:
+        jpeg_bytes = _make_jpeg_bytes()
+        client = self._build_client()
+        uploaded = client.post(
+            "/api/v1/stream/cam-1/frame",
+            content=jpeg_bytes,
+            headers={"Content-Type": "image/jpeg"},
+        )
+        self.assertEqual(uploaded.status_code, 202)
+
+        response = self._mjpeg_response(client, "cam-1")
+        self.assertIn("multipart/x-mixed-replace", response.media_type or "")
+        first_frame = asyncio.run(response.body_iterator.__anext__())
+        self.assertIn(b"Content-Type: image/jpeg", first_frame)
+        self.assertIn(jpeg_bytes, first_frame)
+        asyncio.run(response.body_iterator.aclose())
+
+    def test_live_stream_stops_on_client_disconnect_and_allows_frontend_cors(self) -> None:
+        jpeg_bytes = _make_jpeg_bytes()
+        client = self._build_client()
+        uploaded = client.post(
+            "/api/v1/stream/cam-disc/frame",
+            content=jpeg_bytes,
+            headers={"Content-Type": "image/jpeg"},
+        )
+        self.assertEqual(uploaded.status_code, 202)
+
+        # Already-disconnected client gets zero frames and generator terminates immediately.
+        disconnected_response = self._mjpeg_response(client, "cam-disc", disconnected=True)
+        with self.assertRaises(StopAsyncIteration):
+            asyncio.run(disconnected_response.body_iterator.__anext__())
+
+        # Client disconnecting after the first frame exits cleanly after the next event/timeout.
+        async def _consume_then_disconnect() -> list[bytes]:
+            app = client.app
+            route = next(
+                r for r in app.routes if getattr(r, "path", None) == "/api/v1/stream/{camera_id}"
+            )
+            state = {"disconnected": False}
+
+            async def receive() -> dict[str, object]:
+                if state["disconnected"]:
+                    return {"type": "http.disconnect"}
+                return {"type": "http.request", "body": b"", "more_body": False}
+
+            request = Request(
+                {
+                    "type": "http",
+                    "method": "GET",
+                    "path": "/api/v1/stream/cam-disc",
+                    "headers": [],
+                    "query_string": b"",
+                    "server": ("test", 80),
+                    "client": ("test", 1234),
+                    "scheme": "http",
+                    "http_version": "1.1",
+                    "root_path": "",
+                    "app": app,
+                },
+                receive=receive,
+            )
+            stream_response = await route.endpoint("cam-disc", request)
+            frames: list[bytes] = []
+            async for chunk in stream_response.body_iterator:
+                frames.append(chunk)
+                state["disconnected"] = True
+                app.state.frame_events["cam-disc"].set()
+            return frames
+
+        received_frames = asyncio.run(_consume_then_disconnect())
+        self.assertEqual(len(received_frames), 1)
+        self.assertIn(jpeg_bytes, received_frames[0])
+
+        # CORS allows direct frontend access from localhost:5173 and 127.0.0.1:5173.
+        for origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+            cors_resp = client.get("/api/v1/stream", headers={"Origin": origin})
+            self.assertEqual(cors_resp.status_code, 200)
+            self.assertEqual(cors_resp.headers.get("access-control-allow-origin"), origin)
+
+    def test_live_stream_limits_cadence_camera_ids_and_frame_size(self) -> None:
+        jpeg_bytes = _make_jpeg_bytes()
+        headers = {"Content-Type": "image/jpeg"}
+        client = self._build_client()
+
+        with patch("app.main.monotonic", return_value=100.0):
+            first_frame = client.post(
+                "/api/v1/stream/cam-rate/frame", content=jpeg_bytes, headers=headers
+            )
+            throttled_frame = client.post(
+                "/api/v1/stream/cam-rate/frame", content=jpeg_bytes, headers=headers
+            )
+        self.assertEqual(first_frame.status_code, 202)
+        self.assertEqual(throttled_frame.status_code, 429)
+
+        capped_client = self._build_client()
+        for index in range(16):
+            with patch("app.main.monotonic", return_value=100.0 + index):
+                response = capped_client.post(
+                    f"/api/v1/stream/cam-{index:02d}/frame",
+                    content=jpeg_bytes,
+                    headers=headers,
+                )
+            self.assertEqual(response.status_code, 202)
+        with patch("app.main.monotonic", return_value=116.0):
+            overflow = capped_client.post(
+                "/api/v1/stream/cam-overflow/frame", content=jpeg_bytes, headers=headers
+            )
+            self.assertEqual(overflow.status_code, 202)
+            listed = capped_client.get("/api/v1/stream")
+        self.assertEqual(listed.status_code, 200)
+        cameras = listed.json()["cameras"]
+        self.assertEqual(len(cameras), 16)
+        self.assertNotIn("cam-00", cameras)
+        self.assertIn("cam-overflow", cameras)
+
+        oversized_client = self._build_client()
+        oversized_frame = oversized_client.post(
+            "/api/v1/stream/cam-large/frame",
+            content=b"x" * (1024 * 1024 + 1),
+            headers=headers,
+        )
+        self.assertEqual(oversized_frame.status_code, 413)
+
+    def test_live_stream_lists_active_cameras_and_evicts_stale_cameras(self) -> None:
+        jpeg_bytes = _make_jpeg_bytes()
+        headers = {"Content-Type": "image/jpeg"}
+        client = self._build_client()
+
+        # Opening MJPEG on an inactive camera must not fail with 429 or pollute GET /api/v1/stream.
+        inactive_stream = self._mjpeg_response(client, "cam-unpushed")
+        asyncio.run(inactive_stream.body_iterator.aclose())
+        empty_list = client.get("/api/v1/stream")
+        self.assertEqual(empty_list.status_code, 200)
+        self.assertEqual(empty_list.json(), {"cameras": []})
+
+        with patch("app.main.monotonic", return_value=100.0):
+            for cam_id in ("west", "cam-1", "north", "camera-uuid-123"):
+                resp = client.post(
+                    f"/api/v1/stream/{cam_id}/frame",
+                    content=jpeg_bytes,
+                    headers=headers,
+                )
+                self.assertEqual(resp.status_code, 202)
+
+        with patch("app.main.monotonic", return_value=105.0):
+            active_list = client.get("/api/v1/stream")
+        self.assertEqual(active_list.status_code, 200)
+        self.assertEqual(
+            active_list.json(),
+            {"cameras": ["cam-1", "camera-uuid-123", "north", "west"]},
+        )
+
+        # Past LIVE_CAMERA_STALE_SECONDS (30s), stale cameras are excluded and evicted on new push.
+        with patch("app.main.monotonic", return_value=135.0):
+            stale_list = client.get("/api/v1/stream")
+            self.assertEqual(stale_list.status_code, 200)
+            self.assertEqual(stale_list.json(), {"cameras": []})
+
+            for index in range(12):
+                resp = client.post(
+                    f"/api/v1/stream/fresh-{index:02d}/frame",
+                    content=jpeg_bytes,
+                    headers=headers,
+                )
+                self.assertEqual(resp.status_code, 202)
+            # Trigger eviction at capacity (4 stale + 1 frameless + 12 fresh >= 16).
+            resp = client.post(
+                "/api/v1/stream/fresh-12/frame",
+                content=jpeg_bytes,
+                headers=headers,
+            )
+            self.assertEqual(resp.status_code, 202)
+            refreshed_list = client.get("/api/v1/stream")
+        self.assertEqual(refreshed_list.status_code, 200)
+        self.assertEqual(
+            refreshed_list.json(),
+            {"cameras": [*(f"fresh-{index:02d}" for index in range(13))]},
+        )
+
     def test_stream_frame_endpoint_validates_content_type_size_and_jpeg(self) -> None:
         jpeg_bytes = _make_jpeg_bytes()
         client = self._build_client()
@@ -376,14 +654,14 @@ class FastApiEndpointTests(unittest.TestCase):
         self.assertEqual(bad_ct_resp.status_code, 400)
 
         bad_jpeg_resp = client.post(
-            "/api/v1/stream/maarif-cam-01/frame",
+            "/api/v1/stream/camera-bad-jpeg/frame",
             content=_make_png_bytes(),
             headers={"Content-Type": "image/jpeg"},
         )
         self.assertEqual(bad_jpeg_resp.status_code, 400)
 
         empty_resp = client.post(
-            "/api/v1/stream/maarif-cam-01/frame",
+            "/api/v1/stream/camera-empty/frame",
             content=b"",
             headers={"Content-Type": "image/jpeg"},
         )

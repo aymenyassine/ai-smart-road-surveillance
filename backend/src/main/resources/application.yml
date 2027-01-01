@@ -25,10 +25,14 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
 
 smartroad:
+  sumo:
+    base-url: ${SUMO_SERVICE_URL:http://127.0.0.1:8090}
+    service-token: ${SUMO_SERVICE_TOKEN:}
   godot:
     enabled: ${GODOT_ENABLED:true}
     executable: ${GODOT_EXECUTABLE:godot}
     project-path: ${GODOT_PROJECT_PATH:../env/godot/simple_godot_car_simulation}
+    ai-worker-url: ${AI_WORKER_BASE_URL:http://127.0.0.1:8001}
   security:
     issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartroad}
     jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}

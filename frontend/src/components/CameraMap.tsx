@@ -24,35 +24,29 @@ const CAMERA_MARKER_ICON = L.icon({
   shadowSize: [41, 41],
 });
 
-function buildCameraPopupElement(camera: CameraResponse): HTMLElement {
-  const container = document.createElement("div");
-  container.className = "space-y-1 text-xs text-slate-700";
+function buildPopup(camera: CameraResponse): HTMLElement {
+  const el = document.createElement("div");
+  el.style.cssText = "font-size:12px;line-height:1.6;min-width:160px;";
 
-  const title = document.createElement("p");
-  title.className = "font-semibold text-slate-900";
+  const title = document.createElement("div");
+  title.style.cssText = "font-weight:600;font-size:13px;margin-bottom:4px;";
   title.textContent = camera.nom;
-  container.appendChild(title);
+  el.appendChild(title);
 
-  const idLine = document.createElement("p");
-  idLine.textContent = `ID : ${camera.id}`;
-  container.appendChild(idLine);
+  const rows: [string, string][] = [
+    ["ID", camera.id],
+    ["Position", `${camera.latitude.toFixed(5)}, ${camera.longitude.toFixed(5)}`],
+    ["Optique", `H ${camera.hauteur}m · Yaw ${camera.yaw}° · FOV ${camera.fov}°`],
+    ["Statut", camera.active ? "Active" : "Inactive"],
+  ];
 
-  const coordsLine = document.createElement("p");
-  coordsLine.textContent = `Position : ${camera.latitude.toFixed(5)}, ${camera.longitude.toFixed(5)}`;
-  container.appendChild(coordsLine);
-
-  const opticsLine = document.createElement("p");
-  opticsLine.textContent = `Hauteur ${camera.hauteur}m • Yaw ${camera.yaw}° • FOV ${camera.fov}°`;
-  container.appendChild(opticsLine);
-
-  const statusLine = document.createElement("p");
-  statusLine.className = camera.active
-    ? "font-medium text-emerald-700"
-    : "font-medium text-slate-500";
-  statusLine.textContent = camera.active ? "Statut : Active" : "Statut : Inactive";
-  container.appendChild(statusLine);
-
-  return container;
+  for (const [label, value] of rows) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:6px;";
+    row.innerHTML = `<span style="color:#6b7280;min-width:56px">${label}</span><span style="color:#111827;font-weight:500">${value}</span>`;
+    el.appendChild(row);
+  }
+  return el;
 }
 
 export function CameraMap() {
@@ -67,26 +61,16 @@ export function CameraMap() {
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) {
-      return;
-    }
+    if (!container) return;
 
-    const map = L.map(container, {
-      center: MAARIF_CENTER,
-      zoom: DEFAULT_ZOOM,
-    });
-
-    L.tileLayer(OSM_TILE_URL, {
-      attribution: OSM_ATTRIBUTION,
-      maxZoom: 19,
-    }).addTo(map);
-
-    const markersLayer = L.layerGroup().addTo(map);
+    const map = L.map(container, { center: MAARIF_CENTER, zoom: DEFAULT_ZOOM });
+    L.tileLayer(OSM_TILE_URL, { attribution: OSM_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    const layer = L.layerGroup().addTo(map);
     mapRef.current = map;
-    markersLayerRef.current = markersLayer;
+    markersLayerRef.current = layer;
 
     return () => {
-      markersLayer.clearLayers();
+      layer.clearLayers();
       markersLayerRef.current = null;
       mapRef.current = null;
       map.remove();
@@ -94,57 +78,69 @@ export function CameraMap() {
   }, []);
 
   useEffect(() => {
-    const markersLayer = markersLayerRef.current;
-    if (!markersLayer) {
-      return;
-    }
+    const layer = markersLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!cameras?.length) return;
 
-    markersLayer.clearLayers();
-    if (!cameras || cameras.length === 0) {
-      return;
-    }
-
-    for (const camera of cameras) {
-      const marker = L.marker([camera.latitude, camera.longitude], {
+    for (const cam of cameras) {
+      const marker = L.marker([cam.latitude, cam.longitude], {
         icon: CAMERA_MARKER_ICON,
-        title: camera.nom,
+        title: cam.nom,
       });
-      marker.bindPopup(buildCameraPopupElement(camera));
-      marker.addTo(markersLayer);
+      marker.bindPopup(buildPopup(cam));
+      marker.addTo(layer);
     }
   }, [cameras]);
 
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-rose-700" />
-          <h2 className="text-sm font-semibold text-slate-800">
-            Carte des caméras — Quartier Maârif
-          </h2>
-        </div>
+  const countLabel = isLoading
+    ? "Chargement…"
+    : isError
+    ? "Indisponible"
+    : `${cameras?.length ?? 0} caméra(s)`;
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-          <CameraIcon className="h-3.5 w-3.5" />
-          {isLoading
-            ? "Chargement..."
-            : isError
-              ? "Indisponible"
-              : `${cameras?.length ?? 0} caméra(s) active(s)`}
+  return (
+    <div className="card">
+      <div className="card-header">
+        <div className="card-title">
+          <MapPin size={15} />
+          Carte des caméras — Maârif
+        </div>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: 11,
+            fontWeight: 500,
+            padding: "3px 10px",
+            borderRadius: 20,
+            background: "#f3f4f6",
+            color: "#374151",
+          }}
+        >
+          <CameraIcon size={12} />
+          {countLabel}
         </span>
       </div>
 
       {isError && (
-        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Impossible de charger les caméras depuis le backend (vérifier les
-          droits et la disponibilité de <code>GET /api/v1/cameras</code>).
-        </p>
+        <div className="card-body">
+          <div className="msg msg-warn">
+            Impossible de charger les caméras depuis <code>GET /api/v1/cameras</code>.
+          </div>
+        </div>
       )}
 
       <div
         ref={containerRef}
-        className="isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-slate-200"
+        style={{
+          height: 360,
+          width: "100%",
+          position: "relative",
+          zIndex: 0,
+        }}
       />
-    </section>
+    </div>
   );
 }

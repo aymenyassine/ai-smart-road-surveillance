@@ -2,6 +2,7 @@ services:
   sumo-service:
     build: ./sumo-service
     environment:
+      SUMO_SERVICE_TOKEN: ${SUMO_SERVICE_TOKEN:?Définir SUMO_SERVICE_TOKEN dans .env}
       SUMO_CONFIG: ${SUMO_CONFIG:-/scenario/maarif.sumocfg}
       SUMO_SPEED: ${SUMO_SPEED:-1}
       SUMO_MAX_SECONDS: ${SUMO_MAX_SECONDS:-0}

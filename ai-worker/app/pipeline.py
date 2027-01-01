@@ -22,6 +22,7 @@ from app.models import (
     DetectorResult,
     MakeModelPrediction,
     OcrPrediction,
+    VehicleDetection,
 )
 
 JPEG_MAGIC_PREFIX = b"\xff\xd8\xff"
@@ -214,6 +215,64 @@ class PipelineExecutionResult:
 
 
 MAARIF_CAMERA_ID = "maarif-pilot"
+FALLBACK_OCR_PADDING_PX = 12
+FALLBACK_OCR_MIN_HEIGHT = 80
+FALLBACK_OCR_UPSCALE_FACTOR = 2
+FALLBACK_OCR_PAD_COLOR = (255, 255, 255)
+CATEGORY_OVERRIDE_MIN_CONFIDENCE = 0.60
+MAKE_MODEL_CATEGORY_MAP: dict[tuple[str, str], str] = {
+    ("BMW", "3 Series Sedan 2012"): "VOITURE",
+    ("Volkswagen", "Golf Hatchback 2012"): "VOITURE",
+    ("Jeep", "Grand Cherokee SUV 2012"): "VOITURE",
+    ("Dodge", "Caliber Wagon 2007"): "VOITURE",
+    ("Mercedes-Benz", "Sprinter Van 2012"): "CAMION",
+}
+
+
+def _resolve_vehicle_category(
+    vehicle: VehicleDetection | None,
+    make_model: MakeModelPrediction | None,
+) -> VehicleDetection | None:
+    """Align YOLO vehicle category with high-confidence make/model classification."""
+    if vehicle is None or make_model is None:
+        return vehicle
+    if make_model.confidence < CATEGORY_OVERRIDE_MIN_CONFIDENCE:
+        return vehicle
+    mapped_category = MAKE_MODEL_CATEGORY_MAP.get(
+        (make_model.marque_ia, make_model.modele_ia)
+    )
+    if mapped_category is None or mapped_category == vehicle.categorie_ia:
+        return vehicle
+    return VehicleDetection(
+        categorie_ia=mapped_category,
+        confidence=vehicle.confidence,
+        bbox=vehicle.bbox,
+    )
+
+
+def _prepare_fallback_ocr_crop(plate_crop: object) -> object:
+    """Pad with white border and upscale small crops before fallback RapidOCR."""
+    if not isinstance(plate_crop, Image.Image):
+        return plate_crop
+    image = plate_crop
+    if image.height < FALLBACK_OCR_MIN_HEIGHT:
+        image = image.resize(
+            (
+                max(1, image.width * FALLBACK_OCR_UPSCALE_FACTOR),
+                max(1, image.height * FALLBACK_OCR_UPSCALE_FACTOR),
+            ),
+            Image.Resampling.LANCZOS,
+        )
+    padded = Image.new(
+        "RGB",
+        (
+            image.width + 2 * FALLBACK_OCR_PADDING_PX,
+            image.height + 2 * FALLBACK_OCR_PADDING_PX,
+        ),
+        FALLBACK_OCR_PAD_COLOR,
+    )
+    padded.paste(image.convert("RGB"), (FALLBACK_OCR_PADDING_PX, FALLBACK_OCR_PADDING_PX))
+    return padded
 
 
 class InferencePipeline:
@@ -269,7 +328,7 @@ class InferencePipeline:
         moroccan_result = self._moroccan_ocr_engine.read_plate(plate_crop)
         if moroccan_result.matricule_lu is not None or camera_id == MAARIF_CAMERA_ID:
             return moroccan_result
-        return self._ocr_engine.read_plate(plate_crop)
+        return self._ocr_engine.read_plate(_prepare_fallback_ocr_crop(plate_crop))
 
     def analyze_jpeg(
         self,
@@ -298,6 +357,7 @@ class InferencePipeline:
             vehicle_crop = crop_region(image, vehicle.bbox)
             couleur_ia = self._color_estimator.estimate(vehicle_crop)
             make_model = self._vehicle_classifier.classify(vehicle_crop)
+            vehicle = _resolve_vehicle_category(vehicle, make_model)
         else:
             couleur_ia = None
             make_model = None

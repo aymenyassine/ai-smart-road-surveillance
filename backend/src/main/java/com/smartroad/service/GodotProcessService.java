@@ -2,6 +2,7 @@ package com.smartroad.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import com.smartroad.config.SumoServiceProperties;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,10 +13,26 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 public class GodotProcessService {
-    @Value("${smartroad.godot.enabled:true}") private boolean enabled;
-    @Value("${smartroad.godot.executable:godot}") private String executable;
-    @Value("${smartroad.godot.project-path:../env/godot/simple_godot_car_simulation}") private String projectPath;
+    private final boolean enabled;
+    private final String executable;
+    private final String projectPath;
+    private final String aiWorkerUrl;
+    private final SumoServiceProperties sumoServiceProperties;
     private Process process;
+
+    public GodotProcessService(
+            @Value("${smartroad.godot.enabled:true}") boolean enabled,
+            @Value("${smartroad.godot.executable:godot}") String executable,
+            @Value("${smartroad.godot.project-path:../env/godot/simple_godot_car_simulation}") String projectPath,
+            @Value("${smartroad.godot.ai-worker-url:http://127.0.0.1:8001}") String aiWorkerUrl,
+            SumoServiceProperties sumoServiceProperties
+    ) {
+        this.enabled = enabled;
+        this.executable = executable;
+        this.projectPath = projectPath;
+        this.aiWorkerUrl = aiWorkerUrl;
+        this.sumoServiceProperties = sumoServiceProperties;
+    }
 
     public synchronized void start(String scenario) {
         if (!enabled || isRunning()) return;
@@ -27,8 +44,12 @@ public class GodotProcessService {
             if (scenario == null || !scenario.toLowerCase().contains("maarif")) {
                 scene = "scenes/main/surveillance.tscn";
             }
-            process = new ProcessBuilder(List.of(executable, "--path", project.toString(), scene))
-                    .directory(project.toFile()).redirectErrorStream(true).inheritIO().start();
+            ProcessBuilder builder = new ProcessBuilder(List.of(executable, "--path", project.toString(), scene))
+                    .directory(project.toFile()).redirectErrorStream(true).inheritIO();
+            builder.environment().put("SMARTROAD_SUMO_URL", sumoServiceProperties.baseUrl());
+            builder.environment().put("SMARTROAD_SUMO_TOKEN", sumoServiceProperties.serviceToken());
+            builder.environment().put("SMARTROAD_AI_WORKER_URL", aiWorkerUrl);
+            process = builder.start();
         } catch (IOException e) {
             throw new IllegalStateException("Impossible de démarrer Godot. Vérifiez GODOT_EXECUTABLE.", e);
         }
