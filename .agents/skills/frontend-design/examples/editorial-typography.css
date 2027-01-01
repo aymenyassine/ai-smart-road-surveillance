@@ -1,0 +1,181 @@
+/**
+ * Editorial Typography & Shadowless Elevation Primitives (Tailwind CSS v4)
+ *
+ * Designed to pair with `.agents/skills/design-system/examples/tokens.css`.
+ * Enforces:
+ * - Utopia fluid clamp(rem, rem + vw, rem) scale (WCAG 1.4.4 200% zoom safe)
+ * - Variable font optical sizing (`font-optical-sizing: auto`)
+ * - Inverse tracking & leading curves (tight display -> open body -> wide micro)
+ * - `text-wrap: balance` (headings) / `text-wrap: pretty` (prose)
+ * - Mandatory `tabular-nums` on KPIs, timestamps, prices, and tables
+ * - Shadowless OKLCH bezel elevation (zero heavy dark-mode `shadow-2xl`)
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-display: var(--font-editorial-display, ui-serif, Georgia, serif);
+  --font-sans: var(--font-ui-sans, ui-sans-serif, system-ui, sans-serif);
+  --font-mono: var(--font-ui-mono, ui-monospace, SFMono-Regular, monospace);
+}
+
+:root {
+  /* Utopia Fluid Type Scale (375px -> 1440px viewport, rem + vw zoom-safe) */
+  --fluid-display: clamp(2.5rem, 1.56rem + 4vw, 5.125rem);
+  --fluid-headline: clamp(1.875rem, 1.35rem + 2.2vw, 3.375rem);
+  --fluid-title: clamp(1.375rem, 1.12rem + 1.1vw, 2.125rem);
+  --fluid-subhead: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
+  --fluid-body: clamp(0.9375rem, 0.9rem + 0.18vw, 1.0625rem);
+  --fluid-kpi: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);
+
+  /* Fallback elevation tokens if imported standalone without design-system tokens.css */
+  --surface-recessed: var(--surface-subtle, oklch(0.955 0.006 255));
+  --surface-canvas: var(--background, oklch(0.985 0.004 255));
+  --surface-panel: var(--card, oklch(0.998 0.002 255));
+  --surface-elevated: var(--popover, oklch(1 0 0));
+  --hairline: var(--border, oklch(0.2 0.012 255 / 0.12));
+  --hairline-strong: var(--border-strong, oklch(0.2 0.012 255 / 0.22));
+  --bezel-top: var(--bezel-highlight, oklch(1 0 0 / 0.7));
+}
+
+.dark {
+  --surface-recessed: var(--surface-subtle, oklch(0.125 0.009 258));
+  --surface-canvas: var(--background, oklch(0.145 0.01 258));
+  --surface-panel: var(--card, oklch(0.182 0.012 258));
+  --surface-elevated: var(--popover, oklch(0.22 0.013 258));
+  --hairline: var(--border, oklch(1 0 0 / 0.1));
+  --hairline-strong: var(--border-strong, oklch(1 0 0 / 0.18));
+  --bezel-top: var(--bezel-highlight, oklch(1 0 0 / 0.08));
+}
+
+@layer base {
+  html {
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Prevent horizontal layout jitter in data tables and numeric descriptions */
+  table,
+  time,
+  data {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Editorial Typography Utilities (Inverse Tracking & Leading Curve)          */
+/* -------------------------------------------------------------------------- */
+
+@utility type-display {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: var(--fluid-display);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+  hanging-punctuation: first last;
+}
+
+@utility type-headline {
+  font-family: var(--font-display, var(--font-sans));
+  font-size: var(--fluid-headline);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+@utility type-title {
+  font-family: var(--font-sans);
+  font-size: var(--fluid-title);
+  font-optical-sizing: auto;
+  font-weight: 550;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@utility type-subhead {
+  font-family: var(--font-sans);
+  font-size: var(--fluid-subhead);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: var(--fluid-body);
+  font-optical-sizing: auto;
+  line-height: 1.6;
+  letter-spacing: 0em;
+  text-wrap: pretty;
+  max-width: 65ch;
+}
+
+@utility type-body-dense {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-optical-sizing: auto;
+  line-height: 1.46;
+  letter-spacing: 0em;
+  text-wrap: pretty;
+}
+
+@utility type-mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@utility type-kpi {
+  font-family: var(--font-sans);
+  font-size: var(--fluid-kpi);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shadowless OKLCH Elevation Tiers (Lightness + 1px Hairline + Top Bezel)    */
+/* -------------------------------------------------------------------------- */
+
+@utility surface-recessed {
+  background-color: var(--surface-recessed);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 2px 0 color-mix(in oklch, var(--foreground, oklch(0.15 0 0)) 6%, transparent);
+}
+
+@utility surface-panel {
+  background-color: var(--surface-panel);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 0 var(--bezel-top);
+}
+
+@utility surface-raised {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--hairline-strong);
+  box-shadow:
+    inset 0 1px 0 0 var(--bezel-top),
+    0 10px 28px -14px oklch(0.1 0.01 258 / 0.18);
+}
+
+@utility hairline-divider {
+  border-color: var(--hairline);
+}

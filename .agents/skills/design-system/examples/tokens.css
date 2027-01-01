@@ -1,0 +1,301 @@
+/**
+ * Production Two-Tier OKLCH Design System Stylesheet (Tailwind CSS v4)
+ *
+ * Architecture:
+ * - Tier 1 (`--_*`): Private OKLCH primitives (never referenced in components)
+ * - Tier 2 (`--*`): Semantic light (`:root`) & dark (`.dark`) tokens
+ * - `@theme inline`: Runtime-safe bindings to Tailwind v4 utility classes
+ * - `@layer base`: Cascade-safe defaults, cursor ergonomics, WCAG focus & motion guards
+ *
+ * All foreground/surface pairs are calibrated to exceed WCAG 2.2 AA
+ * (>= 4.5:1 normal text; >= 3:1 UI borders, icons, and focus rings) in both modes.
+ */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ========================================================================== */
+/* Tier 1 — Private OKLCH Primitives (Stylesheet-Internal Only)               */
+/* ========================================================================== */
+
+:root {
+  /* Cool Architectural Neutral Ramp (Hue 256, subtle low chroma) */
+  --_neutral-0: oklch(0.998 0.002 256);
+  --_neutral-50: oklch(0.985 0.004 256);
+  --_neutral-100: oklch(0.956 0.006 256);
+  --_neutral-200: oklch(0.908 0.008 256);
+  --_neutral-300: oklch(0.815 0.011 256);
+  --_neutral-400: oklch(0.715 0.012 256);
+  --_neutral-500: oklch(0.495 0.014 256);
+  --_neutral-700: oklch(0.32 0.014 256);
+  --_neutral-800: oklch(0.22 0.013 256);
+  --_neutral-850: oklch(0.182 0.012 256);
+  --_neutral-900: oklch(0.148 0.01 256);
+  --_neutral-950: oklch(0.122 0.009 256);
+
+  /* Scarce Primary Accent Ramp (Operational Cobalt, <= 2% viewport area) */
+  --_accent-400: oklch(0.69 0.155 254);
+  --_accent-600: oklch(0.48 0.185 254);
+  --_accent-950: oklch(0.15 0.03 254);
+
+  /* Semantic Status Primitives */
+  --_red-100: oklch(0.955 0.024 25);
+  --_red-200: oklch(0.89 0.075 25);
+  --_red-400: oklch(0.68 0.185 25);
+  --_red-600: oklch(0.51 0.205 25);
+  --_red-700: oklch(0.42 0.175 25);
+  --_red-950: oklch(0.22 0.055 25);
+
+  --_amber-100: oklch(0.96 0.032 82);
+  --_amber-200: oklch(0.9 0.085 78);
+  --_amber-400: oklch(0.78 0.15 72);
+  --_amber-600: oklch(0.56 0.145 66);
+  --_amber-800: oklch(0.41 0.115 62);
+  --_amber-950: oklch(0.23 0.048 68);
+
+  --_green-100: oklch(0.958 0.026 155);
+  --_green-200: oklch(0.89 0.075 155);
+  --_green-400: oklch(0.73 0.148 155);
+  --_green-600: oklch(0.5 0.14 155);
+  --_green-800: oklch(0.38 0.105 155);
+  --_green-950: oklch(0.22 0.048 155);
+
+  --_blue-100: oklch(0.958 0.022 232);
+  --_blue-200: oklch(0.89 0.068 232);
+  --_blue-400: oklch(0.72 0.135 232);
+  --_blue-600: oklch(0.5 0.15 232);
+  --_blue-800: oklch(0.39 0.12 232);
+  --_blue-950: oklch(0.22 0.048 232);
+
+  /* ======================================================================== */
+  /* Tier 2 — Semantic Tokens (Light Mode Default)                            */
+  /* ======================================================================== */
+  color-scheme: light;
+
+  /* 4-Tier Surface Progression (Shadowless Depth) */
+  --surface-subtle: var(--_neutral-100);
+  --background: var(--_neutral-50);
+  --foreground: var(--_neutral-900);
+
+  --card: var(--_neutral-0);
+  --card-foreground: var(--_neutral-900);
+
+  --popover: var(--_neutral-0);
+  --popover-foreground: var(--_neutral-900);
+
+  --muted: var(--_neutral-100);
+  --muted-foreground: var(--_neutral-500);
+
+  /* Interactive Roles */
+  --primary: var(--_accent-600);
+  --primary-foreground: var(--_neutral-0);
+
+  --secondary: var(--_neutral-200);
+  --secondary-foreground: var(--_neutral-900);
+
+  --accent: var(--_neutral-100);
+  --accent-foreground: var(--_neutral-900);
+
+  /* Structural Hairlines, Inputs, Focus & Top-Edge Bezel Highlights */
+  --border: color-mix(in oklch, var(--_neutral-900) 13%, transparent);
+  --border-strong: color-mix(in oklch, var(--_neutral-900) 24%, transparent);
+  --input: var(--_neutral-300);
+  --ring: var(--_accent-600);
+  --bezel-highlight: oklch(1 0 0 / 0.8);
+
+  /* Semantic Status Triplets */
+  --destructive: var(--_red-600);
+  --destructive-foreground: var(--_red-700);
+  --destructive-surface: var(--_red-100);
+
+  --warning: var(--_amber-600);
+  --warning-foreground: var(--_amber-800);
+  --warning-surface: var(--_amber-100);
+
+  --success: var(--_green-600);
+  --success-foreground: var(--_green-800);
+  --success-surface: var(--_green-100);
+
+  --info: var(--_blue-600);
+  --info-foreground: var(--_blue-800);
+  --info-surface: var(--_blue-100);
+
+  /* Geometry & Typography Stacks */
+  --radius-base: 0.5rem;
+  --font-ui-sans: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-ui-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-editorial-display: "Instrument Serif", ui-serif, Georgia, serif;
+
+  /* Tight Ambient Occlusion (Only for floating overlays; panels stay shadowless) */
+  --elevation-overlay: 0 12px 30px -12px oklch(0.15 0.01 256 / 0.16);
+}
+
+/* ========================================================================== */
+/* Tier 2 — Semantic Tokens (Dark Mode Override)                              */
+/* ========================================================================== */
+
+.dark {
+  color-scheme: dark;
+
+  --surface-subtle: var(--_neutral-950);
+  --background: var(--_neutral-900);
+  --foreground: oklch(0.945 0.006 256);
+
+  --card: var(--_neutral-850);
+  --card-foreground: oklch(0.945 0.006 256);
+
+  --popover: var(--_neutral-800);
+  --popover-foreground: oklch(0.945 0.006 256);
+
+  --muted: var(--_neutral-850);
+  --muted-foreground: var(--_neutral-400);
+
+  --primary: var(--_accent-400);
+  --primary-foreground: var(--_accent-950);
+
+  --secondary: var(--_neutral-800);
+  --secondary-foreground: oklch(0.945 0.006 256);
+
+  --accent: var(--_neutral-800);
+  --accent-foreground: oklch(0.945 0.006 256);
+
+  --border: oklch(1 0 0 / 0.11);
+  --border-strong: oklch(1 0 0 / 0.2);
+  --input: oklch(1 0 0 / 0.22);
+  --ring: var(--_accent-400);
+  --bezel-highlight: oklch(1 0 0 / 0.075);
+
+  --destructive: var(--_red-400);
+  --destructive-foreground: var(--_red-200);
+  --destructive-surface: var(--_red-950);
+
+  --warning: var(--_amber-400);
+  --warning-foreground: var(--_amber-200);
+  --warning-surface: var(--_amber-950);
+
+  --success: var(--_green-400);
+  --success-foreground: var(--_green-200);
+  --success-surface: var(--_green-950);
+
+  --info: var(--_blue-400);
+  --info-foreground: var(--_blue-200);
+  --info-surface: var(--_blue-950);
+
+  --elevation-overlay: 0 16px 36px -12px oklch(0.05 0.01 256 / 0.55);
+}
+
+/* ========================================================================== */
+/* Tailwind CSS v4 Theme Bindings (`@theme inline` for runtime theme vars)    */
+/* ========================================================================== */
+
+@theme {
+  --spacing: 0.25rem;
+}
+
+@theme inline {
+  /* Semantic Color Utilities */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface-subtle: var(--surface-subtle);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-surface: var(--destructive-surface);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-surface: var(--warning-surface);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-surface: var(--success-surface);
+
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-surface: var(--info-surface);
+
+  /* Typography */
+  --font-sans: var(--font-ui-sans);
+  --font-mono: var(--font-ui-mono);
+  --font-display: var(--font-editorial-display);
+
+  /* Precision Radii */
+  --radius-xs: calc(var(--radius-base) - 6px);
+  --radius-sm: calc(var(--radius-base) - 4px);
+  --radius-md: calc(var(--radius-base) - 2px);
+  --radius-lg: var(--radius-base);
+  --radius-xl: calc(var(--radius-base) + 4px);
+
+  /* Overlay Elevation */
+  --shadow-overlay: var(--elevation-overlay);
+}
+
+/* ========================================================================== */
+/* Base Layer Resets (Strictly Inside `@layer base` to Protect Utilities)     */
+/* ========================================================================== */
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    /* Prevent sticky topbars from obscuring focused elements (WCAG 2.4.11 AA) */
+    scroll-padding-top: 4.5rem;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  /* Tailwind v4 defaults buttons to `cursor: default`; restore pointer on enabled triggers */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Universal accessible keyboard focus baseline (preserves forced-colors via outline-hidden) */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

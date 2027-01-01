@@ -1,4 +1,31 @@
 services:
+  sumo-service:
+    build:
+      context: ./sumo-service
+      dockerfile: Dockerfile
+    container_name: smartroad-sumo-service
+    restart: unless-stopped
+    environment:
+      SUMO_CONFIG: ${SUMO_CONFIG:-/scenario/maarif.sumocfg}
+      SUMO_SPEED: ${SUMO_SPEED:-1}
+      SUMO_GENERATED_DIR: /tmp/smartroad-sumo
+      SUMO_SERVICE_TOKEN: ${SUMO_SERVICE_TOKEN:?Définir SUMO_SERVICE_TOKEN dans .env}
+    ports:
+      - "127.0.0.1:${SUMO_HTTP_PORT:-8090}:8090"
+    volumes:
+      - type: bind
+        source: ${SUMO_SCENARIO_DIR:-./simulation/sumo/scenarios/maarif}
+        target: /scenario
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8090/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
   postgres:
     image: postgres:18-alpine
     container_name: smartroad-postgres
@@ -155,7 +182,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "${AI_WORKER_PORT:-8000}:8000"
+      - "127.0.0.1:${AI_WORKER_PORT:-8000}:8000"
     volumes:
       - ./ai-worker/models:/app/models:ro
 

@@ -1,0 +1,290 @@
+import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import markerIconUrl from "leaflet/dist/images/marker-icon.png";
+import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
+import { Camera as CameraIcon, Car, MapPin } from "lucide-react";
+import { fetchCameras } from "../api/cameras";
+import {
+  fetchSimulationStatus,
+  fetchSimulationVehicles,
+  type SimulationVehicle,
+  type SimulationVehiclesResponse,
+} from "../api/simulation";
+import { cn } from "../lib/cn";
+import {
+  SimulationState,
+  type CameraResponse,
+  type SimulationRunResponse,
+} from "../types/domain";
+import { ErrorAlert } from "./ui/FeedbackStates";
+import {
+  Panel,
+  PanelAction,
+  PanelBody,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from "./ui/Panel";
+import { StatusBadge } from "./ui/StatusBadge";
+
+const DEFAULT_MAP_CENTER: L.LatLngTuple = [33.5861, -7.6328];
+const DEFAULT_ZOOM = 16;
+const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
+
+const CAMERA_MARKER_ICON = L.icon({
+  iconUrl: markerIconUrl,
+  iconRetinaUrl: markerIcon2xUrl,
+  shadowUrl: markerShadowUrl,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
+
+function resolveDestructiveColor(): string {
+  if (typeof window === "undefined") {
+    return "oklch(0.68 0.185 25)";
+  }
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue("--destructive")
+    .trim();
+  return value || "oklch(0.68 0.185 25)";
+}
+
+function buildCameraPopupElement(camera: CameraResponse): HTMLElement {
+  const container = document.createElement("div");
+  container.className = "space-y-1 text-xs text-muted-foreground";
+
+  const title = document.createElement("p");
+  title.className = "font-semibold text-foreground";
+  title.textContent = camera.nom;
+  container.appendChild(title);
+
+  const idLine = document.createElement("p");
+  idLine.className = "tabular-nums";
+  idLine.textContent = `ID : ${camera.id}`;
+  container.appendChild(idLine);
+
+  const coordsLine = document.createElement("p");
+  coordsLine.className = "tabular-nums";
+  coordsLine.textContent = `Position : ${camera.latitude.toFixed(5)}, ${camera.longitude.toFixed(5)}`;
+  container.appendChild(coordsLine);
+
+  const opticsLine = document.createElement("p");
+  opticsLine.className = "tabular-nums";
+  opticsLine.textContent = `Hauteur ${camera.hauteur}m • Yaw ${camera.yaw}° • FOV ${camera.fov}°`;
+  container.appendChild(opticsLine);
+
+  const statusLine = document.createElement("p");
+  statusLine.className = camera.active
+    ? "font-medium text-success"
+    : "font-medium text-muted-foreground";
+  statusLine.textContent = camera.active ? "Statut : Active" : "Statut : Inactive";
+  container.appendChild(statusLine);
+
+  return container;
+}
+
+interface CameraMapProps {
+  onMapClick?: (latitude: number, longitude: number) => void;
+  hint?: string;
+}
+
+export function CameraMap({ onMapClick, hint }: CameraMapProps = {}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const vehiclesLayerRef = useRef<L.LayerGroup | null>(null);
+  const onMapClickRef = useRef(onMapClick);
+
+  useEffect(() => {
+    onMapClickRef.current = onMapClick;
+  }, [onMapClick]);
+
+  const { data: cameras, isLoading, isError } = useQuery<CameraResponse[]>({
+    queryKey: ["cameras"],
+    queryFn: () => fetchCameras(true),
+  });
+
+  const simulationStatusQuery = useQuery<SimulationRunResponse>({
+    queryKey: ["simulation-status"],
+    queryFn: fetchSimulationStatus,
+    refetchInterval: 5000,
+    retry: false,
+  });
+
+  const isSimulationRunning =
+    simulationStatusQuery.data?.etat === SimulationState.RUNNING;
+
+  const vehiclesQuery = useQuery<SimulationVehiclesResponse>({
+    queryKey: ["simulation-vehicles"],
+    queryFn: fetchSimulationVehicles,
+    enabled: isSimulationRunning,
+    refetchInterval: isSimulationRunning ? 800 : false,
+    retry: false,
+  });
+
+  const activeVehicles: SimulationVehicle[] = isSimulationRunning
+    ? (vehiclesQuery.data?.vehicles ?? [])
+    : [];
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+
+    const map = L.map(container, {
+      center: DEFAULT_MAP_CENTER,
+      zoom: DEFAULT_ZOOM,
+    });
+
+    L.tileLayer(OSM_TILE_URL, {
+      attribution: OSM_ATTRIBUTION,
+      maxZoom: 19,
+    }).addTo(map);
+
+    const markersLayer = L.layerGroup().addTo(map);
+    const vehiclesLayer = L.layerGroup().addTo(map);
+    map.on("click", (event: L.LeafletMouseEvent) => {
+      onMapClickRef.current?.(event.latlng.lat, event.latlng.lng);
+    });
+    mapRef.current = map;
+    markersLayerRef.current = markersLayer;
+    vehiclesLayerRef.current = vehiclesLayer;
+
+    return () => {
+      vehiclesLayer.clearLayers();
+      markersLayer.clearLayers();
+      vehiclesLayerRef.current = null;
+      markersLayerRef.current = null;
+      mapRef.current = null;
+      map.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const markersLayer = markersLayerRef.current;
+    if (!markersLayer) {
+      return;
+    }
+
+    markersLayer.clearLayers();
+    if (!cameras || cameras.length === 0) {
+      return;
+    }
+
+    for (const camera of cameras) {
+      const marker = L.marker([camera.latitude, camera.longitude], {
+        icon: CAMERA_MARKER_ICON,
+        title: camera.nom,
+      });
+      marker.bindPopup(buildCameraPopupElement(camera));
+      marker.addTo(markersLayer);
+    }
+  }, [cameras]);
+
+  useEffect(() => {
+    const vehiclesLayer = vehiclesLayerRef.current;
+    if (!vehiclesLayer) {
+      return;
+    }
+
+    vehiclesLayer.clearLayers();
+    if (activeVehicles.length === 0) {
+      return;
+    }
+
+    const vehicleColor = resolveDestructiveColor();
+
+    for (const vehicle of activeVehicles) {
+      const tooltip = vehicle.plate
+        ? `${vehicle.id} · ${vehicle.plate}`
+        : vehicle.id;
+      L.circleMarker([vehicle.latitude, vehicle.longitude], {
+        radius: 6,
+        color: vehicleColor,
+        fillColor: vehicleColor,
+        fillOpacity: 0.9,
+      })
+        .bindTooltip(tooltip)
+        .addTo(vehiclesLayer);
+    }
+  }, [activeVehicles]);
+
+  return (
+    <Panel density="compact">
+      <PanelHeader>
+        <div className="flex items-center gap-2">
+          <MapPin
+            className="size-4 shrink-0 text-primary"
+            aria-hidden="true"
+          />
+          <PanelTitle>Carte des caméras</PanelTitle>
+        </div>
+        <PanelDescription>
+          Emplacements actifs et télémétrie véhicules simulés.
+        </PanelDescription>
+        <PanelAction className="flex-wrap">
+          {isSimulationRunning && (
+            <StatusBadge tone="danger" dot>
+              <Car className="size-3" aria-hidden="true" />
+              {activeVehicles.length} véhicule(s)
+            </StatusBadge>
+          )}
+          <StatusBadge tone={isError ? "warning" : "neutral"} dot>
+            <CameraIcon className="size-3" aria-hidden="true" />
+            {isLoading
+              ? "Chargement..."
+              : isError
+                ? "Indisponible"
+                : `${cameras?.length ?? 0} caméra(s)`}
+          </StatusBadge>
+        </PanelAction>
+      </PanelHeader>
+
+      <PanelBody className="space-y-3">
+        {isError && (
+          <ErrorAlert
+            title="Caméras indisponibles"
+            message="Impossible de charger les caméras depuis le backend (vérifier les droits et la disponibilité de GET /api/v1/cameras)."
+          />
+        )}
+
+        <div
+          ref={containerRef}
+          aria-label="Carte interactive des caméras de surveillance"
+          className={cn(
+            "isolate relative z-0 h-80 w-full overflow-hidden rounded-lg border border-border bg-surface-subtle lg:h-96",
+            onMapClick && "cursor-crosshair",
+          )}
+        />
+      </PanelBody>
+
+      <PanelFooter className="text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2 rounded-full bg-info"
+              aria-hidden="true"
+            />
+            Caméra active
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2 rounded-full bg-destructive"
+              aria-hidden="true"
+            />
+            Véhicule simulé
+          </span>
+        </div>
+        {hint && <p className="text-pretty">{hint}</p>}
+      </PanelFooter>
+    </Panel>
+  );
+}

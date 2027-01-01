@@ -4,12 +4,14 @@ import com.smartroad.domain.Camera;
 import com.smartroad.dto.CameraCreateRequest;
 import com.smartroad.dto.CameraResponse;
 import com.smartroad.dto.CameraUpdateRequest;
+import com.smartroad.dto.SimulationCameraRequest;
 import com.smartroad.exception.CameraAlreadyExistsException;
 import com.smartroad.exception.CameraNotFoundException;
 import com.smartroad.mapper.CameraMapper;
 import com.smartroad.repository.CameraRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.util.List;
 import java.util.Objects;
@@ -75,6 +77,19 @@ public class CameraService {
                 request.fov(),
                 request.active()
         );
+        return cameraMapper.toResponse(cameraRepository.save(camera));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public CameraResponse upsertForSimulation(SimulationCameraRequest request) {
+        Objects.requireNonNull(request, "request must not be null");
+        Camera camera = cameraRepository.findById(request.id()).orElseGet(() -> new Camera(
+                request.id(), "Simulation " + request.id(), request.latitude(), request.longitude(),
+                request.height(), request.yaw(), request.pitch(), request.fov(), Boolean.TRUE));
+        if (cameraRepository.existsById(request.id())) {
+            camera.update("Simulation " + request.id(), request.latitude(), request.longitude(),
+                    request.height(), request.yaw(), request.pitch(), request.fov(), Boolean.TRUE);
+        }
         return cameraMapper.toResponse(cameraRepository.save(camera));
     }
 

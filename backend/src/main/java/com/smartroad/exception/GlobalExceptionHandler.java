@@ -59,6 +59,14 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request, List.of());
     }
 
+    @ExceptionHandler(SimulationServiceUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleSimulationServiceUnavailable(
+            SimulationServiceUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request, List.of());
+    }
+
     @ExceptionHandler(AlertNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleAlertNotFound(
             AlertNotFoundException ex,
@@ -105,6 +113,22 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public ResponseEntity<ApiErrorResponse> handleUserAlreadyExists(
+            UserAlreadyExistsException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(KeycloakAdminUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleKeycloakAdminUnavailable(
+            KeycloakAdminUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request, List.of());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

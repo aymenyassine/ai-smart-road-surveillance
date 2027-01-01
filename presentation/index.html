@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1020">
+  <meta name="description" content="Présentation du projet — AI Smart Road Surveillance, Maârif, Casablanca">
+  <title>AI Smart Road Surveillance — Présentation du projet</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#slide-1" aria-label="Retour à la couverture"><span class="brand-mark">S</span><span>SMART ROAD <small>· PRÉSENTATION DU PROJET</small></span></a>
+    <div class="top-actions">
+      <span id="section-label" class="section-label">OUVERTURE</span>
+      <button id="notes-button" aria-controls="notes-panel" aria-pressed="false" class="icon-button" type="button" title="Afficher les notes (N)" aria-label="Afficher les notes">Notes <kbd>N</kbd></button>
+      <button id="fullscreen-button" class="icon-button" type="button" title="Plein écran (F)" aria-label="Activer le plein écran">Plein écran <kbd>F</kbd></button>
+    </div>
+  </header>
+  <div class="progress-track" aria-hidden="true"><div id="progress-bar"></div></div>
+
+  <main id="deck" aria-live="polite">
+    <section class="slide slide-cover active" data-title="Ouverture" data-time="0:30">
+      <div class="cover-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> PROJET DE FIN D’ANNÉE <span class="eyebrow-sep">/</span> EMSI CASABLANCA</div>
+        <h1>La route,<br><span class="gradient-text">plus intelligente.</span></h1>
+        <p class="cover-subtitle">AI Smart Road Surveillance</p>
+        <p class="cover-description">Une plateforme de supervision routière qui relie simulation 3D, vision par ordinateur et décision humaine.</p>
+        <div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><strong>Simuler</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><strong>Détecter</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><strong>Décider</strong></div></div><div class="cover-authors"><div><span>RÉALISÉ PAR</span><strong>Ayman Yassine · Isalam Chaachaa</strong></div><div><span>ENCADRÉ PAR</span><strong>M. EL BOUZIRI ADIL</strong></div></div>
+      </div>
+      <div class="cover-visual" aria-hidden="true">
+        <div class="radar-ring ring-a"></div><div class="radar-ring ring-b"></div><div class="radar-ring ring-c"></div>
+        <svg class="cover-road" viewBox="0 0 460 620" fill="none"><path d="M89 591C77 500 133 466 249 408C363 351 384 291 316 221C250 152 223 102 269 22" stroke="rgba(255,255,255,.12)" stroke-width="54" stroke-linecap="round"/><path d="M89 591C77 500 133 466 249 408C363 351 384 291 316 221C250 152 223 102 269 22" stroke="rgba(255,255,255,.67)" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="round"/><circle cx="342" cy="304" r="10" fill="#6784d5"/><circle cx="342" cy="304" r="24" stroke="#6784d5" stroke-opacity=".65"/></svg>
+        <div class="cover-tag tag-top"><span class="live-dot"></span> SIMULATION · MAÂRIF</div>
+        <div class="cover-tag tag-bottom">SUMO <i>→</i> GODOT <i>→</i> IA</div>
+      </div>
+      <aside class="speaker-notes">Présenter le projet en une phrase : une chaîne de surveillance expérimentale, du trafic simulé jusqu’à l’examen humain des alertes. Annoncer le parcours de la présentation. Durée indicative : 30 secondes.</aside>
+    </section>
+
+    <section class="slide agenda-slide" data-title="Plan" data-time="1:00">
+      <div class="slide-head"><div class="eyebrow">LE FIL ROUGE <span class="eyebrow-sep">/</span> PRÉSENTATION DU PROJET</div><h2>Le parcours<br><span class="muted">du projet.</span></h2><p class="lede">Du besoin métier à la démonstration, puis aux limites et aux suites possibles.</p></div>
+      <div class="chapter-grid"><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><span>01</span><h3>Comprendre</h3><p>Contexte · problématique</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></span><span>02</span><h3>Concevoir</h3><p>Rôles · modèle · architecture</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/></svg></span><span>03</span><h3>Construire</h3><p>Technologies · IA · simulation</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><span>04</span><h3>Démontrer</h3><p>Sécurité · interfaces · worker</p></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><span>05</span><h3>Évaluer</h3><p>Bilan · limites · perspectives</p></article></div><aside class="speaker-notes">Annoncer les cinq grandes parties. La conception s’appuie sur les diagrammes UML du rapport ; la démonstration sera suivie d’une lecture prudente des valeurs du tableau de bord et des mesures qui restent à établir.</aside>
+    </section>
+
+        <section class="slide" data-title="Contexte & objectif" data-time="2:30">
+      <div class="slide-head"><div class="eyebrow"><span class="eyebrow-dot"></span> 01 / CONTEXTE & OBJECTIF</div><h2>Observer la route<br><span class="muted">à l'échelle d'un quartier.</span></h2><p class="lede">À Maârif, Casablanca, comment une chaîne numérique peut-elle transformer un flux vidéo en décision de surveillance tracée ?</p></div>
+      <div class="context-grid">
+        <article class="context-card context-primary"><span class="card-index">LE TERRAIN</span>
+          <div class="map-art"><div class="map-grid"></div>
+            <svg viewBox="0 0 520 250" aria-hidden="true"><path d="M20 180C100 130 130 220 230 154S350 45 500 85M18 58C140 98 185 32 287 92S405 198 510 175M260 10C220 80 320 125 278 239"/><path class="map-road-main" d="M20 180C100 130 130 220 230 154S350 45 500 85"/></svg>
+            <span class="map-pin pin-one">●</span><span class="map-pin pin-two">●</span><span class="map-pin pin-three">●</span>
+            <span class="map-label">MAÂRIF<br><small>CASABLANCA</small></span>
+          </div>
+          <div class="card-foot"><strong>Réseau routier réel</strong><span>scénario SUMO reconstruit</span></div>
+        </article>
+        <article class="context-card context-side"><span class="card-index">LES OBJECTIFS DU PROJET</span>
+          <div class="scope-flow" style="flex-direction:column;gap:10px;margin:12px 0 0">
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span>
+              <div><b>Simuler</b><small>Simuler le trafic de Maârif avec SUMO et Godot</small></div>
+            </div>
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span>
+              <div><b>Analyser</b><small>Véhicule · plaque · couleur · catégorie</small></div>
+            </div>
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span>
+              <div><b>Alerter</b><small>Comparer aux signalements et notifier l’opérateur</small></div>
+            </div>
+            <div class="scope-node" style="flex:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;padding:12px 14px;border-color:#43e3b455">
+              <span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span>
+              <div><b>Décider</b><small>Confirmer ou rejeter, puis enregistrer le motif</small></div>
+            </div>
+          </div>
+          <div class="scope-note" style="margin-top:12px"><span class="note-icon">i</span><p><strong>Cadre :</strong> environnement 100 % simulé — véhicules et plaques sont fictifs. Aucune caméra physique.</p></div>
+        </article>
+      </div>
+      <aside class="speaker-notes">Présenter le contexte et les 4 objectifs en même temps pour ne pas perdre de temps. Insister sur le fait que l'environnement est simulé : c'est un choix délibéré qui permet de contrôler les données, de rejouer des scénarios et de développer sans infrastructure physique. Le quartier Maârif a été choisi parce que son réseau routier est disponible dans OpenStreetMap et importable dans SUMO.</aside>
+    </section>
+
+<section class="slide" data-title="Problématique" data-time="1:00">
+      <div class="slide-head"><div class="eyebrow"><span class="eyebrow-dot"></span> 02 / PROBLÉMATIQUE</div><h2>Du flux brut<br><span class="muted">à une décision traçable.</span></h2></div>
+      <div class="problem-layout">
+        <div class="problem-source"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><div class="source-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span></div><strong>Événements routiers</strong><small>Images · véhicules · plaques</small></div>
+        <div class="problem-connector"><span></span><b>?</b><span></span></div>
+        <div class="problem-target"><div class="target-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span></div><strong>Information exploitable</strong><small>Détection · contexte · arbitrage</small></div>
+      </div>
+      <div class="three-principles"><div><b>01</b><span>Automatiser l’analyse initiale</span></div><div><b>02</b><span>Relier la détection au signalement</span></div><div><b>03</b><span>Garder la décision à l’opérateur</span></div></div>
+      <aside class="speaker-notes">Formuler la problématique sans prétendre que l’IA remplace les équipes. Le système réduit le travail de tri en préparant des éléments de vérification ; l’arbitrage de l’alerte reste humain.</aside>
+    </section>
+
+    <section class="slide" data-title="Conception — Rôles" data-time="2:00">
+ <div class="slide-head"><div class="eyebrow">03 / CONCEPTION FONCTIONNELLE</div><h2>Trois rôles,<br><span class="muted">des responsabilités claires.</span></h2></div>
+ <div class="readable-cards roles-overview">
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><span class="card-label">01 · ADMINISTRATEUR</span><h3>Piloter le système</h3><ul><li>Gérer les caméras et la simulation</li><li>Consulter les indicateurs</li><li>Surveiller le worker IA</li></ul></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span class="card-label">02 · GESTIONNAIRE</span><h3>Gérer les signalements</h3><ul><li>Décrire le véhicule recherché</li><li>Mettre à jour ses informations</li><li>Clôturer le signalement</li></ul></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><span class="card-label">03 · OPÉRATEUR</span><h3>Examiner les alertes</h3><ul><li>Comparer la capture au signalement</li><li>Confirmer ou rejeter l’alerte</li><li>Enregistrer le motif de décision</li></ul></article>
+ </div>
+ <p class="takeaway">L’IA fournit des éléments de vérification. <strong>La décision reste humaine.</strong></p>
+ <aside class="speaker-notes">Rôles techniques : ADMIN, REPORT_MANAGER et OPERATOR. Keycloak porte les rôles dans le jeton ; le backend contrôle les autorisations avec Spring Security. Les routes protégées du frontend adaptent également l’interface. Présenter un exemple : le gestionnaire crée un signalement, l’opérateur examine une alerte correspondante.</aside>
+</section>
+
+
+
+    <section class="slide" data-title="Conception — Modèle" data-time="2:00">
+ <div class="slide-head"><div class="eyebrow">04 / MODÈLE MÉTIER SIMPLIFIÉ</div><h2>Quatre objets métier,<br><span class="muted">de la simulation à l’alerte.</span></h2></div>
+ <div class="readable-cards domain-overview">
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><span class="card-label">SIMULATION</span><h3>Le contexte d’exécution</h3><p>Scénario, état et suivi d’une exécution du trafic.</p></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><span class="card-label">DÉTECTION</span><h3>Ce que l’IA observe</h3><p>Capture, plaque lue, attributs et scores de confiance.</p></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span class="card-label">SIGNALEMENT</span><h3>Ce que l’on recherche</h3><p>Véhicule recherché, caractéristiques et statut.</p></article>
+  <article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span><span class="card-label">ALERTE</span><h3>Ce qu’il faut vérifier</h3><p>Lien entre une détection et un signalement ; décision et motif.</p></article>
+ </div>
+ <p class="takeaway"><strong>Détection + signalement correspondant → alerte à examiner.</strong></p>
+ <aside class="speaker-notes">Vue pédagogique des quatre objets présentés, et non diagramme UML exhaustif. La simulation anime la scène ; les captures sont analysées. Une correspondance avec un signalement actif peut produire une alerte. Les identifiants permettent de retrouver la détection et le signalement à l’origine de cette alerte.</aside>
+</section>
+
+
+
+<section class="slide" data-title="Architecture" data-time="3:00">
+      <div class="slide-head"><div class="eyebrow">05 / ARCHITECTURE GLOBALE</div><h2>De la route à l’écran,<br><span class="muted">une chaîne événementielle.</span></h2></div>
+      <div class="system-map"><article><span class="step-index">01</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><h3>Simulation</h3><p>SUMO · Godot</p><small>Trafic et captures</small></article><article><span class="step-index">02</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span><h3>Ingestion</h3><p>MQTT · MinIO · Redis</p><small>Événements et images</small></article><article><span class="step-index">03</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/></svg></span><h3>Analyse IA</h3><p>FastAPI · ONNX</p><small>Plaque et attributs</small></article><article><span class="step-index">04</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5Z"/><path d="m8 11 3 3 5-5"/></svg></span><h3>Métier</h3><p>Spring Boot · PostgreSQL</p><small>Règles et alertes</small></article><article><span class="step-index">05</span><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><h3>Interface</h3><p>React · TypeScript</p><small>Supervision humaine</small></article></div><p class="visual-caption">Les métadonnées circulent entre les services ; les captures restent dans MinIO.</p><div class="stack-strip"><span>Docker Compose</span><span>REST</span><span>MQTT</span><span>Redis Streams</span><span>WebSocket / STOMP</span></div>
+      <aside class="speaker-notes">Faire le tour de gauche à droite. SUMO calcule le trafic, Godot le représente et capture. Mosquitto transporte l’événement ; MinIO garde l’image ; Redis Streams découple la file de traitement. Le worker renvoie son résultat au backend, qui alimente l’interface.</aside>
+    </section>
+
+        <section class="slide" data-title="Choix technologiques" data-time="2:00">
+      <div class="slide-head"><div class="eyebrow">06 / CHOIX TECHNOLOGIQUES</div><h2>Chaque outil choisi<br><span class="muted">pour une raison précise.</span></h2><p class="lede">Chaque composant remplit une fonction dans la chaîne de surveillance.</p></div>
+      <div class="technology-grid">
+        <div class="arch-card arch-ui" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">FRONTEND</span><div class="tech-logos"><span class="tech-logo" title="React"><img src="https://cdn.simpleicons.org/react/087EA4" alt="Logo React" width="44" height="44" decoding="async"><span class="tech-logo-name">React</span></span><span class="tech-logo" title="TypeScript"><img src="https://cdn.simpleicons.org/typescript/3178C6" alt="Logo TypeScript" width="44" height="44" decoding="async"><span class="tech-logo-name">TypeScript</span></span></div></div>
+          <b>React + TypeScript</b>
+          <small>Trois espaces métier et une interface mise à jour par les données de l’API.</small>
+        </div>
+        <div class="arch-card arch-back" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">BACKEND</span><div class="tech-logos"><span class="tech-logo" title="Spring Boot"><img src="https://cdn.simpleicons.org/springboot/4F8B29" alt="Logo Spring Boot" width="44" height="44" decoding="async"><span class="tech-logo-name">Spring Boot</span></span></div></div>
+          <b>Spring Boot</b>
+          <small>Règles métier, API sécurisée et diffusion des alertes en temps réel.</small>
+        </div>
+        <div class="arch-card arch-ai" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">WORKER IA</span><div class="tech-logos"><span class="tech-logo" title="FastAPI"><img src="https://cdn.simpleicons.org/fastapi/009688" alt="Logo FastAPI" width="44" height="44" decoding="async"><span class="tech-logo-name">FastAPI</span></span><span class="tech-logo" title="ONNX Runtime"><img src="https://cdn.simpleicons.org/onnx/005CED" alt="Logo ONNX Runtime" width="44" height="44" decoding="async"><span class="tech-logo-name">ONNX Runtime</span></span></div></div>
+          <b>FastAPI + ONNX Runtime</b>
+          <small>Exécuter les modèles de vision et lire les plaques avec OCR.</small>
+        </div>
+        <div class="arch-card arch-iot" style="min-height:auto;padding:16px 14px">
+          <div class="tech-card-heading"><span class="arch-tag">INFRA</span><div class="tech-logos"><span class="tech-logo" title="Docker"><img src="https://cdn.simpleicons.org/docker/2496ED" alt="Logo Docker" width="44" height="44" decoding="async"><span class="tech-logo-name">Docker</span></span></div></div>
+          <b>Docker Compose</b>
+          <small>Démarrer les services et conserver leurs données dans des volumes.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#21d3df44">
+          <div class="tech-card-heading"><span class="arch-tag">MESSAGERIE</span><div class="tech-logos"><span class="tech-logo" title="MQTT"><img src="https://cdn.simpleicons.org/mqtt/660066" alt="Logo MQTT" width="44" height="44" decoding="async"><span class="tech-logo-name">MQTT</span></span><span class="tech-logo" title="Redis"><img src="https://cdn.simpleicons.org/redis/DC382D" alt="Logo Redis" width="44" height="44" decoding="async"><span class="tech-logo-name">Redis</span></span></div></div>
+          <b>MQTT + Redis Streams</b>
+          <small>Transporter les événements et mettre les captures en file de traitement.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#43e3b444">
+          <div class="tech-card-heading"><span class="arch-tag">STOCKAGE</span><div class="tech-logos"><span class="tech-logo" title="PostgreSQL"><img src="https://cdn.simpleicons.org/postgresql/4169E1" alt="Logo PostgreSQL" width="44" height="44" decoding="async"><span class="tech-logo-name">PostgreSQL</span></span><span class="tech-logo" title="MinIO"><img src="https://cdn.simpleicons.org/minio/C72E49" alt="Logo MinIO" width="44" height="44" decoding="async"><span class="tech-logo-name">MinIO</span></span></div></div>
+          <b>PostgreSQL + MinIO</b>
+          <small>Séparer les données métier des fichiers image.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#6784d544">
+          <div class="tech-card-heading"><span class="arch-tag">AUTHENTIFICATION</span><div class="tech-logos"><span class="tech-logo" title="Keycloak"><img src="https://cdn.simpleicons.org/keycloak/167D96" alt="Logo Keycloak" width="44" height="44" decoding="async"><span class="tech-logo-name">Keycloak</span></span></div></div>
+          <b>Keycloak</b>
+          <small>Centraliser la connexion et les rôles des utilisateurs.</small>
+        </div>
+        <div class="arch-card" style="min-height:auto;padding:16px 14px;border-color:#ffc15d44">
+          <div class="tech-card-heading"><span class="arch-tag">SIMULATION</span><div class="tech-logos"><span class="tech-logo" title="SUMO"><img src="assets/logos/sumo.svg" alt="Logo SUMO" width="44" height="44" decoding="async"><span class="tech-logo-name">SUMO</span></span><span class="tech-logo" title="Godot"><img src="https://cdn.simpleicons.org/godotengine/478CBF" alt="Logo Godot" width="44" height="44" decoding="async"><span class="tech-logo-name">Godot</span></span></div></div>
+          <b>SUMO + Godot</b>
+          <small>Simuler les trajectoires, afficher la scène 3D et capturer les passages.</small>
+        </div>
+      </div>
+      <aside class="speaker-notes">Relier chaque choix à sa fonction : React organise les espaces métier ; Spring Boot porte les règles et l’API ; ONNX Runtime exécute les modèles exportés ; Keycloak gère l’identité. Éviter de promettre un gain de latence sans mesure comparative. Le fonctionnement sur CPU dépend des modèles et du matériel.</aside>
+    </section>
+
+<section class="slide" data-title="Flux de données" data-time="1:30">
+      <div class="slide-head"><div class="eyebrow">07 / CONCEPTION DU PIPELINE <span class="eyebrow-sep">/</span> DIAGRAMME DE SÉQUENCE</div><h2>Chaque capture suit<br><span class="muted">un parcours identifiable.</span></h2></div>
+      <div class="event-flow">
+        <article><span class="flow-n">01</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span></div><h3>Capturer</h3><p>La caméra virtuelle produit une image au passage du véhicule.</p><small>Godot · JPEG</small></article><i class="flow-arrow">→</i>
+        <article><span class="flow-n">02</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13-2 6 6 0 0 1 0 12Z"/></svg></span></div><h3>Transmettre</h3><p>L’image est stockée ; l’événement est publié avec sa référence.</p><small>MinIO · MQTT</small></article><i class="flow-arrow">→</i>
+        <article><span class="flow-n">03</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z"/></svg></span></div><h3>Analyser</h3><p>Le worker consomme le message et exécute le pipeline de vision.</p><small>Redis · ONNX</small></article><i class="flow-arrow">→</i>
+        <article><span class="flow-n">04</span><div class="flow-icon"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span></div><h3>Superviser</h3><p>Le backend enregistre les attributs et publie l’alerte éventuelle.</p><small>Spring · STOMP</small></article>
+      </div>
+      <div class="event-footer"><span class="live-dot"></span> Identifiant de passage <b>→</b> conserve le lien entre image, détection, caméra et événement.</div>
+      <aside class="speaker-notes">Décrire le chemin d’une seule capture plutôt que les technologies une à une. Souligner la séparation entre l’objet image et les métadonnées, ainsi que le rôle de Redis Streams dans le traitement asynchrone.</aside>
+    </section>
+
+    <section class="slide" data-title="Pipeline IA" data-time="3:30">
+      <div class="slide-head"><div class="eyebrow">07 / PIPELINE D’INTELLIGENCE ARTIFICIELLE</div><h2>Une analyse en plusieurs étapes,<br><span class="muted">avec des sorties explicites.</span></h2></div>
+      <div class="pipeline">
+        <div class="pipe-step"><span class="pipe-number">01</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span></div><b>Image</b><small>Capture caméra</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step"><span class="pipe-number">02</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span></div><b>Détection</b><small>Véhicule + plaque<br>modèles ONNX</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step"><span class="pipe-number">03</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span></div><b>Lecture</b><small>OCR + caractère<br>arabe spécialisé</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step"><span class="pipe-number">04</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c3 0 4-2 2-4s1-4 4-4c5 0 3-10-6-10Z"/><circle cx="7" cy="10" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></span></div><b>Attributs</b><small>Catégorie · couleur<br>marque/modèle si disponible</small></div><div class="pipe-arrow">›</div>
+        <div class="pipe-step pipe-result"><span class="pipe-number">05</span><div class="pipe-symbol"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span></div><b>Résultat</b><small>Objet transmis<br>au backend</small></div>
+      </div>
+      <div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 2-5h10l2 5 2 3v7H3v-7ZM3 10h18M6 18v3m12-3v3M6 14h2m8 0h2"/></svg></span><strong>Véhicule</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><strong>Plaque lue</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c3 0 4-2 2-4s1-4 4-4c5 0 3-10-6-10Z"/><circle cx="7" cy="10" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg></span><strong>Attributs</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><strong>Confiance</strong></div></div><div class="ai-note"><b>À retenir</b><span>Les scores de confiance aident à interpréter une inférence ; ils ne constituent pas à eux seuls une mesure de précision globale.</span></div>
+      <aside class="speaker-notes">Le code confirme des détecteurs de véhicule et de plaque au format ONNX, RapidOCR et un classifieur dédié à la lettre arabe marocaine. La classification de marque/modèle dépend de la disponibilité du modèle. Les scores sont renvoyés dans le résultat ; aucun taux de précision mesuré n’est présenté.</aside>
+    </section>
+
+    <section class="slide" data-title="Simulation" data-time="2:30">
+      <div class="slide-head"><div class="eyebrow">09 / SIMULATION DU TRAFIC</div><h2>SUMO calcule.<br><span class="muted">Godot met la scène en image.</span></h2><p class="lede">Le scénario Maârif fournit un environnement reproductible pour tester le flux de passage et les captures.</p></div>
+      <div class="simulation-layout"><figure class="media-frame simulation-image"><img src="assets/24_godot_simulation_maarif.jpg" alt="Scène 3D Godot de la simulation routière de Maârif"><figcaption><span>SCÈNE 3D · GODOT</span><span>MAÂRIF, CASABLANCA</span></figcaption></figure><div class="simulation-copy"><div class="sim-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><div><b>SUMO</b><p>Génère les routes, les véhicules et leurs trajectoires.</p></div></div><div class="sim-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 7 7 5-7 5Z"/></svg></span><div><b>Service de simulation</b><p>Expose l’état du scénario et les commandes de contrôle.</p></div></div><div class="sim-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span><div><b>Godot</b><p>Représente le trafic en 3D et prépare les captures caméra.</p></div></div><figure class="simulation-controls"><img src="assets/16_admin_simulation.png" alt="Écran de pilotage de la simulation Maârif"><figcaption>COMMANDES ADMIN · RUNS ENREGISTRÉS</figcaption></figure><div class="port-pill">Service SUMO : <code>8090</code></div></div></div>
+      <aside class="speaker-notes">Expliquer pourquoi la simulation est utile : répétabilité, contrôle des passages et développement sans caméra physique. SUMO reste le moteur de trafic ; Godot fournit la visualisation 3D et les captures.</aside>
+    </section>
+
+    <section class="slide" data-title="Sécurité & rôles" data-time="1:30">
+      <div class="slide-head"><div class="eyebrow">09 / SÉCURITÉ & CONTRÔLE D’ACCÈS</div><h2>Une authentification commune,<br><span class="muted">des responsabilités distinctes.</span></h2></div>
+      <div class="security-bar"><div class="keycloak-mark"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5Z"/><path d="m8 11 3 3 5-5"/></svg></span></div><div><b>Keycloak · OpenID Connect</b><small>Authentification · jetons JWT · rôles applicatifs</small></div><div class="security-route"><span>Utilisateur</span><i>→</i><span>Frontend</span><i>→</i><span>API protégée</span></div></div>
+      <div class="roles-grid"><article class="role-card role-admin"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><span class="role-key">ADMIN</span><h3>Administrateur</h3><p>Vue d’ensemble, caméras, simulation et état du worker.</p><div class="role-tags"><span>pilotage</span><span>supervision</span></div></article><article class="role-card role-operator"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><span class="role-key">OPERATOR</span><h3>Opérateur</h3><p>Surveillance temps réel et examen humain des alertes.</p><div class="role-tags"><span>temps réel</span><span>arbitrage</span></div></article><article class="role-card role-manager"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span class="role-key">REPORT_MANAGER</span><h3>Gestionnaire</h3><p>Création, consultation et suivi des signalements.</p><div class="role-tags"><span>registre</span><span>référence</span></div></article></div>
+      <div class="security-foot">Les API vérifient les droits avant d’exposer les données métier et les actions.</div>
+      <aside class="speaker-notes">Préciser que Keycloak porte l’authentification, tandis que les autorisations sont appliquées selon les rôles dans le backend et le frontend. Mentionner aussi la protection des canaux temps réel.</aside>
+    </section>
+
+    <section class="slide" data-title="Démo — Admin" data-time="2:00">
+      <div class="slide-head compact-head"><div class="eyebrow">11 / DÉMONSTRATION — ADMINISTRATEUR</div><h2>Une vue d’ensemble pour<br><span class="muted">piloter le système.</span></h2></div>
+      <div class="demo-layout"><figure class="media-frame demo-screen"><img src="assets/10_admin_dashboard_dark.jpg" alt="Tableau de bord administrateur SmartRoad"><figcaption><span>TABLEAU DE BORD ADMIN</span><span>INDICATEURS · ÉTAT DES SERVICES</span></figcaption></figure><div class="demo-aside"><div class="demo-item"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><p><b>Lire les indicateurs</b><small>Détections, alertes, signalements et résolution.</small></p></div><div class="demo-item"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><p><b>Explorer les analyses</b><small>Répartition des alertes et activité sur la période.</small></p></div><div class="demo-item"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/></svg></span><p><b>Agir sur le système</b><small>Accès aux caméras, à la simulation et au worker IA.</small></p></div><figure class="login-thumb"><img src="assets/17_login_smartroad_nouveau.jpg" alt="Écran de connexion SmartRoad avec accès Keycloak"><figcaption>ÉCRAN D’ACCÈS · KEYCLOAK</figcaption></figure><div class="demo-callout">Parcours suggéré : <strong>connexion → tableau de bord → simulation</strong></div></div></div>
+      <aside class="speaker-notes">Pendant la démonstration, se connecter avec un compte de démonstration déjà prêt. Montrer les KPI, les graphiques, l’état des services, puis ouvrir les pages simulation et worker. Les valeurs de l’écran sont celles de l’instantané de démonstration, pas des résultats d’essai formel.</aside>
+    </section>
+
+    <section class="slide" data-title="Démo — Supervision" data-time="2:00">
+      <div class="slide-head compact-head"><div class="eyebrow">12 / DÉMONSTRATION — SUPERVISION</div><h2>L’alerte guide l’opérateur.<br><span class="muted">La personne garde le dernier mot.</span></h2></div>
+      <div class="operator-layout"><figure class="media-frame operator-main"><img src="assets/11_admin_supervision_alertes.png" alt="Interface de supervision en temps réel des alertes"><figcaption><span>SUPERVISION EN DIRECT</span><span>CAMÉRAS · ALERTES</span></figcaption></figure><div class="operator-side"><div class="operator-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span><div><b>Recevoir</b><small>Une alerte apparaît dans le flux.</small></div></div><div class="operator-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><div><b>Examiner</b><small>Capture, plaque et signalement sont rapprochés.</small></div></div><div class="operator-step"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><div><b>Arbitrer</b><small>L’opérateur confirme ou rejette et trace son motif.</small></div></div><div class="operator-proofs"><figure class="decision-thumb"><img src="assets/21_operator_alerte_urgente.png" alt="Notification d’alerte urgente reçue par l’opérateur"><figcaption>NOTIFICATION URGENTE</figcaption></figure><figure class="decision-thumb"><img src="assets/23_operator_arbitrage_alerte.png" alt="Fenêtre de décision de l’opérateur"><figcaption>ÉCRAN D’ARBITRAGE</figcaption></figure></div></div></div>
+      <aside class="speaker-notes">Faire ressortir la validation humaine : l’algorithme signale une correspondance possible mais l’opérateur compare la capture aux informations de référence et prend la décision enregistrée.</aside>
+    </section>
+
+    <section class="slide" data-title="Démo — Signalements" data-time="1:00">
+      <div class="slide-head"><div class="eyebrow">13 / DÉMONSTRATION — GESTIONNAIRE</div><h2>Les signalements structurent<br><span class="muted">la comparaison.</span></h2></div>
+      <div class="manager-layout"><div class="manager-copy"><div class="manager-stat"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 2-5h10l2 5 2 3v7H3v-7ZM3 10h18M6 18v3m12-3v3M6 14h2m8 0h2"/></svg></span><span>REGISTRE</span><b>Véhicules signalés</b><small>Recherche, statut et actions de suivi</small></div><div class="manager-stat"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 12h8m-8 4h6"/></svg></span><span>FICHE DE RÉFÉRENCE</span><b>Attributs + motif</b><small>Matricule, catégorie, couleur et photo si disponible</small></div><div class="manager-note">Les alertes rapprochent la détection d’un signalement actif ; la vérification finale est effectuée par l’opérateur.</div></div><figure class="media-frame manager-image"><img src="assets/19_manager_signalements.png" alt="Registre des signalements du gestionnaire"><figcaption><span>ESPACE GESTIONNAIRE</span><span>REGISTRE DES SIGNALEMENTS</span></figcaption></figure></div>
+      <aside class="speaker-notes">Montrer que le gestionnaire entretient les informations de référence utilisées dans le rapprochement. La fiche de signalement ne constitue pas une décision : elle fournit le contexte d’examen.</aside>
+    </section>
+
+    <section class="slide" data-title="Worker IA" data-time="1:30">
+      <div class="slide-head compact-head"><div class="eyebrow">14 / WORKER IA</div><h2>Rendre le pipeline observable<br><span class="muted">et testable.</span></h2></div>
+      <div class="worker-layout"><figure class="media-frame worker-screen"><img src="assets/13_admin_worker_ia_nouveau.jpg" alt="Page technique du worker IA montrant les modèles chargés et les outils de test"><figcaption><span>FASTAPI · ONNX RUNTIME</span><span>ÉTAT · FLUX · ANALYSE</span></figcaption></figure><div class="worker-aside"><div class="worker-badge"><span class="live-dot"></span> SERVICE DISPONIBLE</div><h3>Du diagnostic<br>à l’analyse d’une capture.</h3><div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><strong>État des modèles</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 2-3h4l2 3h4v14H4V6Z"/><circle cx="12" cy="13" r="4"/></svg></span><strong>Flux caméra</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><strong>Test d’image</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></span><strong>Résultat API</strong></div></div><div class="worker-tech"><span>FastAPI</span><span>ONNX</span><span>RapidOCR</span></div></div></div>
+      <aside class="speaker-notes">Utiliser cette page pour expliquer l’outillage du worker et le rôle de ses endpoints. L’analyse d’image montrée en interface ne doit pas être présentée comme une mesure de précision ou de performance tant que le protocole n’a pas été défini.</aside>
+    </section>
+
+        <section class="slide" data-title="Résultats & bilan" data-time="2:00">
+      <div class="slide-head"><div class="eyebrow">15 / RÉSULTATS & BILAN</div><h2>Un pipeline end-to-end<br><span class="muted">fonctionnel et déployable.</span></h2><p class="lede">Ce qui est livré, ce qui est mesuré, ce qui reste à établir.</p></div>
+      <div class="results-layout">
+        <figure class="media-frame results-screen">
+          <img src="assets/15_admin_dashboard_analytics.jpg" alt="Tableau de bord avec KPI et graphes">
+          <figcaption><span>TABLEAU DE BORD · KPI EN TEMPS RÉEL</span><span>DONNÉES DE DÉMONSTRATION</span></figcaption>
+        </figure>
+        <div class="results-side">
+          <div class="metric-snapshot" style="grid-column:1/-1;border-color:#43e3b444"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></span>
+            <span>LIVRABLES FONCTIONNELS</span>
+            <b style="font-size:clamp(14px,1.4vw,18px);letter-spacing:-.01em;color:var(--mint)">Pipeline complet opérationnel</b>
+            <small style="font-size:clamp(12px,1.2vw,15px);color:var(--muted);margin-top:4px;display:block">Simulation → captures → analyse IA → supervision. Services conteneurisés avec Docker Compose.</small>
+          </div>
+          <div class="metric-snapshot"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span>
+            <span>DÉTECTIONS ENREGISTRÉES</span>
+            <b>982</b>
+          </div>
+          <div class="metric-snapshot"><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span>
+            <span>ALERTES GÉNÉRÉES</span>
+            <b style="color:var(--red)">152</b>
+          </div>
+        </div>
+      </div>
+      <div class="bilan-pair"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg></span><p><b>Intégration présentée</b><span>Pipeline · rôles · alertes · interfaces</span></p></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span><p><b>Mesures à établir</b><span>Précision OCR · latence · charge</span></p></div></div><aside class="speaker-notes">Commencer par les livrables concrets avant de parler des chiffres. Présenter les services intégrés et les étapes de lancement de la démonstration. Les 982 détections et 152 alertes sont des données de démonstration sur un run SUMO. Le taux de résolution (alertes décidées / alertes totales) dépend des décisions prises manuellement pendant la démo — ce n'est pas une métrique de précision IA. Les métriques à établir formellement sont : précision OCR sur un jeu de test, latence de bout en bout, comportement sous charge.</aside>
+    </section>
+
+<section class="slide" data-title="Limites & perspectives" data-time="1:30">
+      <div class="slide-head"><div class="eyebrow">16 / LIMITES & PERSPECTIVES</div><h2>La suite : valider, enrichir,<br><span class="muted">puis changer d’échelle.</span></h2></div>
+      <div class="roadmap"><div class="roadmap-line"></div><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 17v-5m5 5V7m5 10V3"/></svg></span><span class="roadmap-step">MAINTENANT</span><b>Évaluer</b><p>Protocole de test, mesures OCR et latence de bout en bout.</p><small>Résultats reproductibles</small></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5Z"/><path d="m8 11 3 3 5-5"/></svg></span><span class="roadmap-step">ENSUITE</span><b>Renforcer</b><p>Données variées, scènes difficiles et seuils calibrés.</p><small>Robustesse de l’analyse</small></article><article><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13-2 6 6 0 0 1 0 12Z"/></svg></span><span class="roadmap-step">À TERME</span><b>Étendre</b><p>Caméras IP, déploiement cloud et interface mobile.</p><small>Évolution du prototype</small></article></div>
+      <div class="roadmap-caution"><span>PRÉREQUIS</span> Une validation sur données représentatives avant tout passage vers un usage réel.</div>
+      <aside class="speaker-notes">Présenter les perspectives par ordre de dépendance. D’abord établir les performances dans le cadre simulé, ensuite améliorer la robustesse, puis envisager l’intégration avec des caméras physiques et un déploiement à plus grande échelle.</aside>
+    </section>
+
+        <section class="slide slide-ending" data-title="Conclusion" data-time="1:30">
+      <div class="ending-orbit"></div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> 11 / CONCLUSION</div>
+      <h2>Une route observée.<br><span class="gradient-text">Une décision humaine.</span></h2><div class="visual-strip"><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 21M16 3l4 18M12 3v4m0 4v3m0 4v3"/></svg></span><strong>Simuler</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M3 12h18"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span><strong>Analyser</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM10 21h4"/></svg></span><strong>Alerter</strong></div><div><span class="visual-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg></span><strong>Décider</strong></div></div><p>Un prototype intégré, de la capture simulée à l’examen de l’alerte.</p><div class="thanks">Merci pour votre attention <span>·</span> Questions ?</div>
+      <aside class="speaker-notes">Conclure en listant ce qui est livré concrètement. Ne pas survendre les résultats IA — l'honnêteté sur ce qui reste à mesurer est un point fort, pas une faiblesse. Le jury appréciera la maîtrise du périmètre. Ouvrir les questions en invitant le jury à tester la démo si souhaité.</aside>
+    </section>
+
+  </main>
+
+  <footer class="controls">
+    <div class="deck-meta"><span id="slide-time">0:30</span><span class="meta-divider"></span><span>≈ 35 MIN</span></div>
+    <div class="navigation"><button id="previous-button" class="nav-button" type="button" aria-label="Diapositive précédente">←</button><span class="counter"><b id="current-slide">01</b><span>/</span><span id="total-slides">19</span></span><button id="next-button" class="nav-button nav-next" type="button" aria-label="Diapositive suivante">→</button></div>
+    <div class="key-hint"><kbd>←</kbd><kbd>→</kbd><span>POUR NAVIGUER</span></div>
+  </footer>
+  <div id="notes-panel" class="notes-panel" aria-live="polite" hidden><span class="notes-title">NOTES ORATEUR</span><p id="notes-content"></p></div>
+<dialog id="image-viewer" aria-label="Capture agrandie"><button type="button" id="close-image" autofocus>Fermer ×</button><img alt=""><p></p></dialog>
+</body>
+</html>

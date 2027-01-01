@@ -4,6 +4,7 @@ import com.smartroad.domain.Camera;
 import com.smartroad.dto.CameraCreateRequest;
 import com.smartroad.dto.CameraResponse;
 import com.smartroad.dto.CameraUpdateRequest;
+import com.smartroad.dto.SimulationCameraRequest;
 import com.smartroad.exception.CameraAlreadyExistsException;
 import com.smartroad.exception.CameraNotFoundException;
 import com.smartroad.mapper.CameraMapper;
@@ -212,6 +213,57 @@ class CameraServiceTest {
                 .hasMessageContaining("cam-inexistante");
 
         verify(cameraRepository, never()).save(any(Camera.class));
+    }
+
+    @Test
+    void upsertForSimulationCreatesActiveCameraWithRequestedPositionAndOptics() {
+        SimulationCameraRequest request = new SimulationCameraRequest(
+                "simulation-cam-1", 35.7595, -5.8340, 8.5, 45.0, -15.0, 80.0
+        );
+        when(cameraRepository.findById(request.id())).thenReturn(Optional.empty());
+        when(cameraRepository.existsById(request.id())).thenReturn(false);
+        when(cameraRepository.save(any(Camera.class))).thenAnswer(invocation -> {
+            Camera saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "createdAt", CREATED_AT);
+            return saved;
+        });
+
+        CameraResponse response = cameraService.upsertForSimulation(request);
+
+        assertThat(response.id()).isEqualTo("simulation-cam-1");
+        assertThat(response.latitude()).isEqualTo(35.7595);
+        assertThat(response.longitude()).isEqualTo(-5.8340);
+        assertThat(response.hauteur()).isEqualTo(8.5);
+        assertThat(response.yaw()).isEqualTo(45.0);
+        assertThat(response.pitch()).isEqualTo(-15.0);
+        assertThat(response.fov()).isEqualTo(80.0);
+        assertThat(response.active()).isTrue();
+        ArgumentCaptor<Camera> captor = ArgumentCaptor.forClass(Camera.class);
+        verify(cameraRepository).save(captor.capture());
+        assertThat(captor.getValue().getNom()).isEqualTo("Simulation simulation-cam-1");
+    }
+
+    @Test
+    void upsertForSimulationUpdatesExistingCameraWithLatestConfiguration() {
+        SimulationCameraRequest request = new SimulationCameraRequest(
+                "camera-existing", 33.5861, -7.6328, 7.0, 25.0, -12.0, 65.0
+        );
+        Camera existing = buildCamera("camera-existing", "Old name", false);
+        when(cameraRepository.findById(request.id())).thenReturn(Optional.of(existing));
+        when(cameraRepository.existsById(request.id())).thenReturn(true);
+        when(cameraRepository.save(existing)).thenReturn(existing);
+
+        CameraResponse response = cameraService.upsertForSimulation(request);
+
+        assertThat(response.nom()).isEqualTo("Simulation camera-existing");
+        assertThat(response.latitude()).isEqualTo(33.5861);
+        assertThat(response.longitude()).isEqualTo(-7.6328);
+        assertThat(response.hauteur()).isEqualTo(7.0);
+        assertThat(response.yaw()).isEqualTo(25.0);
+        assertThat(response.pitch()).isEqualTo(-12.0);
+        assertThat(response.fov()).isEqualTo(65.0);
+        assertThat(response.active()).isTrue();
+        verify(cameraRepository).save(existing);
     }
 
     private Camera buildCamera(String id, String nom, boolean active) {

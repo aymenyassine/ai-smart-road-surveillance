@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 VEHICLE_CATEGORIES: tuple[str, ...] = ("VOITURE", "MOTO", "BUS", "CAMION")
 VEHICLE_COLORS: tuple[str, ...] = (
@@ -72,6 +76,7 @@ class PlateDetection:
 
     confidence: float
     bbox: BoundingBox
+    rectified: Image.Image | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

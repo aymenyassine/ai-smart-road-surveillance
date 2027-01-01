@@ -293,7 +293,7 @@ export function HistoryStatsPanel() {
                 <tbody className="divide-y divide-slate-100">
                   {detections.map((item) => (
                     <tr key={item.id} className="text-slate-700">
-                      <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">
+                      <td className="py-2.5 pr-3 plate">
                         {item.matriculeLu ?? "—"}
                       </td>
                       <td className="py-2.5 pr-3">

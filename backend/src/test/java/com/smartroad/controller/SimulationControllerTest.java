@@ -6,6 +6,8 @@ import com.smartroad.domain.SimulationState;
 import com.smartroad.dto.PageResponse;
 import com.smartroad.dto.SimulationRunResponse;
 import com.smartroad.dto.SimulationStartRequest;
+import com.smartroad.dto.SimulationVehicleResponse;
+import com.smartroad.dto.SimulationVehiclesResponse;
 import com.smartroad.exception.GlobalExceptionHandler;
 import com.smartroad.exception.InvalidSimulationStateException;
 import com.smartroad.security.SmartRoadRole;
@@ -30,6 +32,8 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.contains;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -71,7 +75,7 @@ class SimulationControllerTest {
 
         mockMvc.perform(post(BASE_PATH + "/start")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SimulationStartRequest("Scenario A"))))
+                        .content(objectMapper.writeValueAsString(validStartRequest())))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(simulationService);
@@ -95,7 +99,7 @@ class SimulationControllerTest {
         mockMvc.perform(post(BASE_PATH + "/start")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SimulationStartRequest("Scenario A"))))
+                        .content(objectMapper.writeValueAsString(validStartRequest())))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(simulationService);
@@ -106,13 +110,13 @@ class SimulationControllerTest {
         mockRoleJwt("admin-token", "admin1", SmartRoadRole.ADMIN, "smartroad-web");
 
         SimulationRunResponse running = new SimulationRunResponse(
-                10L, "Autoroute A1", SimulationState.RUNNING, 1L, STARTED_AT, null
+                10L, "OSM 33.58600, -7.63500 · 500m · 5 véhicules", SimulationState.RUNNING, 1L, STARTED_AT, null
         );
         SimulationRunResponse paused = new SimulationRunResponse(
-                10L, "Autoroute A1", SimulationState.PAUSED, 1L, STARTED_AT, null
+                10L, "OSM 33.58600, -7.63500 · 500m · 5 véhicules", SimulationState.PAUSED, 1L, STARTED_AT, null
         );
         SimulationRunResponse stopped = new SimulationRunResponse(
-                10L, "Autoroute A1", SimulationState.STOPPED, 1L, STARTED_AT, STOPPED_AT
+                10L, "OSM 33.58600, -7.63500 · 500m · 5 véhicules", SimulationState.STOPPED, 1L, STARTED_AT, STOPPED_AT
         );
         PageResponse<SimulationRunResponse> runsPage = new PageResponse<>(
                 List.of(running), 0, 20, 1, 1, true, true
@@ -129,10 +133,10 @@ class SimulationControllerTest {
         mockMvc.perform(post(BASE_PATH + "/start")
                         .header("Authorization", "Bearer admin-token")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SimulationStartRequest("Autoroute A1"))))
+                        .content(objectMapper.writeValueAsString(validStartRequest())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10))
-                .andExpect(jsonPath("$.scenario").value("Autoroute A1"))
+                .andExpect(jsonPath("$.scenario").value("OSM 33.58600, -7.63500 · 500m · 5 véhicules"))
                 .andExpect(jsonPath("$.etat").value(SimulationState.RUNNING.name()));
 
         mockMvc.perform(get(BASE_PATH + "/status")
@@ -162,24 +166,42 @@ class SimulationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.etat").value(SimulationState.STOPPED.name()))
                 .andExpect(jsonPath("$.stoppedAt").value(STOPPED_AT.toString()));
+
+        verify(simulationService).start(eq(validStartRequest()), any(Authentication.class));
     }
 
     @Test
-    void startWithBlankScenarioReturnsBadRequestWithFieldErrors() throws Exception {
+    void startWithOutOfRangeRadiusReturnsBadRequestWithoutStartingRun() throws Exception {
         mockRoleJwt("admin-token", "admin1", SmartRoadRole.ADMIN, "smartroad-web");
 
         mockMvc.perform(post(BASE_PATH + "/start")
                         .header("Authorization", "Bearer admin-token")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SimulationStartRequest("   "))))
+                        .content("""
+                                {"latitude":33.586,"longitude":-7.635,"radiusMeters":249,
+                                 "vehicleCount":5,"cameras":[{"id":"camera-1","latitude":33.586,
+                                 "longitude":-7.635,"height":6,"yaw":0,"pitch":-20,"fov":70}]}
+                                """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
                 .andExpect(jsonPath("$.path").value(BASE_PATH + "/start"))
                 .andExpect(jsonPath("$.fieldErrors.length()").value(1))
-                .andExpect(jsonPath("$.fieldErrors[*].field", contains("scenario")));
+                .andExpect(jsonPath("$.fieldErrors[*].field", contains("radiusMeters")));
 
         verifyNoInteractions(simulationService);
+    }
+
+    private static SimulationStartRequest validStartRequest() {
+        return new SimulationStartRequest(
+                33.586,
+                -7.635,
+                500,
+                5,
+                List.of(new com.smartroad.dto.SimulationCameraRequest(
+                        "camera-1", 33.586, -7.635, 6.0, 0.0, -20.0, 70.0
+                ))
+        );
     }
 
     @Test
@@ -196,6 +218,44 @@ class SimulationControllerTest {
                 .andExpect(jsonPath("$.message").value("Aucune simulation active à mettre en pause"))
                 .andExpect(jsonPath("$.path").value(BASE_PATH + "/pause"))
                 .andExpect(jsonPath("$.fieldErrors.length()").value(0));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SmartRoadRole.class, names = {"ADMIN", "OPERATOR"})
+    void liveVehiclesEndpointSucceedsForAdminAndOperator(SmartRoadRole role) throws Exception {
+        String token = role.name().toLowerCase() + "-vehicles-token";
+        mockRoleJwt(token, role.name().toLowerCase() + "1", role, "smartroad-web");
+        SimulationVehiclesResponse vehiclesResponse = new SimulationVehiclesResponse(
+                4.2,
+                false,
+                List.of(new SimulationVehicleResponse("vehicle-01", 33.5862, -7.6349, 90.0, 4.5, "PFA-001", "passenger"))
+        );
+        when(simulationService.getLiveVehicles()).thenReturn(vehiclesResponse);
+
+        mockMvc.perform(get(BASE_PATH + "/vehicles")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.time").value(4.2))
+                .andExpect(jsonPath("$.finished").value(false))
+                .andExpect(jsonPath("$.vehicles.length()").value(1))
+                .andExpect(jsonPath("$.vehicles[0].id").value("vehicle-01"))
+                .andExpect(jsonPath("$.vehicles[0].latitude").value(33.5862))
+                .andExpect(jsonPath("$.vehicles[0].longitude").value(-7.6349))
+                .andExpect(jsonPath("$.vehicles[0].plate").value("PFA-001"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SmartRoadRole.class, names = {"REPORT_MANAGER", "DETECTION_WRITE"})
+    void liveVehiclesEndpointRejectsNonAdminAndNonOperatorRoles(SmartRoadRole role) throws Exception {
+        String token = role.name().toLowerCase() + "-vehicles-denied-token";
+        String clientId = role == SmartRoadRole.DETECTION_WRITE ? "smartroad-ai-worker" : "smartroad-web";
+        mockRoleJwt(token, role.name().toLowerCase() + "1", role, clientId);
+
+        mockMvc.perform(get(BASE_PATH + "/vehicles")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(simulationService);
     }
 
     private void mockRoleJwt(String token, String username, SmartRoadRole role, String clientId) {

@@ -25,11 +25,27 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
 
 smartroad:
+  sumo:
+    base-url: ${SUMO_SERVICE_URL:http://127.0.0.1:8090}
+    service-token: ${SUMO_SERVICE_TOKEN:}
+  godot:
+    enabled: ${GODOT_ENABLED:true}
+    executable: ${GODOT_EXECUTABLE:godot}
+    project-path: ${GODOT_PROJECT_PATH:../env/godot/simple_godot_car_simulation}
+    ai-worker-url: ${AI_WORKER_BASE_URL:http://127.0.0.1:8001}
   security:
     issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/smartroad}
     jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/smartroad/protocol/openid-connect/certs}
     expected-audience: ${KEYCLOAK_EXPECTED_AUDIENCE:smartroad-api}
     allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  keycloak-admin:
+    base-url: ${KEYCLOAK_ADMIN_BASE_URL:http://localhost:8180}
+    realm: ${KEYCLOAK_REALM:smartroad}
+    admin-realm: ${KEYCLOAK_ADMIN_REALM:master}
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:admin-cli}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+    username: ${KEYCLOAK_ADMIN_USERNAME:admin}
+    password: ${KEYCLOAK_ADMIN_PASSWORD:}
   minio:
     endpoint: http://${MINIO_HOST:localhost}:${MINIO_API_PORT:9000}
     access-key: ${MINIO_ROOT_USER:}
