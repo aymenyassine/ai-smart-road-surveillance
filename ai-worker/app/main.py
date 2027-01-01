@@ -268,7 +268,6 @@ def _build_default_ingestion_worker(
     app_settings: Settings,
     storage: CaptureStoragePort,
     pipeline: InferencePipeline,
-    inference_lock: threading.Lock,
 ) -> BackgroundServicePort:
     from app.ingestion_worker import IngestionWorker, RedisStreamConsumer
 
@@ -283,7 +282,6 @@ def _build_default_ingestion_worker(
         claim_min_idle_ms=app_settings.redis_claim_min_idle_ms,
         max_upload_bytes=app_settings.max_upload_bytes,
         max_delivery_attempts=app_settings.redis_max_delivery_attempts,
-        inference_lock=inference_lock,
     )
 
 
@@ -383,7 +381,6 @@ def create_app(
                         resolved_settings,
                         resolved_storage,
                         resolved_pipeline,
-                        pipeline_thread_lock,
                     )
                 )
                 app_instance.state.ingestion_worker = active_worker

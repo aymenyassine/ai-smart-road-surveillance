@@ -9,7 +9,7 @@ import re
 from typing import Protocol
 import uuid
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.backend_client import (
     BackendDetectionClient,
@@ -215,6 +215,8 @@ class PipelineExecutionResult:
 
 
 MAARIF_CAMERA_ID = "maarif-pilot"
+OCR_RETRY_MAX_EDGE = 1024
+OCR_RETRY_ZOOM = 2
 FALLBACK_OCR_PADDING_PX = 12
 FALLBACK_OCR_MIN_HEIGHT = 80
 FALLBACK_OCR_UPSCALE_FACTOR = 2
@@ -330,6 +332,23 @@ class InferencePipeline:
             return moroccan_result
         return self._ocr_engine.read_plate(_prepare_fallback_ocr_crop(plate_crop))
 
+    def _read_plate_with_retry(
+        self, plate_crop: object, has_plate: bool, camera_id: str
+    ) -> OcrPrediction:
+        prediction = self._read_plate(plate_crop, has_plate, camera_id)
+        if prediction.matricule_lu or not isinstance(plate_crop, Image.Image):
+            return prediction
+        if camera_id == MAARIF_CAMERA_ID and not has_plate:
+            return prediction
+
+        zoom_edge = min(OCR_RETRY_ZOOM * max(plate_crop.size), OCR_RETRY_MAX_EDGE)
+        retry_crop = ImageOps.contain(
+            plate_crop, (zoom_edge, zoom_edge), Image.Resampling.LANCZOS
+        )
+        retry_crop = ImageOps.autocontrast(retry_crop.convert("L")).convert("RGB")
+        retry_prediction = self._read_plate(retry_crop, has_plate, camera_id)
+        return retry_prediction if retry_prediction.matricule_lu else prediction
+
     def analyze_jpeg(
         self,
         jpeg_bytes: bytes,
@@ -366,7 +385,7 @@ class InferencePipeline:
             plate_crop = plate.rectified if plate.rectified is not None else crop_region(image, plate.bbox)
         else:
             plate_crop = crop_region(image, vehicle.bbox if vehicle is not None else None)
-        ocr_prediction = self._read_plate(
+        ocr_prediction = self._read_plate_with_retry(
             plate_crop=plate_crop,
             has_plate=plate is not None,
             camera_id=validated_camera_id,

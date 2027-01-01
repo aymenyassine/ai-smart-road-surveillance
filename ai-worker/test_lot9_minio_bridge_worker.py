@@ -5,7 +5,10 @@ from __future__ import annotations
 import io
 import json
 import os
+import queue
+import threading
 import unittest
+from collections.abc import Collection
 from unittest import mock
 
 from PIL import Image
@@ -286,10 +289,15 @@ class _FakeRedisStreamConsumer:
         *,
         min_idle_ms: int,
         count: int,
+        exclude_entry_ids: Collection[str] = (),
     ) -> list[StreamEntry]:
         del stream_key, group_name, consumer_name, min_idle_ms, count
-        entries = list(self._reclaimed_entries)
-        self._reclaimed_entries.clear()
+        entries = [
+            entry for entry in self._reclaimed_entries if entry.entry_id not in exclude_entry_ids
+        ]
+        self._reclaimed_entries = [
+            entry for entry in self._reclaimed_entries if entry.entry_id in exclude_entry_ids
+        ]
         return entries
 
     def ack(self, stream_key: str, group_name: str, entry_id: str) -> None:
@@ -575,6 +583,65 @@ class IngestionWorkerTests(unittest.TestCase):
         self.assertEqual(backend.payloads[0].image_s3_key, "captures/maarif-pilot/evt-nominal-1.jpg")
         self.assertFalse(backend.results[0].duplicate)
         self.assertEqual(consumer.acked, [("smartroad:passages", "ai-workers", entry.entry_id)])
+
+    def test_run_forever_processes_third_arrival_while_two_captures_are_pending(self) -> None:
+        entries = [
+            self._make_entry(
+                entry_id=f"1700000000000-{index}",
+                event_id=f"evt-parallel-{index}",
+                s3_key=f"captures/maarif-pilot/evt-parallel-{index}.jpg",
+            )
+            for index in range(3)
+        ]
+        arrivals: queue.Queue[StreamEntry] = queue.Queue()
+        started = {entry.fields["event_id"]: threading.Event() for entry in entries}
+        unblock = threading.Event()
+        last_ack = threading.Event()
+        consumer = _FakeRedisStreamConsumer()
+        storage = _FakeCaptureStoragePort(objects={
+            entry.fields["s3_key"]: _make_jpeg_bytes() for entry in entries
+        })
+        pipeline = self._build_pipeline(_FakeBackendClient())
+
+        def read_new(*_args: object, **_kwargs: object) -> list[StreamEntry]:
+            try:
+                return [arrivals.get(timeout=0.05)]
+            except queue.Empty:
+                return []
+
+        def analyze_jpeg(*, event_id: str, **_kwargs: object) -> None:
+            started[event_id].set()
+            if event_id != entries[-1].fields["event_id"]:
+                unblock.wait(timeout=5)
+
+        def ack(_stream: str, _group: str, entry_id: str) -> None:
+            if entry_id == entries[-1].entry_id:
+                last_ack.set()
+
+        with (
+            mock.patch.object(consumer, "read_new", side_effect=read_new),
+            mock.patch.object(consumer, "ack", side_effect=ack) as ack_mock,
+            mock.patch.object(pipeline, "analyze_jpeg", side_effect=analyze_jpeg),
+        ):
+            worker = IngestionWorker(consumer, storage, pipeline, parallelism=3)
+            worker.start()
+            try:
+                for entry in entries:
+                    arrivals.put(entry)
+                    self.assertTrue(started[entry.fields["event_id"]].wait(timeout=2))
+                self.assertTrue(last_ack.wait(timeout=2))
+                self.assertEqual(
+                    [call.args[-1] for call in ack_mock.call_args_list],
+                    [entries[-1].entry_id],
+                )
+            finally:
+                unblock.set()
+                worker.stop()
+            self.assertFalse(worker.is_running)
+            self.assertCountEqual(
+                [call.args[-1] for call in ack_mock.call_args_list],
+                [entry.entry_id for entry in entries],
+            )
 
     def test_xautoclaim_reclaims_stale_entry_preserves_event_id_and_acks(self) -> None:
         entry = self._make_entry(

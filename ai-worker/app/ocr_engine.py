@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+from threading import local
 import unicodedata
 from typing import TYPE_CHECKING, Callable
 
@@ -130,32 +131,32 @@ class RapidOcrEngine:
 
     def __init__(self, recognizer: Callable[[object], object] | None = None) -> None:
         self._recognizer = recognizer
-        self._load_attempted = recognizer is not None
+        self._thread_state = local()
 
     def _get_recognizer(self) -> Callable[[object], object] | None:
         if self._recognizer is not None:
             return self._recognizer
-        if self._load_attempted:
-            return None
+        if not hasattr(self._thread_state, "recognizer"):
+            self._thread_state.recognizer = self._build_recognizer()
+        return self._thread_state.recognizer
 
-        self._load_attempted = True
+    @staticmethod
+    def _build_recognizer() -> Callable[[object], object] | None:
         try:
             from onnxruntime import get_available_providers
             from rapidocr_onnxruntime import RapidOCR
 
             if CUDA_PROVIDER in get_available_providers():
                 try:
-                    self._recognizer = RapidOCR(
+                    return RapidOCR(
                         det_use_cuda=True, cls_use_cuda=True, rec_use_cuda=True
                     )
                 except Exception as exc:
                     logger.warning("RapidOCR CUDA initialization failed; trying CPU: %s", exc)
-            if self._recognizer is None:
-                self._recognizer = RapidOCR()
+            return RapidOCR()
         except Exception as exc:
             logger.warning("RapidOCR initialization failed: %s", exc)
-            self._recognizer = None
-        return self._recognizer
+            return None
 
     def recognize_regions(
         self, crops: list[NDArray[np.uint8]]
